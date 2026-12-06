@@ -20,6 +20,7 @@ class NextTripController extends Controller
             'trip' => $trip,
             'rencana' => $rencana,
             'jarakRencanaKm' => Situs::jarakKm($rencana),
+            'estimasi' => $trip?->receipt?->load('lines'),
         ]);
     }
 }

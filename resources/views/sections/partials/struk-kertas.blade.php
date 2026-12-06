@@ -19,26 +19,30 @@
             <div class="struk-baris"><span>Pelanggan</span><span>{{ $receipt->jumlah_orang }} orang</span></div>
 
             <div class="struk-garis"></div>
-            <div class="text-center text-xs font-bold tracking-[.3em] mb-1">STATISTIK</div>
+            <div class="text-center text-xs font-bold tracking-[.3em] mb-1">{{ $estimasi ? 'RENCANA' : 'STATISTIK' }}</div>
             @foreach ($receipt->statistik as $i => $line)
                 <div class="struk-baris" data-baris="statistik-{{ $i + 1 }}"><span class="nama">{{ $line->item }}</span><span class="whitespace-nowrap">{{ $line->qty }} {{ $line->satuan }}</span></div>
             @endforeach
 
             <div class="struk-garis"></div>
-            <div class="text-center text-xs font-bold tracking-[.3em] mb-1">PENGELUARAN</div>
+            <div class="text-center text-xs font-bold tracking-[.3em] mb-1">{{ $estimasi ? 'ESTIMASI BIAYA' : 'PENGELUARAN' }}</div>
             @foreach ($receipt->pengeluaran as $i => $line)
                 <div class="struk-baris" data-baris="pengeluaran-{{ $i + 1 }}"><span class="nama">{{ $line->item }}</span><span>{{ $rp($line->harga) }}</span></div>
             @endforeach
 
             <div class="struk-garis"></div>
-            <div class="struk-baris font-bold text-[15px]" data-baris="total"><span>TOTAL</span><span>{{ $rp($receipt->total()) }}</span></div>
+            <div class="struk-baris font-bold text-[15px]" data-baris="total"><span>{{ $estimasi ? 'TOTAL ESTIMASI' : 'TOTAL' }}</span><span>{{ $rp($receipt->total()) }}</span></div>
             <div class="struk-baris"><span>Patungan / orang (÷{{ $receipt->jumlah_orang }})</span><span>{{ $rp($receipt->perOrang()) }}</span></div>
             <div class="struk-baris"><span>Kas terkumpul</span><span>{{ $rp($receipt->kas_terkumpul) }}</span></div>
-            <div class="struk-baris font-bold" data-baris="sisa"><span>SISA KAS</span><span>{{ $rp($receipt->sisaKas()) }}</span></div>
+            @php($sisa = $receipt->sisaKas())
+            <div class="struk-baris font-bold" data-baris="sisa"><span>{{ $sisa < 0 ? 'KAS KURANG' : 'SISA KAS' }}</span><span>{{ $rp(abs($sisa)) }}</span></div>
+            @if ($nabung = $receipt->nabungPerBulan())
+                <div class="struk-baris"><span>Nabung / orang / bulan</span><span>± {{ $rp(ceil($nabung / 1000) * 1000) }}</span></div>
+            @endif
 
             <div class="struk-garis"></div>
             <div class="text-center text-[12px] leading-relaxed">
-                <div class="font-bold">*** LUNAS ***</div>
+                <div class="font-bold">{{ $estimasi ? '*** BELUM LUNAS ***' : '*** LUNAS ***' }}</div>
                 <div>{!! nl2br(e($receipt->pesan)) !!}</div>
                 <div class="barcode h-10 w-4/5 mx-auto mt-3"></div>
                 <div class="text-[10px] tracking-[.35em] mt-1">{{ $kode }}</div>

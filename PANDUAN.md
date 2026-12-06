@@ -33,7 +33,8 @@ Semua data ada di database, isinya diisi dari **`database/seeders/KitaKitaSeeder
 | Peta jejak / tempat yang sudah dikunjungi (lat/lng) | `stops()` |
 | Malam penghargaan | `awards` |
 | Trip berikutnya + checklist + **rencana tujuan** (peta di `/next-trip`) | `trip()` |
-| Struk trip | `receipts`, `receipt_lines` |
+| Struk trip yang sudah lewat (landing page) | `receipt()` |
+| Struk estimasi biaya trip berikutnya (`/next-trip`) | `EstimasiTripSeeder.php` — bisa dijalankan sendiri: `php artisan db:seed --class=EstimasiTripSeeder` |
 
 Setelah mengubah seeder: `php artisan migrate:fresh --seed`
 ⚠️ Perintah ini **menghapus** pesan buku tamu & status checklist yang sudah ada.
@@ -41,7 +42,7 @@ Setelah mengubah seeder: `php artisan migrate:fresh --seed`
 ## Dua halaman
 
 - **`/`** — landing page tentang geng kita: squad, award, peta jejak (tempat yang **sudah** dikunjungi), galeri, momen, struk, buku tamu, plus kartu teaser trip berikutnya.
-- **`/next-trip`** — boarding pass + hitung mundur, checklist persiapan, dan peta rencana (tempat yang **akan** dikunjungi).
+- **`/next-trip`** — boarding pass + hitung mundur, checklist persiapan, peta rencana (tempat yang **akan** dikunjungi), dan struk estimasi biaya + target nabung per bulan.
 
 Di tabel `stops`: `trip_id` kosong = sudah dikunjungi, `trip_id` terisi = rencana trip itu.
 

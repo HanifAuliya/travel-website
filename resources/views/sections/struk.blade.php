@@ -3,18 +3,23 @@
     $rp = fn ($n) => 'Rp' . number_format($n, 0, ',', '.');
     $kode = collect(str_split(str_pad(strtoupper(preg_replace('/[^A-Z0-9]/i', '', $receipt->nomor)), 12, '8'), 4))->implode('-');
     $anotasi = collect($receipt->anotasi ?? []);
+    $estimasi = $receipt->isEstimasi();
 @endphp
-<section id="struk" class="py-16 sm:py-24 px-4 sm:px-8 border-b-2 border-charcoal-900 overflow-hidden" x-data="struk">
+<section id="{{ $estimasi ? 'biaya' : 'struk' }}" class="py-16 sm:py-24 px-4 sm:px-8 border-b-2 border-charcoal-900 overflow-hidden" x-data="struk">
     <div class="max-w-6xl mx-auto">
         <div class="text-center mb-10 reveal">
             <span class="inline-block px-3.5 py-1 rounded-full bg-mustard-400 text-charcoal-900 font-display font-extrabold text-xs border-2 border-charcoal-900 mb-3 rotate-1">
-                🧾 STRUK RESMI • DIVERIFIKASI BENDAHARA
+                {{ $estimasi ? '🧾 DRAF BENDAHARA • BELUM FINAL' : '🧾 STRUK RESMI • DIVERIFIKASI BENDAHARA' }}
             </span>
             <h2 class="font-display text-3xl sm:text-5xl font-extrabold text-charcoal-900">
-                Struk Trip <span class="text-sunset-500">{{ $receipt->judul }}</span>
+                {{ $estimasi ? 'Estimasi Biaya' : 'Struk Trip' }} <span class="text-sunset-500">{{ $receipt->judul }}</span>
             </h2>
             <p class="text-charcoal-800/80 text-sm sm:text-base mt-2 max-w-xl mx-auto">
-                Semua angka penting (dan nggak penting) dari perjalanan kemarin, lengkap sama hitungan patungan per orang.
+                @if ($estimasi)
+                    Hitungan kasar biaya trip berikutnya, biar nabungnya kebayang dari sekarang. Angka bisa berubah, semangat nabungnya jangan.
+                @else
+                    Semua angka penting (dan nggak penting) dari perjalanan kemarin, lengkap sama hitungan patungan per orang.
+                @endif
             </p>
         </div>
 

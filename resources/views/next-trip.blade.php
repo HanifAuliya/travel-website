@@ -19,6 +19,9 @@
             'coretan' => '✏️ rencana, bukan janji (tapi diusahakan!)',
             'kelasLatar' => 'bg-sage-600/10',
         ])
+        @if ($estimasi)
+            @include('sections.struk', ['receipt' => $estimasi])
+        @endif
     @else
         <section class="py-24 px-4 text-center">
             <div class="text-6xl mb-3">🗓️</div>

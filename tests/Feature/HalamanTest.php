@@ -19,6 +19,8 @@ class HalamanTest extends TestCase
             ->assertSee('Ke Mana Aja')                 // peta jejak (sudah dikunjungi)
             ->assertSee('Puncak Bromo')
             ->assertDontSee('Gili Trawangan')          // rencana trip tidak ikut di peta jejak
+            ->assertSee('Struk Trip')                  // struk trip yang sudah lewat
+            ->assertDontSee('Estimasi Biaya')
             ->assertSee(route('next-trip'), false);    // teaser menuju halaman next trip
     }
 
@@ -30,7 +32,11 @@ class HalamanTest extends TestCase
             ->assertSee('Checklist Persiapan')
             ->assertSee('Mau Ke Mana Aja')
             ->assertSee('Gili Trawangan')
-            ->assertDontSee('Puncak Bromo');
+            ->assertDontSee('Puncak Bromo')
+            ->assertSee('Estimasi Biaya')              // struk estimasi biaya trip
+            ->assertSee('Rp36.500.000')
+            ->assertSee('KAS KURANG')
+            ->assertSee('Nabung / orang / bulan');
     }
 
     public function test_halaman_next_trip_tetap_jalan_tanpa_trip(): void

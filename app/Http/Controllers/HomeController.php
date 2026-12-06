@@ -24,7 +24,7 @@ class HomeController extends Controller
             'stops' => $stops,
             'jarakKm' => Situs::jarakKm($stops),
             'timeline' => TimelineEntry::query()->orderBy('urutan')->get(),
-            'receipt' => Receipt::query()->with('lines')->latest('id')->first(),
+            'receipt' => Receipt::query()->selesai()->with('lines')->latest('id')->first(),
             'trip' => Trip::next(),
         ]);
     }

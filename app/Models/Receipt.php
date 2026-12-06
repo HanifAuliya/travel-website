@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Receipt extends Model
@@ -12,6 +14,22 @@ class Receipt extends Model
     protected function casts(): array
     {
         return ['anotasi' => 'array'];
+    }
+
+    public function trip(): BelongsTo
+    {
+        return $this->belongsTo(Trip::class);
+    }
+
+    /** Struk trip yang sudah lewat (bukan estimasi trip berikutnya). */
+    public function scopeSelesai(Builder $query): void
+    {
+        $query->whereNull('trip_id');
+    }
+
+    public function isEstimasi(): bool
+    {
+        return $this->trip_id !== null;
     }
 
     public function lines(): HasMany
@@ -42,5 +60,16 @@ class Receipt extends Model
     public function sisaKas(): int
     {
         return (int) $this->kas_terkumpul - $this->total();
+    }
+
+    /** Kekurangan kas per orang dibagi sisa bulan sebelum berangkat (khusus estimasi). */
+    public function nabungPerBulan(): ?float
+    {
+        if (! $this->trip || $this->sisaKas() >= 0) {
+            return null;
+        }
+        $bulan = max(1, (int) ceil(now()->diffInMonths($this->trip->berangkat_at, false)));
+
+        return -$this->sisaKas() / max(1, $this->jumlah_orang) / $bulan;
     }
 }

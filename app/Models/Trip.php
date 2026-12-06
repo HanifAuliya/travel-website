@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 class Trip extends Model
 {
@@ -23,6 +24,12 @@ class Trip extends Model
     public function stops(): HasMany
     {
         return $this->hasMany(Stop::class)->orderBy('urutan');
+    }
+
+    /** Struk estimasi biaya trip ini. */
+    public function receipt(): HasOne
+    {
+        return $this->hasOne(Receipt::class)->latestOfMany();
     }
 
     public static function next(): ?self
