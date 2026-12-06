@@ -86,22 +86,15 @@ class KitaKitaSeeder extends Seeder
         }
     }
 
+    /** Tempat yang sudah pernah didatangi geng (peta jejak di landing page). */
     private function stops(): void
     {
-        $u = fn (string $id) => "https://images.unsplash.com/photo-{$id}?auto=format&fit=crop&w=600&q=80";
-        $rows = [
-            ['Titik Kumpul', 'Jakarta', -6.1754, 106.8272, 'Hari 1 • 03:30', 'Jemput 8 orang di 8 titik beda. Ica main Tetris di bagasi.', '1555899434-94d1368aa7af', true],
-            ['Hutan Pinus Mangunan', 'Bantul, Yogyakarta', -7.9265, 110.4310, 'Hari 1 • 15:00', 'Ngopi sore di kursi lipat sambil main UNO sampai gelap.', '1476514525535-07fb3b4ae5f1', false],
-            ['Nyasar Jalan Tikus', 'Perkebunan, Jawa Timur', -7.8700, 112.5200, 'Hari 2 • 11:20', "Rute 'motong 20 menit' versi Layali. Nyasar 15 km tapi view-nya juara.", '1539635278303-d4002c07eae3', false],
-            ['Puncak Bromo', 'Probolinggo, Jawa Timur', -7.9425, 112.9530, 'Hari 3 • 05:15', 'Lautan awan jam 5 pagi. Imah akhirnya melek tanpa disuruh.', '1464822759023-fed622ff2c3b', false],
-            ['Pantai Balekambang', 'Malang Selatan', -8.4040, 112.5340, 'Hari 3 • 17:40', 'Golden hour, nggak ada yang main HP. Malam terakhir paling hangat.', '1507525428034-b723cf961d3e', false],
-        ];
-        foreach ($rows as $i => [$nama, $daerah, $lat, $lng, $tgl, $catatan, $foto, $awal]) {
-            Stop::create([
-                'urutan' => $i + 1, 'nama' => $nama, 'daerah' => $daerah, 'lat' => $lat, 'lng' => $lng,
-                'tanggal_label' => $tgl, 'catatan' => $catatan, 'foto' => $u($foto), 'titik_awal' => $awal,
-            ]);
-        }
+        Stop::create([
+            'urutan' => 1, 'nama' => 'Manggasang', 'daerah' => 'Hantakan, Hulu Sungai Tengah',
+            'lat' => -2.6412441, 'lng' => 115.4493423, 'tanggal_label' => 'Trip pertama kita',
+            'catatan' => 'Piknik di bawah pohon, foto-foto di pinggir sungai, dan selfie depan air terjun. Seharian penuh ketawa.',
+            'foto' => 'storage/galeri/manggasang-13.jpg', 'titik_awal' => false,
+        ]);
     }
 
     /** @param array<int, Member> $members */

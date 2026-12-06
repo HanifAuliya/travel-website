@@ -17,8 +17,7 @@ class HalamanTest extends TestCase
         $this->get('/')
             ->assertOk()
             ->assertSee('Tempat yang Pernah')          // peta jejak (sudah dikunjungi)
-            ->assertDontSee('Titik Kumpul')            // titik kumpul bukan tempat yang didatangi
-            ->assertSee('Puncak Bromo')
+            ->assertSee('Manggasang')
             ->assertDontSee('Gili Trawangan')          // rencana trip tidak ikut di peta jejak
             ->assertSee('Struk Trip')                  // struk trip yang sudah lewat
             ->assertDontSee('Estimasi Biaya')
@@ -33,7 +32,7 @@ class HalamanTest extends TestCase
             ->assertSee('Checklist Persiapan')
             ->assertSee('Mau Ke Mana Aja')
             ->assertSee('Gili Trawangan')
-            ->assertDontSee('Puncak Bromo')
+            ->assertDontSee('Manggasang')
             ->assertSee('Estimasi Biaya')              // struk estimasi biaya trip
             ->assertSee('Rp36.500.000')
             ->assertSee('KAS KURANG')

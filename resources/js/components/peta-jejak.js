@@ -54,7 +54,7 @@ export default (stops, rencana = false) => ({
             return m;
         });
 
-        this.peta.fitBounds(this.batas(), { padding: [50, 50] });
+        this.peta.fitBounds(this.batas(), { padding: [50, 50], maxZoom: 13 }); // 1 titik pun tetap kelihatan sekitarnya
         setTimeout(() => this.peta.invalidateSize(), 800);
     },
 
@@ -101,7 +101,7 @@ export default (stops, rencana = false) => ({
             } else {
                 this.timer = setTimeout(() => {
                     this.peta.closePopup();
-                    this.peta.flyToBounds(this.batas(), { padding: [50, 50], duration: 1.6 });
+                    this.peta.flyToBounds(this.batas(), { padding: [50, 50], maxZoom: 13, duration: 1.6 });
                     this.tandai(-1);
                 }, 3800);
             }
