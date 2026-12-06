@@ -4,7 +4,7 @@
     $kertas = ['bg-cream-50', 'bg-mustard-300', 'bg-white', 'bg-sunset-400/30'];
     $selotip = ['washi-tape', 'washi-tape washi-tape-sage', 'washi-tape washi-tape-sunset'];
 @endphp
-<section id="momen" class="scroll-mt-24 py-16 sm:py-24 px-4 sm:px-8 bg-sage-600 border-y-2 border-charcoal-900 relative overflow-hidden">
+<section id="momen" class="scroll-mt-24 py-16 sm:py-24 px-4 sm:px-8 bg-sage-600 border-y-2 border-charcoal-900 -mt-[2px] relative overflow-hidden">
     <div class="max-w-6xl mx-auto relative z-10">
         <div class="text-center mb-14 reveal">
             <span class="inline-block px-3.5 py-1 rounded-full bg-mustard-400 text-charcoal-900 font-display font-extrabold text-xs border-2 border-charcoal-900 mb-3 rotate-1">

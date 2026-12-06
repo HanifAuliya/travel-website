@@ -5,7 +5,7 @@
         'handnote' => $p->handnote, 'meta' => $p->date_label . ' • Difoto oleh ' . $p->credit,
     ])->values();
 @endphp
-<section id="recap" class="py-16 sm:py-24 px-4 sm:px-8">
+<section id="recap" class="py-16 sm:py-24 px-4 sm:px-8 border-b-2 border-charcoal-900">
     {{-- wire:key berubah per tab & saat ada foto baru, jadi data lightbox (Alpine) ikut diperbarui --}}
     <div class="max-w-6xl mx-auto" x-data="lightbox(@js($lightboxData))" wire:key="galeri-{{ \Illuminate\Support\Str::slug($tab) }}-{{ $this->photos->count() }}-{{ $this->photos->max('id') }}">
         <div class="text-center max-w-2xl mx-auto mb-10 reveal">
