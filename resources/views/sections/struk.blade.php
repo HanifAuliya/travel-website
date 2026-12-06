@@ -9,7 +9,7 @@
     <div class="max-w-6xl mx-auto">
         <div class="text-center mb-10 reveal">
             <span class="inline-block px-3.5 py-1 rounded-full bg-mustard-400 text-charcoal-900 font-display font-extrabold text-xs border-2 border-charcoal-900 mb-3 rotate-1">
-                {{ $estimasi ? '🧾 DRAF BENDAHARA • BELUM FINAL' : '🧾 STRUK RESMI • DIVERIFIKASI BENDAHARA' }}
+                {{ $estimasi ? '🧾 DRAF BENDAHARA • BELUM FINAL' : '🧾 JEJAK TERAKHIR KITA • STRUK RESMI' }}
             </span>
             <h2 class="font-display text-3xl sm:text-5xl font-extrabold text-charcoal-900">
                 {{ $estimasi ? 'Estimasi Biaya' : 'Struk Trip' }} <span class="text-sunset-500">{{ $receipt->judul }}</span>
@@ -18,7 +18,7 @@
                 @if ($estimasi)
                     Hitungan kasar biaya trip berikutnya, biar nabungnya kebayang dari sekarang. Angka bisa berubah, semangat nabungnya jangan.
                 @else
-                    Semua angka penting (dan nggak penting) dari perjalanan kemarin, lengkap sama hitungan patungan per orang.
+                    Ini dia catatan perjalanan terakhir kita bareng-bareng. Dari bensin, tiket, sampai jajan yang nggak penting, semua tercatat di sini. Plus hitungan patungannya, biar nggak ada yang ngutang diam-diam.
                 @endif
             </p>
         </div>
