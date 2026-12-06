@@ -132,6 +132,31 @@ class FiturGengTest extends TestCase
         Storage::disk('public')->assertMissing($foto->image);
     }
 
+    public function test_filter_galeri_berdasarkan_tempat(): void
+    {
+        Storage::fake('public');
+        Photo::query()->first()->update(['tempat' => 'Garassi Kopi']);
+
+        $galeri = Livewire::test(Galeri::class)
+            ->assertSee('Semua tempat')
+            ->call('pilihTempat', 'Garassi Kopi')
+            ->assertSet('tempat', 'Garassi Kopi');
+        $this->assertCount(1, $galeri->get('photos'));
+
+        // Upload dengan tempat baru langsung jadi pilihan filter
+        $galeri->set('foto', UploadedFile::fake()->image('kcm.jpg', 800, 600))
+            ->set('pengirim', 'Dita')
+            ->set('judul', 'Antre tiket')
+            ->set('tempatFoto', 'Kota Cinema Mall')
+            ->call('upload')
+            ->assertHasNoErrors()
+            ->assertSet('tempat', '');
+        $this->assertSame(['Kota Cinema Mall', 'Garassi Kopi'], array_keys(Photo::daftarTempat()));
+
+        // Tempat yang tidak ada → kembali ke semua
+        $galeri->call('pilihTempat', 'Bulan')->assertSet('tempat', '');
+    }
+
     public function test_upload_menolak_file_bukan_gambar(): void
     {
         Storage::fake('public');

@@ -250,13 +250,14 @@ class Resources
                 'label' => 'Foto Galeri', 'ikon' => '📸', 'grup' => 'Scrapbook',
                 'catatan' => 'Foto juga bisa ditambah lewat tombol "Tambah Foto dari HP" di galeri. Menghapus foto upload juga menghapus file-nya.',
                 'query' => fn () => Photo::query()->orderBy('urutan')->orderByDesc('id'),
-                'kolom' => ['image', 'title', 'tab', 'credit'],
+                'kolom' => ['image', 'title', 'tab', 'tempat', 'credit'],
                 'field' => [
                     'image' => self::f('Foto', 'gambar', ['required', 'string', 'max:500'], ['folder' => Photo::FOLDER, 'awalan' => '']),
                     'title' => self::f('Judul', 'text', ['required', 'string', 'max:60']),
                     'tab' => self::f('Kategori', 'select', ['required', Rule::in(array_keys(Photo::TABS))], [
                         'opsi' => fn () => array_combine(array_keys(Photo::TABS), array_keys(Photo::TABS)),
                     ]),
+                    'tempat' => self::f('Tempat', 'text', ['nullable', 'string', 'max:80'], ['bantuan' => 'Jadi filter tempat di galeri. Tulis persis sama untuk foto di tempat yang sama, mis. Garassi Kopi']),
                     'handnote' => self::f('Catatan tangan', 'text', ['required', 'string', 'max:80']),
                     'credit' => self::f('Difoto oleh', 'text', ['required', 'string', 'max:40']),
                     'date_label' => self::f('Label tanggal', 'text', ['required', 'string', 'max:40'], ['default' => fn () => now()->locale('id')->translatedFormat('j M Y')]),

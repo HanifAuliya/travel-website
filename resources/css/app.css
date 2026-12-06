@@ -154,6 +154,8 @@
     .leaflet-container { font-family: "Plus Jakarta Sans", sans-serif; }
     .rute-jejak { stroke-dasharray: 2 12; animation: jalanRute 1.2s linear infinite; }
     @keyframes jalanRute { to { stroke-dashoffset: -14; } }
+    .tombol-semua-titik { background: #fff; padding: 4px 10px; font: 800 12px "Bricolage Grotesque", sans-serif; color: #1E1E1E; cursor: pointer; border: 2px solid #1E1E1E !important; border-radius: 10px !important; }
+    .tombol-semua-titik:hover { background: #F4B942; }
     .pin-jejak { background: none; border: 0; }
     .pin-jejak .pin {
         width: 38px; height: 38px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg);

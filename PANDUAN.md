@@ -63,7 +63,8 @@ Di tabel `stops`: `trip_id` kosong = sudah dikunjungi, `trip_id` terisi = rencan
 - **Itinerary**: jam ditulis dalam zona waktu tujuan (atur di menu Trip). Saat trip berjalan muncul tanda "📍 SEKARANG DI SINI".
 - **Cuaca**: dari Open-Meteo (gratis, tanpa API key), otomatis muncul ± 15 hari sebelum berangkat, disimpan sementara 3 jam.
 - **Tracker kas** (`/next-trip#kas`): progres setoran tiap anggota terhadap target patungan dari struk estimasi. Setoran dicatat lewat `/admin/setoran`.
-- **Galeri**: tab tersimpan di URL (`?tab=...`) jadi bisa dibagikan.
+- **Galeri**: filter kategori (`?tab=...`) dan filter tempat (`?tempat=...`) tersimpan di URL jadi bisa dibagikan. Chip tempat muncul otomatis dari kolom "Tempat" tiap foto (isi di `/admin/foto` atau saat upload).
+- **Peta jejak**: awalnya fokus ke kumpulan tempat yang paling banyak & berdekatan (±15 km); tombol "🗺️ Semua" menampilkan semua titik.
 
 ## Struktur singkat
 

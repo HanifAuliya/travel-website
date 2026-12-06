@@ -23,6 +23,9 @@ class Galeri extends Component
     #[Url(as: 'tab', except: 'all')]
     public string $tab = 'all';
 
+    #[Url(as: 'tempat', except: '')]
+    public string $tempat = '';
+
     // Form upload
     public $foto;
 
@@ -34,6 +37,8 @@ class Galeri extends Component
 
     public string $catatan = '';
 
+    public string $tempatFoto = '';
+
     public function mount(): void
     {
         $this->kategori = array_key_first(Photo::TABS);
@@ -44,11 +49,23 @@ class Galeri extends Component
         $this->tab = array_key_exists($tab, Photo::TABS) ? $tab : 'all';
     }
 
+    public function pilihTempat(string $tempat): void
+    {
+        $this->tempat = array_key_exists($tempat, $this->daftarTempat) ? $tempat : '';
+    }
+
+    #[Computed]
+    public function daftarTempat(): array
+    {
+        return Photo::daftarTempat();
+    }
+
     #[Computed]
     public function photos(): Collection
     {
         return Photo::query()
             ->when($this->tab !== 'all', fn ($q) => $q->where('tab', $this->tab))
+            ->when($this->tempat !== '', fn ($q) => $q->where('tempat', $this->tempat))
             ->orderBy('urutan')->orderByDesc('id')
             ->get();
     }
@@ -72,13 +89,14 @@ class Galeri extends Component
             'judul' => ['required', 'string', 'min:3', 'max:60'],
             'kategori' => ['required', Rule::in(array_keys(Photo::TABS))],
             'catatan' => ['nullable', 'string', 'max:80'],
+            'tempatFoto' => ['nullable', 'string', 'max:80'],
         ];
     }
 
     public function upload(): void
     {
         $data = $this->validate($this->aturan(), [], [
-            'foto' => 'foto', 'pengirim' => 'nama pengirim', 'judul' => 'judul', 'kategori' => 'kategori', 'catatan' => 'catatan tangan',
+            'foto' => 'foto', 'pengirim' => 'nama pengirim', 'judul' => 'judul', 'kategori' => 'kategori', 'catatan' => 'catatan tangan', 'tempatFoto' => 'tempat',
         ]);
 
         $kunci = 'upload-foto:' . request()->ip();
@@ -92,6 +110,7 @@ class Galeri extends Component
             'urutan' => 0, // foto baru tampil paling depan
             'title' => trim($data['judul']),
             'tab' => $data['kategori'],
+            'tempat' => filled($data['tempatFoto']) ? trim($data['tempatFoto']) : null,
             'image' => $this->foto->store(Photo::FOLDER, 'public'),
             'handnote' => filled($data['catatan']) ? trim($data['catatan']) : 'Kiriman ' . $data['pengirim'] . '!',
             'credit' => $data['pengirim'],
@@ -99,9 +118,10 @@ class Galeri extends Component
             'story' => '',
         ]);
 
-        $this->reset('foto', 'judul', 'catatan');
+        $this->reset('foto', 'judul', 'catatan', 'tempatFoto');
         $this->tab = 'all';
-        unset($this->photos);
+        $this->tempat = '';
+        unset($this->photos, $this->daftarTempat);
         $this->dispatch('foto-terupload');
         $this->dispatch('toast', pesan: '📸 Foto berhasil ditempel ke galeri!');
     }

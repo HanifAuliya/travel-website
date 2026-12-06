@@ -7,14 +7,14 @@
 @endphp
 <section id="recap" class="py-16 sm:py-24 px-4 sm:px-8 border-b-2 border-charcoal-900">
     {{-- wire:key berubah per tab & saat ada foto baru, jadi data lightbox (Alpine) ikut diperbarui --}}
-    <div class="max-w-6xl mx-auto" x-data="lightbox(@js($lightboxData))" wire:key="galeri-{{ \Illuminate\Support\Str::slug($tab) }}-{{ $this->photos->count() }}-{{ $this->photos->max('id') }}">
+    <div class="max-w-6xl mx-auto" x-data="lightbox(@js($lightboxData))" wire:key="galeri-{{ \Illuminate\Support\Str::slug($tab) }}-{{ \Illuminate\Support\Str::slug($tempat) }}-{{ $this->photos->count() }}-{{ $this->photos->max('id') }}">
         <div class="text-center max-w-2xl mx-auto mb-10 reveal">
             <span class="inline-block px-3 py-1 rounded-lg bg-sunset-500 text-white font-display font-extrabold text-xs border-2 border-charcoal-900 mb-2 -rotate-1">
                 📸 DISPOSABLE CAM DUMP
             </span>
             <h2 class="font-display text-3xl sm:text-5xl font-extrabold text-charcoal-900">Recap Trip & Galeri Polaroid</h2>
             <p class="text-charcoal-800/80 text-sm sm:text-base mt-2">
-                Filter berdasarkan spot atau momen. Klik fotonya buat lihat ukuran penuh + cerita receh di balik layar!
+                Filter berdasarkan tempat atau momen. Klik fotonya buat lihat ukuran penuh + cerita receh di balik layar!
             </p>
 
             <div class="flex flex-wrap items-center justify-center gap-2.5 mt-6">
@@ -29,6 +29,23 @@
                     </button>
                 @endforeach
             </div>
+
+            @if ($this->daftarTempat)
+                <div class="flex flex-wrap items-center justify-center gap-2 mt-3" aria-label="Filter tempat">
+                    <span class="font-hand text-xl text-charcoal-800 mr-1">📍 di mana?</span>
+                    @foreach (['' => array_sum($this->daftarTempat)] + $this->daftarTempat as $nama => $jumlah)
+                        <button type="button" wire:click="pilihTempat(@js($nama))"
+                                @class([
+                                    'px-3 py-1.5 rounded-full text-xs font-bold border-2 border-dashed border-charcoal-900 transition-all',
+                                    'bg-sage-600 text-white border-solid' => $tempat === $nama,
+                                    'bg-cream-100 text-charcoal-900 hover:bg-mustard-300' => $tempat !== $nama,
+                                ])>
+                            {{ $nama === '' ? 'Semua tempat' : $nama }}
+                            <span class="opacity-60 font-mono">{{ $jumlah }}</span>
+                        </button>
+                    @endforeach
+                </div>
+            @endif
         </div>
 
         {{-- Upload foto dari HP --}}
@@ -77,6 +94,15 @@
                     @error('judul') <p class="text-xs font-bold text-sunset-600 mt-1">{{ $message }}</p> @enderror
                 </div>
                 <div>
+                    <input type="text" wire:model="tempatFoto" maxlength="80" list="daftar-tempat-foto" placeholder="📍 Tempatnya di mana? (opsional)" class="{{ $input }}" aria-label="Tempat foto">
+                    <datalist id="daftar-tempat-foto">
+                        @foreach (array_keys($this->daftarTempat) as $nama)
+                            <option value="{{ $nama }}">
+                        @endforeach
+                    </datalist>
+                    @error('tempatFoto') <p class="text-xs font-bold text-sunset-600 mt-1">{{ $message }}</p> @enderror
+                </div>
+                <div>
                     <input type="text" wire:model="catatan" maxlength="80" placeholder="Catatan tangan (opsional)" class="{{ $input }} font-hand text-lg" aria-label="Catatan tangan">
                     @error('catatan') <p class="text-xs font-bold text-sunset-600 mt-1">{{ $message }}</p> @enderror
                 </div>
@@ -109,7 +135,7 @@
                     </button>
                 </div>
             @empty
-                <p class="text-center font-hand text-2xl text-stone-500">Belum ada foto di kategori ini~</p>
+                <p class="text-center font-hand text-2xl text-stone-500">Belum ada foto {{ $tempat !== '' ? 'di ' . $tempat . ($tab !== 'all' ? ' untuk kategori ini' : '') : 'di kategori ini' }}~</p>
             @endforelse
         </div>
 

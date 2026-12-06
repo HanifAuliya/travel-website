@@ -29,6 +29,16 @@ class Photo extends Model
         });
     }
 
+    /** Daftar tempat yang punya foto, urut sesuai foto pertamanya di galeri (nama => jumlah foto). */
+    public static function daftarTempat(): array
+    {
+        return static::query()
+            ->whereNotNull('tempat')->where('tempat', '!=', '')
+            ->selectRaw('tempat, count(*) as jumlah, min(urutan) as awal')
+            ->groupBy('tempat')->orderBy('awal')
+            ->pluck('jumlah', 'tempat')->all();
+    }
+
     public function isUpload(): bool
     {
         return str_starts_with((string) $this->image, self::FOLDER . '/');

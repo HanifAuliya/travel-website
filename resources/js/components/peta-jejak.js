@@ -54,15 +54,47 @@ export default (stops, rencana = false) => ({
             return m;
         });
 
-        this.peta.fitBounds(this.batas(), { padding: [50, 50], maxZoom: 13 }); // 1 titik pun tetap kelihatan sekitarnya
+        // Tombol kecil buat lihat semua titik (kalau awalnya fokus ke kumpulan yang berdekatan)
+        if (this.batas(true).toBBoxString() !== this.batas().toBBoxString()) {
+            const Semua = L.Control.extend({
+                onAdd: () => {
+                    const b = L.DomUtil.create('button', 'leaflet-bar tombol-semua-titik');
+                    b.type = 'button';
+                    b.innerHTML = '🗺️ Semua';
+                    b.title = 'Lihat semua tempat';
+                    L.DomEvent.disableClickPropagation(b);
+                    L.DomEvent.on(b, 'click', () => {
+                        this.peta.closePopup();
+                        this.tandai(-1);
+                        this.peta.flyToBounds(this.batas(true), { padding: [50, 50], maxZoom: 16, duration: 1.2 });
+                    });
+                    return b;
+                },
+            });
+            new Semua({ position: 'topright' }).addTo(this.peta);
+        }
+
+        this.peta.fitBounds(this.batas(), { padding: [50, 50], maxZoom: 16 });
         setTimeout(() => this.peta.invalidateSize(), 800);
     },
 
-    // Peta rencana fokus ke daerah tujuan (titik kumpul yang jauh tetap tergambar)
-    batas() {
-        const tujuan = this.stops.filter((s) => !s.titikAwal);
-        const dipakai = this.rencana && tujuan.length >= 2 ? tujuan : this.stops;
-        return window.L.latLngBounds(dipakai.map((s) => [s.lat, s.lng]));
+    // Peta rencana fokus ke daerah tujuan (titik kumpul yang jauh tetap tergambar).
+    // Peta jejak fokus ke kumpulan tempat yang paling banyak & berdekatan (±15 km),
+    // supaya pin-pin di satu kota nggak numpuk jadi satu. semua = true → semua titik.
+    batas(semua = false) {
+        const L = window.L;
+        let dipakai = this.stops;
+        if (!semua && this.rencana) {
+            const tujuan = this.stops.filter((s) => !s.titikAwal);
+            if (tujuan.length >= 2) dipakai = tujuan;
+        } else if (!semua) {
+            const dekat = (a, b) => L.latLng(a.lat, a.lng).distanceTo([b.lat, b.lng]) <= 15000;
+            const kumpulan = this.stops
+                .map((s) => this.stops.filter((t) => dekat(s, t)))
+                .sort((a, b) => b.length - a.length)[0];
+            if (kumpulan && kumpulan.length >= 2) dipakai = kumpulan;
+        }
+        return L.latLngBounds(dipakai.map((s) => [s.lat, s.lng]));
     },
 
     tandai(i) {
@@ -86,7 +118,7 @@ export default (stops, rencana = false) => ({
             if (this.markers[i]?._map) this.markers[i].openPopup();
         };
         this.peta.once('moveend', this.bukaPopup);
-        this.peta.flyTo([s.lat, s.lng], Math.max(this.peta.getZoom(), 10), { duration: durasi });
+        this.peta.flyTo([s.lat, s.lng], Math.max(this.peta.getZoom(), 15), { duration: durasi });
     },
 
     putarRute() {
@@ -101,7 +133,7 @@ export default (stops, rencana = false) => ({
             } else {
                 this.timer = setTimeout(() => {
                     this.peta.closePopup();
-                    this.peta.flyToBounds(this.batas(), { padding: [50, 50], maxZoom: 13, duration: 1.6 });
+                    this.peta.flyToBounds(this.batas(), { padding: [50, 50], maxZoom: 16, duration: 1.6 });
                     this.tandai(-1);
                 }, 3800);
             }
