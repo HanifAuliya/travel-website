@@ -1,4 +1,4 @@
-<x-layouts.app :title="($trip ? $trip->judul . ' ke ' . $trip->tujuan : 'Next Trip') . ' — ' . $settings['gang_name']"
+<x-layouts.app loader :title="($trip ? $trip->judul . ' ke ' . $trip->tujuan : 'Next Trip') . ' — ' . $settings['gang_name']"
                :description="$trip?->catatan ?? 'Hitung mundur trip berikutnya geng kita.'">
     <span id="top"></span>
     @include('sections.navbar')

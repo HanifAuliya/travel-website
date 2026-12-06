@@ -1,3 +1,4 @@
+@props(['title' => null, 'description' => null, 'loader' => false])
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="scroll-smooth">
 <head>
@@ -15,6 +16,9 @@
     @livewireStyles
 </head>
 <body class="font-sans antialiased selection:bg-sunset-500 selection:text-white">
+    @if ($loader)
+        <x-loading-mobil />
+    @endif
     {{ $slot }}
 
     @livewireScriptConfig

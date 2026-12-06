@@ -1,4 +1,4 @@
-<x-layouts.app :title="$settings['gang_name'] . ' — Scrapbook & Recap Trip Geng Kita'" :description="$settings['hero_desc']">
+<x-layouts.app loader :title="$settings['gang_name'] . ' — Scrapbook & Recap Trip Geng Kita'" :description="$settings['hero_desc']">
     {{--
         Urutan landing page (scrapbook kenangan):
         kenalan → ke mana aja → foto-foto → struk (rekap & patungan) → momen receh
