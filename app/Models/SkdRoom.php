@@ -36,7 +36,7 @@ class SkdRoom extends Model
         'pembahasan' => true,
     ];
 
-    public const MAKS_PEMAIN = 30;
+    public const MAKS_PEMAIN = 8; // satu karakter per orang, kita berdelapan
 
     public function pemain(): HasMany
     {

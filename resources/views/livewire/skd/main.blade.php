@@ -26,15 +26,16 @@
                     <p class="text-sm text-charcoal-800/75 mt-1 mb-5">
                         {{ $pemain->count() }} orang udah di sini{{ $room->status === 'main' ? ' & lagi ngerjain soal — kamu nyusul dari soal sekarang' : '' }}.
                     </p>
+                    @if (count($dipakai) >= count($karakterList))
+                        <p class="font-hand text-3xl text-sunset-600">Room-nya udah penuh — kita berdelapan udah masuk semua 🙌</p>
+                    @else
                     <form wire:submit="masuk" class="space-y-4">
-                        <div>
-                            <input type="text" wire:model="nama" maxlength="20" placeholder="Nama panggilan" class="{{ $input }} max-w-sm" aria-label="Nama">
-                            @error('nama') <p class="text-xs font-bold text-sunset-600 mt-1">{{ $message }}</p> @enderror
-                        </div>
+                        <div class="text-xs font-bold text-charcoal-800/70">Kamu yang mana?</div>
                         @include('livewire.skd.partials.pilih-karakter')
                         @error('karakter') <p class="text-xs font-bold text-sunset-600">{{ $message }}</p> @enderror
                         <button type="submit" class="px-6 py-3 rounded-2xl bg-sunset-500 hover:bg-sunset-600 text-white font-display font-extrabold sticker-box">Masuk Room →</button>
                     </form>
+                    @endif
                 @endif
             </div>
 

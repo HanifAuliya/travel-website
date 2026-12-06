@@ -1,4 +1,4 @@
-{{-- Pilih karakter: foto anggota (polaroid mini) + stiker emoji. $dipakai = karakter yang sudah diambil pemain lain. --}}
+{{-- Pilih karakter: kita berdelapan (polaroid mini). $dipakai = karakter yang sudah diambil pemain lain. --}}
 <div class="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
     @foreach ($karakterList as $kunci => $k)
         @php $diambil = in_array($kunci, $dipakai, true); $dipilih = $karakter === $kunci; @endphp

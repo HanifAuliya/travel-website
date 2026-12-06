@@ -12,6 +12,7 @@ use App\Models\SkdRoom;
 use App\Models\SkdSoal;
 use App\Models\User;
 use App\Support\Skd\ImporSoal;
+use App\Support\Skd\Karakter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -41,12 +42,17 @@ class LatihanSkdTest extends TestCase
     {
         $room = SkdRoom::buat($atur + ['subtes' => ['TIU'], 'jumlah' => 10, 'klasemen_tiap' => 5]);
         $orang = [];
-        foreach (array_slice(['Hanif', 'Layali', 'Dita'], 0, $pemain) as $i => $nama) {
-            $orang[] = SkdPemain::create(['room_id' => $room->id, 'nama' => $nama, 'karakter' => 'stiker-' . array_keys(\App\Support\Skd\Karakter::STIKER)[$i]]);
+        foreach (array_slice(['Hanif', 'Layali', 'Dita'], 0, $pemain) as $nama) {
+            $orang[] = SkdPemain::create(['room_id' => $room->id, 'nama' => $nama, 'karakter' => $this->karakter($nama)]);
         }
         $room->update(['host_id' => $orang[0]->id]);
 
         return [$room->fresh(), $orang];
+    }
+
+    private function karakter(string $nama): string
+    {
+        return Karakter::kunci(Member::query()->where('name', $nama)->firstOrFail());
     }
 
     public function test_halaman_latihan_skd_dan_link_di_header(): void
@@ -64,7 +70,6 @@ class LatihanSkdTest extends TestCase
         $hanif = Member::query()->where('name', 'Hanif')->first();
 
         Livewire::test(Lobi::class)
-            ->set('nama', 'Hanif')
             ->set('karakter', 'anggota-' . $hanif->id)
             ->set('jumlah', 5)
             ->call('buat')
@@ -76,7 +81,7 @@ class LatihanSkdTest extends TestCase
         $this->assertSame('Hanif', $room->host->nama);
         $this->get('/skd/' . $room->kode)->assertOk()->assertSee('Mulai Sekarang');
 
-        Livewire::test(Lobi::class)->set('nama', 'Dita')->set('karakter', 'stiker-aila')->set('jumlah', 5)->call('buat', true);
+        Livewire::test(Lobi::class)->set('karakter', $this->karakter('Dita'))->set('jumlah', 5)->call('buat', true);
         $solo = SkdRoom::query()->latest('id')->first();
         $this->assertSame('main', $solo->status);
         $this->assertCount(5, $solo->soal_ids);
@@ -84,7 +89,7 @@ class LatihanSkdTest extends TestCase
 
     public function test_lobi_menolak_isian_kosong_dan_kode_salah(): void
     {
-        Livewire::test(Lobi::class)->set('nama', '')->set('subtes', [])->call('buat')->assertHasErrors(['nama', 'karakter', 'subtes']);
+        Livewire::test(Lobi::class)->set('subtes', [])->call('buat')->assertHasErrors(['karakter', 'subtes']);
         Livewire::test(Lobi::class)->set('kodeGabung', 'QQQQ')->call('gabung')->assertHasErrors('kodeGabung');
     }
 
@@ -188,14 +193,16 @@ class LatihanSkdTest extends TestCase
 
         Livewire::test(Main::class, ['room' => $room])
             ->assertSee('Masuk Room')
-            ->set('nama', 'Yuli')
-            ->set('karakter', 'stiker-aila')   // sudah dipakai Hanif
+            ->set('karakter', $this->karakter('Hanif'))   // sudah dipakai Hanif
             ->call('masuk')
             ->assertHasErrors('karakter')
-            ->set('karakter', 'stiker-panda')
+            ->set('karakter', $this->karakter('Yuli'))
             ->call('masuk')
             ->assertHasNoErrors()
             ->assertSee('Yang udah masuk (2)');
+
+        $this->assertSame(array_keys(Karakter::semua()), Member::query()->orderBy('urutan')->get()->map(fn ($m) => Karakter::kunci($m))->all(), 'karakter = kita berdelapan saja');
+        $this->assertCount(8, Karakter::semua());
     }
 
     public function test_impor_excel_simpan_semua_baris_dan_merapikan_kolom_bergeser(): void

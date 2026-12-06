@@ -52,7 +52,7 @@ Di tabel `stops`: `trip_id` kosong = sudah dikunjungi, `trip_id` terisi = rencan
 
 ## Latihan SKD CPNS (`/skd`)
 
-- **Buat room**: isi nama + pilih karakter (foto anggota atau stiker), pilih subtes (TWK/TIU/TKP, boleh campur) & kategori, jumlah soal, waktu per soal (atau santai), live score tiap 5/10 soal, dan pembahasan nyala/mati. **Latihan Sendiri** = room satu orang yang langsung mulai.
+- **Buat room**: pilih karakter (salah satu dari kita berdelapan — nama ikut otomatis, maks. 8 orang per room), pilih subtes (TWK/TIU/TKP, boleh campur) & kategori, jumlah soal, waktu per soal (atau santai), live score tiap 5/10 soal, dan pembahasan nyala/mati. **Latihan Sendiri** = room satu orang yang langsung mulai.
 - **Gabung**: masukkan kode 4 huruf atau buka link `/skd/KODE`. Pemain baru boleh nyusul saat soal sudah jalan.
 - **Alur**: soal → (semua jawab / waktu habis / host tutup) → kunci + **cara ngerjain** + **trik cepat** → host pencet lanjut → tiap N soal **live score** (naik/turun posisi) → hasil akhir: podium, nilai per subtes + perkiraan nilai SKD vs passing grade, kategori terlemah, dan daftar soal yang belum tepat beserta pembahasannya.
 - **Nilai**: TWK & TIU benar 5, salah 0; TKP sesuai bobot tiap opsi (1–5). Urutan opsi diacak per room supaya kunci nggak selalu di huruf yang sama.

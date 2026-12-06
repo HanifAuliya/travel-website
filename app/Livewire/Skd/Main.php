@@ -20,14 +20,11 @@ class Main extends Component
     #[Locked]
     public int $roomId;
 
-    public string $nama = '';
-
     public string $karakter = '';
 
     public function mount(SkdRoom $room): void
     {
         $this->roomId = $room->id;
-        $this->nama = (string) session('skd.nama', '');
         $this->karakter = (string) session('skd.karakter', '');
     }
 
@@ -58,19 +55,17 @@ class Main extends Component
         }
         $dipakai = $room->pemain()->pluck('karakter')->all();
         $this->validate([
-            'nama' => ['required', 'string', 'min:2', 'max:20'],
             'karakter' => ['required', Rule::in(array_diff(array_keys(Karakter::semua()), $dipakai))],
-        ], ['karakter.in' => 'Karakter itu udah dipakai, pilih yang lain ya.', 'karakter.required' => 'Pilih karakter dulu ya.'], ['nama' => 'nama']);
+        ], ['karakter.in' => 'Karakter itu udah dipakai, pilih yang lain ya.', 'karakter.required' => 'Pilih karakter dulu ya.']);
 
         if ($room->pemain()->count() >= SkdRoom::MAKS_PEMAIN) {
-            $this->addError('nama', 'Room-nya udah penuh.');
+            $this->addError('karakter', 'Room-nya udah penuh, kita berdelapan udah masuk semua.');
 
             return;
         }
 
-        $pemain = SkdPemain::create(['room_id' => $room->id, 'nama' => trim($this->nama), 'karakter' => $this->karakter]);
+        $pemain = SkdPemain::create(['room_id' => $room->id, 'nama' => Karakter::cari($this->karakter)['nama'], 'karakter' => $this->karakter]);
         session([
-            'skd.nama' => trim($this->nama),
             'skd.karakter' => $this->karakter,
             "skd.pemain.{$room->id}" => $pemain->id,
         ]);

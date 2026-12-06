@@ -14,8 +14,6 @@ use Livewire\Component;
 /** Halaman depan Latihan SKD: atur & buat room (bareng / sendiri), atau gabung pakai kode. */
 class Lobi extends Component
 {
-    public string $nama = '';
-
     public string $karakter = '';
 
     public array $subtes = ['TIU'];
@@ -40,7 +38,6 @@ class Lobi extends Component
 
     public function mount(): void
     {
-        $this->nama = (string) session('skd.nama', '');
         $this->karakter = (string) session('skd.karakter', '');
     }
 
@@ -78,7 +75,6 @@ class Lobi extends Component
     private function aturan(): array
     {
         return [
-            'nama' => ['required', 'string', 'min:2', 'max:20'],
             'karakter' => ['required', Rule::in(array_keys(Karakter::semua()))],
             'subtes' => ['required', 'array', 'min:1'],
             'subtes.*' => [Rule::in(array_keys(SkdSoal::SUBTES))],
@@ -95,11 +91,11 @@ class Lobi extends Component
         $this->validate($this->aturan(), [
             'subtes.required' => 'Pilih minimal satu subtes.',
             'karakter.required' => 'Pilih karakter dulu ya.',
-        ], ['nama' => 'nama']);
+        ]);
 
         $kunci = 'skd-room:' . request()->ip();
         if (RateLimiter::tooManyAttempts($kunci, 30)) {
-            $this->addError('nama', 'Kebanyakan bikin room, istirahat sebentar ya 😄');
+            $this->addError('karakter', 'Kebanyakan bikin room, istirahat sebentar ya 😄');
 
             return;
         }
@@ -120,10 +116,10 @@ class Lobi extends Component
             return;
         }
 
-        $pemain = SkdPemain::create(['room_id' => $room->id, 'nama' => trim($this->nama), 'karakter' => $this->karakter]);
+        // Nama pemain = nama karakter (kita berdelapan), nggak perlu ngetik
+        $pemain = SkdPemain::create(['room_id' => $room->id, 'nama' => Karakter::cari($this->karakter)['nama'], 'karakter' => $this->karakter]);
         $room->update(['host_id' => $pemain->id]);
         session([
-            'skd.nama' => trim($this->nama),
             'skd.karakter' => $this->karakter,
             "skd.pemain.{$room->id}" => $pemain->id,
         ]);

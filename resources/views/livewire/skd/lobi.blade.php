@@ -49,10 +49,7 @@
                 {{-- 1. Siapa kamu --}}
                 <div class="mb-6">
                     <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-2">1 · KAMU SIAPA?</div>
-                    <input type="text" wire:model="nama" maxlength="20" placeholder="Nama panggilan, mis. Hanif" class="{{ $input }} max-w-sm" aria-label="Nama">
-                    @error('nama') <p class="text-xs font-bold text-sunset-600 mt-1">{{ $message }}</p> @enderror
-
-                    <div class="text-xs font-bold text-charcoal-800/70 mt-4 mb-2">Pilih karakter:</div>
+                    <div class="text-xs font-bold text-charcoal-800/70 mb-2">Pilih diri kamu — kita berdelapan:</div>
                     @include('livewire.skd.partials.pilih-karakter', ['dipakai' => []])
                     @error('karakter') <p class="text-xs font-bold text-sunset-600 mt-1">{{ $message }}</p> @enderror
                 </div>
@@ -156,7 +153,7 @@
                     <h3 class="font-hand text-3xl font-bold text-charcoal-900 leading-none mb-2">Cara mainnya gini…</h3>
                     <ol class="font-hand text-xl leading-[28px] text-charcoal-800 list-decimal pl-5">
                         <li>Host bikin room, share kode 4 huruf ke grup.</li>
-                        <li>Semua masuk, pilih karakter, host pencet mulai.</li>
+                        <li>Semua masuk, pilih diri sendiri (kita berdelapan), host pencet mulai.</li>
                         <li>Jawab soal. Habis itu muncul <b>kunci + cara + trik</b>.</li>
                         <li>Tiap beberapa soal: <b>live score</b>! 📊</li>
                         <li>Akhir: rekap nilai & daftar soal yang masih salah.</li>
