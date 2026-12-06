@@ -32,7 +32,7 @@ Semua isi website diedit lewat **`/admin`** (ada link "🛠️ Admin" di footer)
 - Tiap **Ubah / Tambah** data muncul **🧾 struk perubahan** di samping form: nilai lama dicoret → nilai baru disorot, ikut berubah selagi mengetik, plus jumlah perubahannya. Cek dulu di struk itu sebelum pencet Simpan.
 
 Akun admin:
-- Diambil dari `.env`: `ADMIN_EMAIL` & `ADMIN_PASSWORD` (dibuat saat `php artisan migrate:fresh --seed`).
+- Tidak disimpan di `.env`. Bikin ulang akun: `php artisan db:seed --class=AdminSeeder` (email & password ditanya di terminal; akun admin lama dihapus).
 - Ganti password / buat akun baru kapan saja: `php artisan kita:admin`
 - Login salah 5× dalam semenit → harus menunggu dulu.
 

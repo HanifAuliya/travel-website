@@ -14,6 +14,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $this->call([KitaKitaSeeder::class, AdminSeeder::class]);
+        // Akun admin dibuat terpisah: php artisan db:seed --class=AdminSeeder
+        $this->call([KitaKitaSeeder::class]);
     }
 }

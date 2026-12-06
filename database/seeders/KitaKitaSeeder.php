@@ -200,7 +200,7 @@ class KitaKitaSeeder extends Seeder
             ['Foto diambil', '1.284', 'file'],
             ['Jam tidur Imah di mobil', '11', 'jam'],
             ['Nyasar', '3', 'kali'],
-            ['Putar balik (Layali)', '7', 'kali'],
+            ['Putar balik (Hanif)', '7', 'kali'],
             ['Lagu galau diputar', '42', 'lagu'],
             ['Gelas kopi', '37', 'gelas'],
         ];
@@ -225,7 +225,7 @@ class KitaKitaSeeder extends Seeder
     private function guestbook(): void
     {
         $rows = [
-            ['Layali', 'Tim Kursi Depan Terbaik', 'Thanks Haqin & Imah yang udah nemenin nyetir (walau Imah lebih banyak tidurnya). Kapan kita gas lagi?', 'bg-sunset-400/25'],
+            ['Hanif', 'Tim Kursi Depan Terbaik', 'Thanks Haqin & Imah yang udah nemenin nyetir (walau Imah lebih banyak tidurnya). Kapan kita gas lagi?', 'bg-sunset-400/25'],
             ['Yuli', 'Sisa Kas Aman Sentosa', 'Bangga sama kalian semua yang bayar patungan tepat waktu. Sisa kas Rp45.000 kita simpen buat dana awal trip berikutnya!', 'bg-white'],
             ['Hanif', 'Capek Ngedit Foto Tapi Puas!', 'Total jepretan ada 1.200 lebih guys! Makasih udah mau nurut disuruh gaya aneh-aneh. Next trip wajib lebih lama!', 'bg-mustard-300/80'],
         ];

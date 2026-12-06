@@ -16,7 +16,7 @@ class BuatAdmin extends Command
 
     public function handle(): int
     {
-        $email = $this->option('email') ?: text('Email admin', default: config('kitakita.admin_email'), required: true);
+        $email = $this->option('email') ?: text('Email admin', default: 'admin@kita-kita.test', required: true);
         $pass = password('Password baru (min. 8 karakter)', required: true, validate: fn ($v) => strlen($v) < 8 ? 'Minimal 8 karakter.' : null);
 
         User::query()->updateOrCreate(['email' => $email], ['name' => 'Admin Geng', 'password' => $pass]);

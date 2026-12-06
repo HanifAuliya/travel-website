@@ -29,6 +29,20 @@ class AdminTest extends TestCase
         return User::factory()->create(['email' => 'admin@test.test', 'password' => 'rahasia-banget']);
     }
 
+    public function test_seeder_admin_bikin_ulang_akun_tanpa_env(): void
+    {
+        User::factory()->create(['email' => 'lama@kita.test']);
+
+        $this->artisan('db:seed', ['--class' => 'AdminSeeder'])
+            ->expectsQuestion('Email admin', 'baru@kita.test')
+            ->expectsQuestion('Password admin (min. 10 karakter, kosongkan = dibuatkan acak)', 'rahasia-geng-123')
+            ->assertSuccessful();
+
+        $this->assertSame(['baru@kita.test'], User::query()->pluck('email')->all(), 'akun lama dihapus');
+        $this->post('/admin/login', ['email' => 'baru@kita.test', 'password' => 'rahasia-geng-123'])->assertRedirect();
+        $this->assertAuthenticated();
+    }
+
     public function test_tamu_diarahkan_ke_login(): void
     {
         $this->get('/admin')->assertRedirect('/admin/login');
