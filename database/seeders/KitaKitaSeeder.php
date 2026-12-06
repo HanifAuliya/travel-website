@@ -89,12 +89,22 @@ class KitaKitaSeeder extends Seeder
     /** Tempat yang sudah pernah didatangi geng (peta jejak di landing page). */
     private function stops(): void
     {
-        Stop::create([
-            'urutan' => 1, 'nama' => 'Manggasang', 'daerah' => 'Hantakan, Hulu Sungai Tengah',
-            'lat' => -2.6412441, 'lng' => 115.4493423, 'tanggal_label' => 'Trip pertama kita',
-            'catatan' => 'Piknik di bawah pohon, foto-foto di pinggir sungai, dan selfie depan air terjun. Seharian penuh ketawa.',
-            'foto' => 'storage/galeri/manggasang-13.jpg', 'titik_awal' => false,
-        ]);
+        $rows = [
+            ['Manggasang', 'Hantakan, Hulu Sungai Tengah', -2.6412441, 115.4493423, 'Trip pertama kita',
+                'Piknik di bawah pohon, foto-foto di pinggir sungai, dan selfie depan air terjun. Seharian penuh ketawa.', 'manggasang-13'],
+            ['Kota Cinema Mall (KCM)', 'Murung Pudak, Tabalong', -2.1752668, 115.4257157, 'Nonton bareng',
+                'Nonton bareng satu deret kursi merah, plus mirror selfie wajib di lobi.', 'tanjung-16'],
+            ['RM Paliat Hj. Mariam Jainudin', 'Murung Pudak, Tabalong', -2.1734425, 115.4162568, 'Makan paliat',
+                'Satu meja penuh ikan masak paliat, ikan bakar, dan sambal. Semua piring bersih.', 'tanjung-19'],
+            ['Garassi Kopi', 'Murung Pudak, Tabalong', -2.1749455, 115.4230650, 'Ngopi sore',
+                'Ngopi di teras putih bawah pohon, lanjut mirror selfie di cermin melengkung.', 'tanjung-20'],
+        ];
+        foreach ($rows as $i => [$nama, $daerah, $lat, $lng, $label, $catatan, $foto]) {
+            Stop::create([
+                'urutan' => $i + 1, 'nama' => $nama, 'daerah' => $daerah, 'lat' => $lat, 'lng' => $lng,
+                'tanggal_label' => $label, 'catatan' => $catatan, 'foto' => "storage/galeri/{$foto}.jpg", 'titik_awal' => false,
+            ]);
+        }
     }
 
     /** @param array<int, Member> $members */
