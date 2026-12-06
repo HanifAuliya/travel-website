@@ -1,0 +1,43 @@
+import './bootstrap';
+import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
+import {
+    createIcons, Camera, ChevronLeft, ChevronRight, MailOpen, Maximize, Menu,
+    Plane, Play, Printer, Sparkles, Users, Volume2, VolumeX, X,
+} from 'lucide';
+import L from 'leaflet';
+
+import heroVideo from './components/hero-video';
+import awards from './components/awards';
+import petaJejak from './components/peta-jejak';
+import lightbox from './components/lightbox';
+import struk from './components/struk';
+import hitungMundur from './components/hitung-mundur';
+import memberModal from './components/member-modal';
+import { setupReveal } from './components/reveal';
+import { setupCountdownChip } from './components/countdown-chip';
+
+window.L = L;
+
+Alpine.data('heroVideo', heroVideo);
+Alpine.data('awards', awards);
+Alpine.data('petaJejak', petaJejak);
+Alpine.data('lightbox', lightbox);
+Alpine.data('struk', struk);
+Alpine.data('hitungMundur', hitungMundur);
+Alpine.data('memberModal', memberModal);
+
+// Ikon Lucide: render ulang setiap kali Livewire memperbarui halaman
+const icons = { Camera, ChevronLeft, ChevronRight, MailOpen, Maximize, Menu, Plane, Play, Printer, Sparkles, Users, Volume2, VolumeX, X };
+const renderIcons = () => createIcons({ icons, attrs: { 'stroke-width': 2 } });
+document.addEventListener('DOMContentLoaded', renderIcons);
+Livewire.hook('commit', ({ succeed }) => succeed(() => queueMicrotask(() => {
+    renderIcons();
+    setupReveal();
+})));
+
+document.addEventListener('DOMContentLoaded', () => {
+    setupReveal();
+    setupCountdownChip();
+});
+
+Livewire.start();
