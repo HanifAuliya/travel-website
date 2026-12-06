@@ -1,0 +1,2027 @@
+<!DOCTYPE html>
+<html lang="id" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>8 KEPALA, 1 ARAH — Scrapbook & Recap Trip Geng Kita</title>
+    
+    <!-- Google Fonts: Bricolage Grotesque (Bold Display), Plus Jakarta Sans (Clean Body), Caveat (Handwriting) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=Caveat:wght@500;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Lucide Icons via CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Leaflet (peta interaktif) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <!-- Konfigurasi Tailwind Custom Colors & Fonts -->
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        display: ['"Bricolage Grotesque"', 'sans-serif'],
+                        sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+                        hand: ['"Caveat"', 'cursive'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FDFBF7',
+                            100: '#FAF7F2',
+                            200: '#F2ECE1',
+                            300: '#E5DDD0',
+                        },
+                        charcoal: {
+                            800: '#2A2A2A',
+                            900: '#1E1E1E',
+                            950: '#141414',
+                        },
+                        sunset: {
+                            400: '#FF856A',
+                            500: '#FF6B4A',
+                            600: '#E85332',
+                        },
+                        sage: {
+                            500: '#5C916C',
+                            600: '#4A7C59',
+                            700: '#396145',
+                        },
+                        mustard: {
+                            300: '#F8CE73',
+                            400: '#F4B942',
+                            500: '#E0A122',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #FAF7F2;
+            color: #1E1E1E;
+            overflow-x: hidden;
+            /* Tekstur kertas titik-titik ala buku catatan / zine */
+            background-image: radial-gradient(#D8CFC2 1.15px, transparent 1.15px);
+            background-size: 22px 22px;
+        }
+
+        /* Gaya Kartu Polaroid */
+        .polaroid-card {
+            background: #FFFFFF;
+            padding: 12px 12px 22px 12px;
+            border-radius: 6px;
+            box-shadow: 0 10px 25px -5px rgba(30, 30, 30, 0.12), 0 4px 10px -3px rgba(30, 30, 30, 0.06);
+            border: 1px solid rgba(0, 0, 0, 0.06);
+            transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.35s ease;
+        }
+
+        .polaroid-card:hover {
+            transform: rotate(0deg) scale(1.04) translateY(-6px) !important;
+            box-shadow: 0 22px 38px -8px rgba(30, 30, 30, 0.2);
+            z-index: 20;
+        }
+
+        /* Efek Selotip (Washi Tape) */
+        .washi-tape {
+            position: absolute;
+            top: -11px;
+            left: 50%;
+            transform: translateX(-50%) rotate(-2deg);
+            width: 84px;
+            height: 24px;
+            background-color: rgba(244, 185, 66, 0.72);
+            backdrop-filter: blur(2px);
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            z-index: 15;
+            pointer-events: none;
+            clip-path: polygon(4% 0%, 96% 2%, 100% 98%, 0% 95%);
+        }
+
+        .washi-tape-sage {
+            background-color: rgba(74, 124, 89, 0.65);
+            transform: translateX(-50%) rotate(2.5deg);
+        }
+
+        .washi-tape-sunset {
+            background-color: rgba(255, 107, 74, 0.65);
+            transform: translateX(-50%) rotate(-3deg);
+        }
+
+        /* Sticker Neobrutalism Soft Shadow */
+        .sticker-box {
+            box-shadow: 4px 4px 0px #1E1E1E;
+            border: 2px solid #1E1E1E;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .sticker-box:hover {
+            transform: translate(-2px, -2px);
+            box-shadow: 6px 6px 0px #1E1E1E;
+        }
+        .sticker-box:active {
+            transform: translate(2px, 2px);
+            box-shadow: 2px 2px 0px #1E1E1E;
+        }
+
+        /* Masonry Grid */
+        .masonry-grid {
+            column-count: 1;
+            column-gap: 1.75rem;
+        }
+        @media (min-width: 640px) {
+            .masonry-grid { column-count: 2; }
+        }
+        @media (min-width: 1024px) {
+            .masonry-grid { column-count: 3; }
+        }
+        .masonry-item {
+            break-inside: avoid;
+            margin-bottom: 2rem;
+            padding-top: 12px; /* ruang untuk washi tape */
+        }
+
+        /* Animasi Reveal */
+        .reveal {
+            opacity: 0;
+            transform: translateY(24px);
+            transition: all 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .reveal.active {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        /* ===== Peta Jejak ===== */
+        #peta-jejak { height: 520px; border-radius: 14px; background: #EFE6D6; z-index: 0; }
+        @media (max-width: 640px) { #peta-jejak { height: 380px; } }
+        /* Ubin peta dibuat hangat & pudar ala kertas lama */
+        #peta-jejak .leaflet-tile-pane { filter: sepia(.55) saturate(.7) brightness(1.04) contrast(.92) hue-rotate(-8deg); }
+        .leaflet-container { font-family: "Plus Jakarta Sans", sans-serif; }
+        .rute-jejak { stroke-dasharray: 2 12; animation: jalanRute 1.2s linear infinite; }
+        @keyframes jalanRute { to { stroke-dashoffset: -14; } }
+        .pin-jejak { background: none; border: 0; }
+        .pin-jejak .pin {
+            width: 38px; height: 38px; border-radius: 50% 50% 50% 4px; transform: rotate(-45deg);
+            background: #FF6B4A; border: 2.5px solid #1E1E1E; box-shadow: 3px 3px 0 #1E1E1E;
+            display: flex; align-items: center; justify-content: center;
+            transition: transform .2s ease, background .2s ease;
+        }
+        .pin-jejak .pin span { transform: rotate(45deg); font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; color: #fff; font-size: 15px; }
+        .pin-jejak.start .pin { background: #4A7C59; }
+        .pin-jejak.aktif .pin, .pin-jejak:hover .pin { background: #F4B942; transform: rotate(-45deg) scale(1.15); }
+        .pin-jejak.aktif .pin span, .pin-jejak:hover .pin span { color: #1E1E1E; }
+        .popup-jejak .leaflet-popup-content-wrapper {
+            border-radius: 6px; padding: 0; border: 2px solid #1E1E1E; box-shadow: 4px 4px 0 #1E1E1E;
+        }
+        .popup-jejak .leaflet-popup-content { margin: 0; width: 220px !important; }
+        .popup-jejak .leaflet-popup-tip { border: 2px solid #1E1E1E; }
+        .popup-jejak a.leaflet-popup-close-button { color: #1E1E1E; font-weight: 800; top: 4px; right: 4px; z-index: 2; background: #fff; border-radius: 50%; width: 22px; height: 22px; display:flex; align-items:center; justify-content:center; }
+        .stop-card.aktif { background: #F8CE73; transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #1E1E1E; }
+        /* ===== Tiket Hitung Mundur ===== */
+        .tiket { position: relative; }
+        .tiket-sobekan { position: relative; }
+        @media (min-width: 1024px) {
+            .tiket-sobekan { border-left: 3px dashed #1E1E1E; }
+            .tiket-sobekan::before, .tiket-sobekan::after {
+                content: ""; position: absolute; left: -17px; width: 30px; height: 30px; border-radius: 50%;
+                background: #FBE6DE; border: 2px solid #1E1E1E; z-index: 2;
+            }
+            .tiket-sobekan::before { top: -17px; clip-path: inset(50% 0 0 0); }
+            .tiket-sobekan::after { bottom: -17px; clip-path: inset(0 0 50% 0); }
+        }
+        @media (max-width: 1023px) { .tiket-sobekan { border-top: 3px dashed #1E1E1E; } }
+        .digit-box {
+            background: #1E1E1E; color: #FAF7F2; border-radius: 14px; border: 2px solid #1E1E1E;
+            box-shadow: 3px 3px 0 #FF6B4A; position: relative; overflow: hidden;
+        }
+        .digit-box::after { content: ""; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: rgba(255,255,255,.12); }
+        .digit-box .angka { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1; }
+        .digit-box.tik .angka { animation: tikDigit .35s ease; }
+        @keyframes tikDigit { from { transform: translateY(-30%); opacity: .2; } to { transform: none; opacity: 1; } }
+        .barcode { background: repeating-linear-gradient(90deg, #1E1E1E 0 2px, transparent 2px 4px, #1E1E1E 4px 7px, transparent 7px 9px, #1E1E1E 9px 10px, transparent 10px 13px); }
+        .cek-item input { accent-color: #4A7C59; width: 18px; height: 18px; }
+        .cek-item input:checked + span { text-decoration: line-through; text-decoration-color: #FF6B4A; text-decoration-thickness: 2px; opacity: .6; }
+        /* ===== Malam Penghargaan ===== */
+        .panggung {
+            background-color: #1E1E1E;
+            background-image:
+                radial-gradient(ellipse 60% 45% at 50% 0%, rgba(244,185,66,.22), transparent 70%),
+                radial-gradient(rgba(255,255,255,.06) 1.15px, transparent 1.15px);
+            background-size: 100% 100%, 22px 22px;
+        }
+        .amplop { perspective: 1200px; cursor: pointer; }
+        .amplop-inner {
+            position: relative; width: 100%; height: 100%; min-height: 330px;
+            transform-style: preserve-3d; transition: transform .8s cubic-bezier(.2,.8,.2,1.15);
+        }
+        .amplop.terbuka .amplop-inner { transform: rotateY(180deg); }
+        .amplop-depan, .amplop-belakang {
+            position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
+            border-radius: 18px; border: 2px solid #1E1E1E; box-shadow: 5px 5px 0 #F4B942;
+        }
+        .amplop-belakang { transform: rotateY(180deg); }
+        .amplop:not(.terbuka):hover .amplop-inner { transform: rotate(-1.5deg) translateY(-4px); }
+        .amplop-depan { background: #FAF7F2; overflow: hidden; }
+        /* Tutup amplop segitiga */
+        .amplop-depan .tutup {
+            position: absolute; left: 0; right: 0; top: 0; height: 46%;
+            background: #F2ECE1; clip-path: polygon(0 0, 100% 0, 50% 100%);
+            border-bottom: 2px solid #1E1E1E;
+        }
+        .amplop-depan .tutup::after {
+            content: ""; position: absolute; inset: 0; clip-path: polygon(0 0, 100% 0, 50% 100%);
+            background: repeating-linear-gradient(135deg, transparent 0 10px, rgba(30,30,30,.04) 10px 20px);
+        }
+        .segel {
+            position: absolute; left: 50%; top: 46%; transform: translate(-50%, -50%) rotate(-8deg);
+            width: 58px; height: 58px; border-radius: 50%;
+            background: radial-gradient(circle at 35% 30%, #FF856A, #E85332 60%, #b83d22);
+            border: 2px solid #1E1E1E; box-shadow: 0 3px 0 #1E1E1E;
+            display: flex; align-items: center; justify-content: center;
+            font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; color: #FAF7F2; font-size: 22px; z-index: 2;
+        }
+        .amplop:not(.terbuka):hover .segel { animation: goyang .5s ease; }
+        @keyframes goyang { 0%,100% { transform: translate(-50%,-50%) rotate(-8deg); } 30% { transform: translate(-50%,-50%) rotate(8deg); } 60% { transform: translate(-50%,-50%) rotate(-14deg); } }
+        .pita {
+            position: absolute; top: -14px; right: 18px; width: 54px; height: 64px; z-index: 3;
+            background: #F4B942; border: 2px solid #1E1E1E; border-top: 0;
+            clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%);
+            display: flex; align-items: flex-start; justify-content: center; padding-top: 10px; font-size: 22px;
+        }
+        .konfeti {
+            position: fixed; z-index: 60; width: 9px; height: 14px; pointer-events: none; border-radius: 2px;
+            animation: jatuhKonfeti var(--d, 1.4s) cubic-bezier(.2,.6,.4,1) forwards;
+        }
+        @keyframes jatuhKonfeti {
+            0% { transform: translate(0,0) rotate(0); opacity: 1; }
+            100% { transform: translate(var(--x), var(--y)) rotate(var(--r)); opacity: 0; }
+        }
+        @media (prefers-reduced-motion: reduce) {
+            .amplop-inner { transition: none; }
+            .konfeti { display: none; }
+        }
+    </style>
+</head>
+<body class="font-sans antialiased selection:bg-sunset-500 selection:text-white">
+
+    <!-- ==================== NAVBAR SANTAI ALA ZINE ==================== -->
+    <header class="sticky top-3 z-40 px-3 sm:px-6">
+        <div class="max-w-6xl mx-auto bg-cream-50/95 backdrop-blur-md rounded-2xl px-4 sm:px-6 py-3 sticker-box flex items-center justify-between">
+            <!-- Brand / Nama Geng -->
+            <a href="#top" class="flex items-center gap-2.5 group">
+                <div class="w-9 h-9 rounded-xl bg-sunset-500 text-white border-2 border-charcoal-900 flex items-center justify-center font-display font-extrabold text-lg -rotate-3 group-hover:rotate-3 transition-transform">
+                    8
+                </div>
+                <div>
+                    <span id="nav-gang-name" class="whitespace-nowrap font-display font-extrabold text-base sm:text-lg tracking-tight text-charcoal-900 block leading-none">8 KEPALA, 1 ARAH</span>
+                    <span class="font-hand text-base text-sage-600 font-bold leading-none">bukan wacana lagi!</span>
+                </div>
+            </a>
+
+            <!-- Menu Desktop -->
+            <nav class="hidden xl:flex items-center gap-5 whitespace-nowrap text-sm font-bold text-charcoal-800">
+                <a href="#squad" class="hover:text-sunset-500 transition-colors">Squad</a>
+                <a href="#award" class="hover:text-sunset-500 transition-colors">Award</a>
+                <a href="#jejak" class="hover:text-sunset-500 transition-colors">Peta</a>
+                <a href="#recap" class="hover:text-sunset-500 transition-colors">Galeri</a>
+                <a href="#drama" class="hover:text-sunset-500 transition-colors">Momen</a>
+                <a href="#bukutamu" class="hover:text-sunset-500 transition-colors">Kenangan</a>
+            </nav>
+
+            <!-- Tombol Edit & Menu Mobile -->
+            <div class="flex items-center gap-2">
+                <a href="#nexttrip" id="nav-countdown" class="hidden sm:flex whitespace-nowrap items-center gap-1.5 px-3 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-extrabold border-2 border-charcoal-900 rotate-1 hover:rotate-0 transition-transform" title="Hitung mundur trip berikutnya">
+                    <span>✈️</span><span id="nav-countdown-text">Next trip</span>
+                </a>
+                <button onclick="openEditDrawer()" class="whitespace-nowrap px-3.5 py-2 rounded-xl bg-mustard-400 hover:bg-mustard-300 text-charcoal-900 text-xs sm:text-sm font-extrabold border-2 border-charcoal-900 flex items-center gap-1.5 transition-transform active:scale-95">
+                    <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                    <span>Edit & Tambah Foto</span>
+                </button>
+                <button id="mobile-menu-btn" class="xl:hidden p-2 rounded-xl bg-cream-200 border-2 border-charcoal-900 text-charcoal-900" aria-label="Menu">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Dropdown Mobile -->
+        <div id="mobile-menu" class="hidden xl:hidden max-w-6xl mx-auto mt-2 bg-cream-50 rounded-2xl p-4 sticker-box">
+            <div class="flex flex-col gap-2 font-bold text-sm text-charcoal-900">
+                <a href="#squad" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-mustard-300/40">👋 Kenalan Sama Squad (8)</a>
+                <a href="#award" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-mustard-300/40">🏆 Malam Penghargaan Geng</a>
+                <a href="#jejak" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-mustard-300/40">🗺️ Peta Jejak Perjalanan</a>
+                <a href="#recap" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-mustard-300/40">📸 Recap Trip & Polaroid</a>
+                <a href="#drama" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-mustard-300/40">🤣 Timeline & Momen Receh</a>
+                <a href="#nexttrip" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-mustard-300/40">✈️ Hitung Mundur Trip Berikutnya</a>
+                <a href="#bukutamu" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-mustard-300/40">✍️ Buku Tamu / Drop Kenangan</a>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== HERO SECTION: KOLASE SCRAPBOOK & VIBE ROADTRIP ==================== -->
+    <section id="top" class="pt-10 pb-20 sm:pt-16 sm:pb-24 px-4 sm:px-8 overflow-hidden">
+        <div class="max-w-6xl mx-auto">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+                
+                <!-- Kolom Kiri: Copywriting Santai & Sticker -->
+                <div class="lg:col-span-6 text-center lg:text-left">
+                    <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-sage-600 text-white text-xs font-bold border-2 border-charcoal-900 -rotate-1 mb-5 shadow-sm">
+                        <span>🎞️ ROLL FILM #01 • DISPOSABLE CAM ARCHIVE</span>
+                    </div>
+
+                    <h1 id="hero-title" class="font-display text-4xl sm:text-6xl font-extrabold text-charcoal-900 leading-[1.08] tracking-tight mb-4">
+                        8 Kepala, 1 Arah, <br>
+                        <span class="relative inline-block text-sunset-500">
+                            Seribu Drama!
+                            <svg class="absolute -bottom-2 left-0 w-full h-3 text-mustard-400" viewBox="0 0 200 12" fill="none">
+                                <path d="M2 9C55 3 145 2 198 8" stroke="currentColor" stroke-width="5" stroke-linecap="round"/>
+                            </svg>
+                        </span>
+                    </h1>
+
+                    <p id="hero-desc" class="text-charcoal-800/85 text-base sm:text-lg leading-relaxed mb-4 max-w-xl mx-auto lg:mx-0">
+                        Berawal dari "yuk gas kapan-kapan" di grup chat, akhirnya beneran berangkat berdelapan! Ini tempat nyimpen foto aib, cerita nyasar gara-gara salah baca maps, dan tawa paling lepas tahun ini.
+                    </p>
+
+                    <p class="font-hand text-2xl sm:text-3xl text-sage-700 font-bold mb-8 -rotate-1">
+                        "Yang penting jalan dulu, urusan capek dipikir pas pulang~"
+                    </p>
+
+                    <!-- Tombol Aksi -->
+                    <div class="flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3.5 mb-10">
+                        <a href="#recap" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-sunset-500 hover:bg-sunset-600 text-white font-display font-bold text-base sticker-box flex items-center justify-center gap-2">
+                            <i data-lucide="camera" class="w-5 h-5"></i>
+                            <span>Buka Roll Foto</span>
+                        </a>
+                        <a href="#squad" class="w-full sm:w-auto px-7 py-3.5 rounded-2xl bg-cream-50 hover:bg-cream-200 text-charcoal-900 font-display font-bold text-base sticker-box flex items-center justify-center gap-2">
+                            <i data-lucide="users" class="w-5 h-5 text-sage-600"></i>
+                            <span>Cek 8 Personel</span>
+                        </a>
+                    </div>
+
+                    <!-- Mini Statistik Seru -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                        <div class="bg-white rounded-2xl p-3 border-2 border-charcoal-900 text-center -rotate-1">
+                            <div class="font-display font-extrabold text-2xl text-sunset-500">8</div>
+                            <div class="text-xs font-bold text-charcoal-800">Orang Gila</div>
+                        </div>
+                        <div class="bg-mustard-300/70 rounded-2xl p-3 border-2 border-charcoal-900 text-center rotate-1">
+                            <div id="stat-kota" class="font-display font-extrabold text-2xl text-charcoal-900">4 Kota</div>
+                            <div class="text-xs font-bold text-charcoal-800">Disinggahi</div>
+                        </div>
+                        <div class="bg-white rounded-2xl p-3 border-2 border-charcoal-900 text-center -rotate-1">
+                            <div class="font-display font-extrabold text-2xl text-sage-600">100+</div>
+                            <div class="text-xs font-bold text-charcoal-800">Drama Nyasar</div>
+                        </div>
+                        <div class="bg-sunset-400/25 rounded-2xl p-3 border-2 border-charcoal-900 text-center rotate-1">
+                            <div class="font-display font-extrabold text-2xl text-charcoal-900">∞</div>
+                            <div class="text-xs font-bold text-charcoal-800">Gelas Kopi</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Kolom Kanan: Kolase 3 Foto Polaroid Melayang -->
+                <div class="lg:col-span-6 relative pt-4">
+                    <!-- Sticker Dekoratif -->
+                    <div class="hidden sm:flex items-center gap-1.5 bg-mustard-400 text-charcoal-900 font-display font-extrabold text-xs px-3 py-1.5 rounded-full border-2 border-charcoal-900 absolute -top-2 right-6 z-30 rotate-6 shadow-md">
+                        <span>✨ NO FILTER NEEDED!</span>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-4 sm:gap-5 relative">
+                        <!-- Polaroid Video Landing (lebar, paling atas) -->
+                        <div class="col-span-2 polaroid-card -rotate-1 relative mx-auto w-full" style="transform-origin:center">
+                            <div class="washi-tape washi-tape-sunset"></div>
+                            <div class="relative rounded overflow-hidden bg-charcoal-900 aspect-video">
+                                <img id="hero-video-poster" src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=80" onerror="this.src='https://placehold.co/1200x675/FF6B4A/FFFFFF?text=Video+Trip+Kita'" alt="Video trip geng kita" class="absolute inset-0 w-full h-full object-cover">
+                                <video id="hero-video" src="assets/video/landing.mp4" autoplay muted loop playsinline preload="auto" class="absolute inset-0 w-full h-full object-cover opacity-0 transition-opacity duration-700"></video>
+                                <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-sunset-500 text-white border-2 border-charcoal-900 flex items-center gap-1.5">
+                                    <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span> REC • TRIP KITA
+                                </span>
+                                <div id="hero-video-controls" class="hidden absolute bottom-2.5 right-2.5 gap-2">
+                                    <button type="button" id="hero-sound-btn" onclick="toggleHeroSound()" class="w-9 h-9 rounded-full bg-white/90 hover:bg-mustard-300 border-2 border-charcoal-900 flex items-center justify-center" aria-label="Nyalakan suara">
+                                        <i data-lucide="volume-x" class="w-4 h-4"></i>
+                                    </button>
+                                    <button type="button" onclick="fullscreenHeroVideo()" class="w-9 h-9 rounded-full bg-white/90 hover:bg-mustard-300 border-2 border-charcoal-900 flex items-center justify-center" aria-label="Layar penuh">
+                                        <i data-lucide="maximize" class="w-4 h-4"></i>
+                                    </button>
+                                </div>
+                            </div>
+                            <div class="flex items-center justify-between px-2 mt-2.5">
+                                <p class="font-hand text-xl sm:text-2xl text-charcoal-900 leading-none">
+                                    Putar dulu, biar kebayang serunya!
+                                </p>
+                                <span class="text-[11px] font-mono text-stone-400">26 • 05 • '26</span>
+                            </div>
+                        </div>
+
+                        <!-- Polaroid Utama Kiri -->
+                        <div class="polaroid-card -rotate-2 relative mt-4">
+                            <div class="washi-tape"></div>
+                            <img src="https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=700&q=80" onerror="this.src='https://placehold.co/600x700/F4B942/1E1E1E?text=Roadtrip+Ber8'" alt="Jalan bareng teman" class="w-full h-48 sm:h-60 object-cover rounded">
+                            <p class="font-hand text-xl sm:text-2xl text-charcoal-900 text-center mt-2.5 leading-none">
+                                Formasi lengkap sebelum tepar!
+                            </p>
+                        </div>
+
+                        <!-- Polaroid Kanan Atas -->
+                        <div class="polaroid-card rotate-2 relative">
+                            <div class="washi-tape washi-tape-sage"></div>
+                            <img src="https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=700&q=80" onerror="this.src='https://placehold.co/600x600/4A7C59/FFFFFF?text=Sunset+Vibes'" alt="Tertawa bersama" class="w-full h-44 sm:h-52 object-cover rounded">
+                            <p class="font-hand text-xl sm:text-2xl text-charcoal-900 text-center mt-2.5 leading-none">
+                                Ketawa ngakak di pinggir jalan
+                            </p>
+                        </div>
+
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== SECTION: THE SQUAD (8 ORANG) ==================== -->
+    <section id="squad" class="py-16 sm:py-24 px-4 sm:px-8 bg-cream-200/75 border-y-2 border-charcoal-900">
+        <div class="max-w-6xl mx-auto">
+            <!-- Header Section -->
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-12 gap-4 reveal">
+                <div>
+                    <span class="inline-block px-3 py-1 rounded-lg bg-mustard-400 text-charcoal-900 font-display font-extrabold text-xs border-2 border-charcoal-900 mb-2 rotate-1">
+                        THE SQUAD • 8 PERSONEL
+                    </span>
+                    <h2 class="font-display text-3xl sm:text-5xl font-extrabold text-charcoal-900">
+                        Kenalan Sama <span class="text-sage-600 underline decoration-wavy decoration-sunset-500">Geng Kita</span>
+                    </h2>
+                    <p class="text-charcoal-800/80 text-sm sm:text-base mt-2 max-w-xl">
+                        Setiap orang punya "jobdesk" masing-masing biar trip jalan (walaupun kadang malah bikin tambah ribet). Klik kartu mereka buat ngintip kebiasaan aneh pas liburan!
+                    </p>
+                </div>
+                <div class="font-hand text-2xl text-sunset-600 font-bold bg-white px-4 py-2 rounded-xl border-2 border-charcoal-900 -rotate-2 self-start md:self-auto">
+                    👈 Klik kartunya buat kepoin!
+                </div>
+            </div>
+
+            <!-- Grid 8 Kartu Anggota -->
+            <div id="squad-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-7">
+                <!-- Diisi dinamis lewat JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== SECTION: MALAM PENGHARGAAN GENG ==================== -->
+    <section id="award" class="panggung py-16 sm:py-24 px-4 sm:px-8 border-b-2 border-charcoal-900 text-cream-100 overflow-hidden">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-12 reveal">
+                <div>
+                    <span class="inline-block px-3.5 py-1 rounded-full bg-mustard-400 text-charcoal-900 font-display font-extrabold text-xs border-2 border-charcoal-900 mb-3 rotate-1">
+                        🏆 8 KEPALA AWARDS • EDISI PERDANA
+                    </span>
+                    <h2 class="font-display text-3xl sm:text-5xl font-extrabold text-white">
+                        Malam Penghargaan <span class="text-mustard-400">Geng</span>
+                    </h2>
+                    <p class="text-cream-100/75 text-sm sm:text-base mt-2 max-w-xl">
+                        Dinilai secara sangat tidak objektif oleh dewan juri (kita sendiri). Klik amplopnya buat buka pemenangnya!
+                    </p>
+                </div>
+                <div class="flex items-center gap-2.5 self-start md:self-auto">
+                    <span class="font-hand text-2xl text-mustard-300 font-bold -rotate-2 hidden sm:inline">and the winner is...</span>
+                    <button type="button" id="award-toggle-all" onclick="bukaSemuaAmplop()" class="px-4 py-2.5 rounded-xl bg-sunset-500 hover:bg-sunset-600 text-white text-sm font-display font-extrabold border-2 border-charcoal-900 shadow-[3px_3px_0_#F4B942] flex items-center gap-2">
+                        <i data-lucide="mail-open" class="w-4 h-4"></i><span>Buka Semua</span>
+                    </button>
+                </div>
+            </div>
+
+            <div id="award-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6 sm:gap-7">
+                <!-- Diisi lewat JS -->
+            </div>
+
+            <p class="text-center font-hand text-2xl text-cream-100/70 mt-12 -rotate-1" id="award-skor">0 dari 8 amplop sudah dibuka</p>
+        </div>
+    </section>
+
+    <!-- ==================== SECTION: PETA JEJAK PERJALANAN ==================== -->
+    <section id="jejak" class="py-16 sm:py-24 px-4 sm:px-8 bg-mustard-300/25 border-b-2 border-charcoal-900">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex flex-col md:flex-row md:items-end justify-between mb-10 gap-4 reveal">
+                <div>
+                    <span class="inline-block px-3 py-1 rounded-lg bg-sage-600 text-white font-display font-extrabold text-xs border-2 border-charcoal-900 mb-2 -rotate-1">
+                        🗺️ PETA JEJAK • RUTE GENG KITA
+                    </span>
+                    <h2 class="font-display text-3xl sm:text-5xl font-extrabold text-charcoal-900">
+                        Ke Mana Aja <span class="text-sunset-500">Kita Nyasar?</span>
+                    </h2>
+                    <p class="text-charcoal-800/80 text-sm sm:text-base mt-2 max-w-xl">
+                        Garis putus-putus ini rute asli kita (plus belokan yang nggak direncanakan). Klik pin atau kartu di samping buat lihat cerita tiap tempat.
+                    </p>
+                </div>
+                <div class="flex gap-3 self-start md:self-auto">
+                    <div class="bg-white rounded-2xl px-4 py-2.5 border-2 border-charcoal-900 text-center rotate-1">
+                        <div id="jejak-jarak" class="font-display font-extrabold text-2xl text-sunset-500">0 km</div>
+                        <div class="text-[11px] font-bold text-charcoal-800">± jarak ditempuh</div>
+                    </div>
+                    <div class="bg-mustard-300/80 rounded-2xl px-4 py-2.5 border-2 border-charcoal-900 text-center -rotate-1">
+                        <div id="jejak-jumlah" class="font-display font-extrabold text-2xl text-charcoal-900">0</div>
+                        <div class="text-[11px] font-bold text-charcoal-800">tempat disinggahi</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-7 items-start">
+                <!-- Peta dalam bingkai kertas -->
+                <div class="lg:col-span-8 relative reveal">
+                    <div class="bg-white p-3 rounded-2xl sticker-box relative">
+                        <div class="washi-tape" style="left:18%"></div>
+                        <div class="washi-tape washi-tape-sage" style="left:82%"></div>
+                        <div id="peta-jejak"></div>
+                    </div>
+                    <div class="absolute -bottom-4 left-4 z-[5] font-hand text-2xl text-charcoal-900 font-bold bg-mustard-300 px-3 py-0.5 rounded-lg border-2 border-charcoal-900 -rotate-2">
+                        ✏️ rute versi kita, bukan versi Google Maps
+                    </div>
+                </div>
+
+                <!-- Daftar perhentian -->
+                <div class="lg:col-span-4 reveal">
+                    <div class="flex items-center justify-between mb-3">
+                        <h3 class="font-display text-xl font-extrabold text-charcoal-900">Perhentian</h3>
+                        <button type="button" onclick="putarRute()" class="px-3 py-1.5 rounded-xl bg-sunset-500 hover:bg-sunset-600 text-white text-xs font-extrabold border-2 border-charcoal-900 flex items-center gap-1.5">
+                            <i data-lucide="play" class="w-3.5 h-3.5"></i> Putar Rute
+                        </button>
+                    </div>
+                    <ol id="jejak-list" class="space-y-3 lg:max-h-[470px] lg:overflow-y-auto lg:pr-2 pb-2">
+                        <!-- Diisi lewat JS -->
+                    </ol>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== SECTION: RECAP TRIP & GALERI POLAROID ==================== -->
+    <section id="recap" class="py-16 sm:py-24 px-4 sm:px-8">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center max-w-2xl mx-auto mb-10 reveal">
+                <span class="inline-block px-3 py-1 rounded-lg bg-sunset-500 text-white font-display font-extrabold text-xs border-2 border-charcoal-900 mb-2 -rotate-1">
+                    📸 DISPOSABLE CAM DUMP
+                </span>
+                <h2 class="font-display text-3xl sm:text-5xl font-extrabold text-charcoal-900">
+                    Recap Trip & Galeri Polaroid
+                </h2>
+                <p class="text-charcoal-800/80 text-sm sm:text-base mt-2">
+                    Filter berdasarkan spot atau momen. Klik fotonya buat lihat ukuran penuh + cerita receh di balik layar!
+                </p>
+
+                <!-- Filter Tab per Lokasi/Kategori -->
+                <div id="gallery-tabs" class="flex flex-wrap items-center justify-center gap-2.5 mt-6">
+                    <button data-tab="all" class="tab-btn active px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-charcoal-900 text-white border-2 border-charcoal-900 transition-all">
+                        Semua Jepretan
+                    </button>
+                    <button data-tab="Puncak & Alam" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-charcoal-900 hover:bg-mustard-300 border-2 border-charcoal-900 transition-all">
+                        ⛰️ Puncak & Alam
+                    </button>
+                    <button data-tab="Pantai & Sunset" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-charcoal-900 hover:bg-mustard-300 border-2 border-charcoal-900 transition-all">
+                        🏖️ Pantai & Sunset
+                    </button>
+                    <button data-tab="Jajan & Nongkrong" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-charcoal-900 hover:bg-mustard-300 border-2 border-charcoal-900 transition-all">
+                        🍜 Jajan & Nongkrong
+                    </button>
+                    <button data-tab="Candid & Aib" class="tab-btn px-4 py-2 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-charcoal-900 hover:bg-mustard-300 border-2 border-charcoal-900 transition-all">
+                        🤣 Candid & Aib
+                    </button>
+                </div>
+            </div>
+
+            <!-- Kolase Masonry Polaroid -->
+            <div id="polaroid-gallery" class="masonry-grid">
+                <!-- Diisi dinamis lewat JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== SECTION: TIMELINE & MOMEN RECEH ==================== -->
+    <section id="drama" class="py-16 sm:py-24 px-4 sm:px-8 bg-sage-600 text-white border-y-2 border-charcoal-900 relative overflow-hidden">
+        <div class="max-w-5xl mx-auto relative z-10">
+            <div class="text-center mb-12 reveal">
+                <span class="inline-block px-3.5 py-1 rounded-full bg-mustard-400 text-charcoal-900 font-display font-extrabold text-xs border-2 border-charcoal-900 mb-3 rotate-1">
+                    🗓️ LOGBOOK PERJALANAN
+                </span>
+                <h2 class="font-display text-3xl sm:text-5xl font-extrabold text-white">
+                    Timeline & Momen Receh
+                </h2>
+                <p class="text-cream-100/90 text-sm sm:text-base mt-2 max-w-xl mx-auto">
+                    Dari wacana bulanan di grup WA sampai drama ketinggalan barang dan ketawa nggak berhenti.
+                </p>
+            </div>
+
+            <!-- Timeline Cards -->
+            <div id="timeline-list" class="space-y-6">
+                <!-- Diisi dinamis lewat JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== SECTION: HITUNG MUNDUR TRIP BERIKUTNYA ==================== -->
+    <section id="nexttrip" class="py-16 sm:py-24 px-4 sm:px-8 border-b-2 border-charcoal-900 bg-sunset-400/15">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-10 reveal">
+                <span class="inline-block px-3.5 py-1 rounded-full bg-charcoal-900 text-white font-display font-extrabold text-xs border-2 border-charcoal-900 mb-3 -rotate-1">
+                    ✈️ BOARDING PASS • JANGAN SAMPAI WACANA
+                </span>
+                <h2 class="font-display text-3xl sm:text-5xl font-extrabold text-charcoal-900">
+                    Hitung Mundur <span class="text-sunset-500" id="nt-judul-kecil">Trip Jilid 2</span>
+                </h2>
+                <p class="font-hand text-2xl sm:text-3xl text-sage-700 font-bold mt-2 rotate-1" id="nt-ejekan">
+                    "Kali ini beneran berangkat, kan?"
+                </p>
+            </div>
+
+            <!-- Tiket -->
+            <div class="tiket bg-cream-50 rounded-3xl sticker-box grid grid-cols-1 lg:grid-cols-12 overflow-visible reveal">
+                <!-- Bagian utama tiket -->
+                <div class="lg:col-span-7 p-6 sm:p-8 relative">
+                    <div class="washi-tape washi-tape-sage" style="left:20%"></div>
+                    <div class="flex items-center justify-between gap-3 mb-6">
+                        <div class="flex items-center gap-2">
+                            <span class="w-9 h-9 rounded-xl bg-sunset-500 text-white border-2 border-charcoal-900 flex items-center justify-center font-display font-extrabold">8</span>
+                            <div>
+                                <div class="font-display font-extrabold text-sm leading-none" id="nt-maskapai">8 KEPALA AIR</div>
+                                <div class="text-[10px] font-bold text-stone-500 tracking-widest">BOARDING PASS</div>
+                            </div>
+                        </div>
+                        <span class="px-3 py-1 rounded-lg bg-mustard-400 border-2 border-charcoal-900 text-xs font-extrabold -rotate-2" id="nt-status">ON SCHEDULE</span>
+                    </div>
+
+                    <!-- Rute -->
+                    <div class="flex items-center justify-between gap-3">
+                        <div>
+                            <div class="font-display font-extrabold text-5xl sm:text-6xl text-charcoal-900 leading-none" id="nt-kode-asal">JKT</div>
+                            <div class="text-xs font-bold text-stone-500 mt-1" id="nt-asal">Jakarta</div>
+                        </div>
+                        <div class="flex-1 flex items-center gap-2 px-2 text-sunset-500">
+                            <div class="flex-1 border-t-2 border-dashed border-charcoal-900/40"></div>
+                            <i data-lucide="plane" class="w-7 h-7"></i>
+                            <div class="flex-1 border-t-2 border-dashed border-charcoal-900/40"></div>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-display font-extrabold text-5xl sm:text-6xl text-sunset-500 leading-none" id="nt-kode-tujuan">LOP</div>
+                            <div class="text-xs font-bold text-stone-500 mt-1" id="nt-tujuan">Lombok</div>
+                        </div>
+                    </div>
+
+                    <!-- Detail -->
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-7 pt-5 border-t-2 border-dashed border-charcoal-900/20">
+                        <div><div class="text-[10px] font-extrabold text-stone-400 tracking-widest">TANGGAL</div><div class="font-display font-extrabold text-sm" id="nt-tanggal">-</div></div>
+                        <div><div class="text-[10px] font-extrabold text-stone-400 tracking-widest">KUMPUL</div><div class="font-display font-extrabold text-sm" id="nt-jam">-</div></div>
+                        <div><div class="text-[10px] font-extrabold text-stone-400 tracking-widest">GATE</div><div class="font-display font-extrabold text-sm" id="nt-gate">-</div></div>
+                        <div><div class="text-[10px] font-extrabold text-stone-400 tracking-widest">PENUMPANG</div><div class="font-display font-extrabold text-sm">8 orang</div></div>
+                    </div>
+
+                    <!-- Progress tabungan waktu -->
+                    <div class="mt-6">
+                        <div class="flex justify-between text-[11px] font-extrabold text-charcoal-800 mb-1.5">
+                            <span>Perjalanan menuju hari H</span>
+                            <span id="nt-persen">0%</span>
+                        </div>
+                        <div class="h-4 rounded-full bg-white border-2 border-charcoal-900 overflow-hidden">
+                            <div id="nt-bar" class="h-full bg-sage-600 transition-all duration-1000" style="width:0%; background-image: repeating-linear-gradient(45deg, rgba(255,255,255,.18) 0 8px, transparent 8px 16px)"></div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-end justify-between gap-4 mt-6">
+                        <p class="text-sm text-charcoal-800/85 max-w-sm" id="nt-catatan"></p>
+                        <div class="barcode w-28 h-10 shrink-0 opacity-80"></div>
+                    </div>
+                </div>
+
+                <!-- Sobekan tiket: hitung mundur + checklist -->
+                <div class="tiket-sobekan lg:col-span-5 p-6 sm:p-8 bg-white/60 rounded-b-3xl lg:rounded-b-none lg:rounded-r-3xl">
+                    <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-3" id="nt-label-hitung">BERANGKAT DALAM</div>
+                    <div class="grid grid-cols-4 gap-2.5" id="nt-digits">
+                        <div class="digit-box text-center py-3"><div class="angka text-3xl sm:text-4xl" data-unit="hari">--</div><div class="text-[10px] font-bold opacity-70 mt-1">HARI</div></div>
+                        <div class="digit-box text-center py-3"><div class="angka text-3xl sm:text-4xl" data-unit="jam">--</div><div class="text-[10px] font-bold opacity-70 mt-1">JAM</div></div>
+                        <div class="digit-box text-center py-3"><div class="angka text-3xl sm:text-4xl" data-unit="menit">--</div><div class="text-[10px] font-bold opacity-70 mt-1">MENIT</div></div>
+                        <div class="digit-box text-center py-3"><div class="angka text-3xl sm:text-4xl" data-unit="detik">--</div><div class="text-[10px] font-bold opacity-70 mt-1">DETIK</div></div>
+                    </div>
+                    <div id="nt-selesai" class="hidden text-center py-4">
+                        <div class="text-5xl mb-1">🎉</div>
+                        <div class="font-display font-extrabold text-2xl" id="nt-selesai-judul">Hari ini berangkat!</div>
+                        <p class="font-hand text-2xl text-sunset-600 font-bold" id="nt-selesai-sub">Cek barang bawaan sekali lagi!</p>
+                    </div>
+
+                    <div class="mt-6">
+                        <div class="flex items-center justify-between mb-2">
+                            <h3 class="font-display font-extrabold text-lg">Checklist Persiapan</h3>
+                            <span class="px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-sage-600 text-white border-2 border-charcoal-900" id="nt-cek-skor">0/0</span>
+                        </div>
+                        <ul id="nt-checklist" class="space-y-1.5"></ul>
+                        <p class="text-[10px] text-stone-500 mt-2">Centang tersimpan di browser ini saja.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== SECTION: BUKU TAMU / DROP KENANGAN ==================== -->
+    <section id="bukutamu" class="py-16 sm:py-24 px-4 sm:px-8">
+        <div class="max-w-6xl mx-auto">
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+                
+                <!-- Form Sticky Note (5 Kolom) -->
+                <div class="lg:col-span-5 bg-mustard-300/80 rounded-3xl p-6 sm:p-8 sticker-box reveal">
+                    <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white text-charcoal-900 font-display font-extrabold text-xs border-2 border-charcoal-900 mb-3 -rotate-1">
+                        <span>✍️ CORET-CORET YUK</span>
+                    </div>
+                    <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-charcoal-900 mb-2">
+                        Drop Pesan Kenangan
+                    </h2>
+                    <p class="text-charcoal-800 text-sm mb-5">
+                        Tulis kesan paling pecah, quotes receh, atau kode buat next trip! Langsung nempel di papan ini.
+                    </p>
+
+                    <form id="guestbook-form" class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-extrabold uppercase tracking-wider text-charcoal-900 mb-1">Siapa Nih?</label>
+                            <select id="gb-author" class="w-full rounded-xl bg-white border-2 border-charcoal-900 px-3.5 py-2.5 text-sm font-bold text-charcoal-900 focus:outline-none focus:ring-2 focus:ring-sunset-500">
+                                <!-- Diisi nama 8 anggota -->
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold uppercase tracking-wider text-charcoal-900 mb-1">Judul / Momen Paling Inget</label>
+                            <input type="text" id="gb-title" required placeholder="Misal: Drama Ban Bocor & Gorengan" class="w-full rounded-xl bg-white border-2 border-charcoal-900 px-3.5 py-2.5 text-sm font-medium text-charcoal-900 focus:outline-none focus:ring-2 focus:ring-sunset-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold uppercase tracking-wider text-charcoal-900 mb-1">Isi Catatan</label>
+                            <textarea id="gb-message" rows="3" required placeholder="Tulis pesan buat 7 orang lainnya..." class="w-full rounded-xl bg-white border-2 border-charcoal-900 px-3.5 py-2.5 text-sm font-medium text-charcoal-900 focus:outline-none focus:ring-2 focus:ring-sunset-500"></textarea>
+                        </div>
+                        <button type="submit" class="w-full py-3.5 px-5 rounded-xl bg-sunset-500 hover:bg-sunset-600 text-white font-display font-extrabold text-base sticker-box flex items-center justify-center gap-2">
+                            <i data-lucide="sparkles" class="w-4 h-4"></i>
+                            <span>Tempel Sticky Note!</span>
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Papan Sticky Notes (7 Kolom) -->
+                <div class="lg:col-span-7">
+                    <div class="flex items-center justify-between mb-5">
+                        <h3 class="font-display text-2xl font-extrabold text-charcoal-900 flex items-center gap-2">
+                            <span>Papan Catatan Geng</span>
+                            <span id="gb-count" class="px-2.5 py-0.5 rounded-full text-sm bg-sunset-500 text-white border-2 border-charcoal-900">0</span>
+                        </h3>
+                        <button onclick="resetGuestbook()" class="text-xs font-bold text-stone-500 hover:text-sunset-600 underline">
+                            Reset Catatan Bawaan
+                        </button>
+                    </div>
+
+                    <div id="guestbook-board" class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <!-- Sticky notes dirender lewat JS -->
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== FOOTER SANTAI ==================== -->
+    <footer class="bg-charcoal-900 text-cream-100 py-12 px-4 sm:px-8 border-t-2 border-charcoal-900">
+        <div class="max-w-6xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-6 text-center sm:text-left">
+            <div>
+                <div class="flex items-center justify-center sm:justify-start gap-2 mb-1.5">
+                    <span class="w-7 h-7 rounded-lg bg-sunset-500 text-white font-display font-extrabold flex items-center justify-center text-sm">8</span>
+                    <span id="footer-gang-name" class="font-display font-extrabold text-lg tracking-tight text-white">8 KEPALA, 1 ARAH</span>
+                </div>
+                <p class="font-hand text-xl text-mustard-300">
+                    "Bukan soal seberapa jauh perginya, tapi sama siapa perginya."
+                </p>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-center gap-4 text-xs font-bold">
+                <a href="#top" class="px-3 py-1.5 rounded-lg bg-charcoal-800 hover:bg-sunset-500 transition-colors">↑ Ke Atas</a>
+                <a href="#squad" class="px-3 py-1.5 rounded-lg bg-charcoal-800 hover:bg-sunset-500 transition-colors">Squad (8)</a>
+                <a href="#recap" class="px-3 py-1.5 rounded-lg bg-charcoal-800 hover:bg-sunset-500 transition-colors">Galeri</a>
+                <button onclick="openEditDrawer()" class="px-3 py-1.5 rounded-lg bg-mustard-400 text-charcoal-900 hover:bg-mustard-300 transition-colors">⚙️ Edit Data</button>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ==================== MODAL DETAIL ANGGOTA SQUAD ==================== -->
+    <div id="member-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-charcoal-950/75 backdrop-blur-sm">
+        <div class="bg-cream-50 rounded-3xl max-w-md w-full overflow-hidden sticker-box relative animate-[fadeIn_0.2s_ease-out]">
+            <button onclick="closeModal('member-modal')" class="absolute top-3 right-3 z-20 w-9 h-9 rounded-full bg-white hover:bg-sunset-500 hover:text-white border-2 border-charcoal-900 flex items-center justify-center transition-colors">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+
+            <div class="bg-sage-600 h-24 border-b-2 border-charcoal-900 relative">
+                <span id="mm-badge" class="absolute bottom-2 right-4 font-hand text-xl text-mustard-300 font-bold"></span>
+            </div>
+
+            <div class="px-6 pb-7 -mt-12 relative">
+                <div class="w-24 h-24 rounded-2xl overflow-hidden border-2 border-charcoal-900 shadow-md bg-white mb-3 -rotate-2">
+                    <img id="mm-avatar" src="" alt="" class="w-full h-full object-cover">
+                </div>
+
+                <span id="mm-role" class="inline-block px-3 py-1 rounded-full text-xs font-extrabold bg-mustard-400 text-charcoal-900 border-2 border-charcoal-900 mb-2"></span>
+                <h3 id="mm-name" class="font-display text-2xl sm:text-3xl font-extrabold text-charcoal-900"></h3>
+                <p id="mm-habit" class="text-xs font-bold text-sunset-600 mt-0.5 mb-3"></p>
+
+                <p id="mm-bio" class="text-sm text-charcoal-800 leading-relaxed mb-4"></p>
+
+                <div class="bg-white rounded-2xl p-4 border-2 border-charcoal-900 space-y-2">
+                    <div class="text-[11px] font-extrabold uppercase tracking-wider text-stone-400">Quotes Khas Pas Trip:</div>
+                    <p id="mm-quote" class="font-hand text-2xl text-charcoal-900 font-bold leading-snug"></p>
+                    <div class="pt-2 border-t border-cream-300 text-xs text-charcoal-800">
+                        <span class="font-extrabold text-sage-700">Fun Fact:</span> <span id="mm-funfact"></span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL LIGHTBOX GALERI POLAROID ==================== -->
+    <div id="lightbox-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-charcoal-950/85 backdrop-blur-md">
+        <button onclick="closeModal('lightbox-modal')" class="absolute top-4 right-4 z-30 w-10 h-10 rounded-full bg-white hover:bg-sunset-500 hover:text-white border-2 border-charcoal-900 flex items-center justify-center transition-colors">
+            <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+
+        <button onclick="stepLightbox(-1)" class="absolute left-2 sm:left-6 z-30 w-10 h-10 rounded-full bg-mustard-400 hover:bg-mustard-300 text-charcoal-900 border-2 border-charcoal-900 flex items-center justify-center">
+            <i data-lucide="chevron-left" class="w-6 h-6"></i>
+        </button>
+
+        <button onclick="stepLightbox(1)" class="absolute right-2 sm:right-6 z-30 w-10 h-10 rounded-full bg-mustard-400 hover:bg-mustard-300 text-charcoal-900 border-2 border-charcoal-900 flex items-center justify-center">
+            <i data-lucide="chevron-right" class="w-6 h-6"></i>
+        </button>
+
+        <div class="bg-white p-4 sm:p-5 rounded-2xl max-w-2xl w-full sticker-box relative">
+            <div class="washi-tape"></div>
+            <div class="rounded-xl overflow-hidden bg-charcoal-900 max-h-[55vh] flex items-center justify-center">
+                <img id="lb-image" src="" alt="" class="w-full h-full object-contain max-h-[55vh]">
+            </div>
+            <div class="pt-4 px-1">
+                <div class="flex flex-wrap items-center justify-between gap-2 mb-1">
+                    <span id="lb-tag" class="px-2.5 py-0.5 rounded-md text-xs font-extrabold bg-sage-600 text-white border border-charcoal-900"></span>
+                    <span id="lb-meta" class="text-xs font-bold text-stone-500"></span>
+                </div>
+                <h4 id="lb-title" class="font-display text-xl sm:text-2xl font-extrabold text-charcoal-900 mt-1"></h4>
+                <p id="lb-story" class="text-sm text-charcoal-800 mt-1.5 leading-relaxed"></p>
+                <p id="lb-handnote" class="font-hand text-2xl text-sunset-600 font-bold mt-2"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== SLIDE-OVER PANEL: EDIT MODE & TAMBAH FOTO ==================== -->
+    <div id="edit-drawer" class="fixed inset-0 z-50 hidden justify-end bg-charcoal-950/70 backdrop-blur-sm">
+        <div class="bg-cream-50 w-full max-w-xl h-full flex flex-col border-l-2 border-charcoal-900 shadow-2xl">
+            <!-- Header Drawer -->
+            <div class="p-5 bg-mustard-400 border-b-2 border-charcoal-900 flex items-center justify-between">
+                <div>
+                    <h3 class="font-display text-xl font-extrabold text-charcoal-900">⚙️ Kustomisasi Scrapbook</h3>
+                    <p class="text-xs font-bold text-charcoal-800">Edit nama geng, 8 anggota, atau tambah foto baru!</p>
+                </div>
+                <button onclick="closeModal('edit-drawer')" class="w-9 h-9 rounded-xl bg-white border-2 border-charcoal-900 flex items-center justify-center hover:bg-sunset-500 hover:text-white transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Isi Form Scrollable -->
+            <div class="p-5 overflow-y-auto space-y-6 flex-1">
+                
+                <!-- 1. Tambah Foto Kenangan Baru -->
+                <div class="bg-white p-4 rounded-2xl border-2 border-charcoal-900 space-y-3">
+                    <h4 class="font-display font-extrabold text-sm text-sunset-600 flex items-center gap-1.5">
+                        <i data-lucide="image-plus" class="w-4 h-4"></i>
+                        <span>+ Tambah Foto Polaroid Baru ke Galeri</span>
+                    </h4>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <input type="text" id="new-photo-title" placeholder="Judul Foto (Misal: Nyasar di Hutan)" class="rounded-xl border-2 border-charcoal-900 px-3 py-2 text-xs font-semibold">
+                        <select id="new-photo-tab" class="rounded-xl border-2 border-charcoal-900 px-3 py-2 text-xs font-bold bg-cream-50">
+                            <option value="Puncak & Alam">⛰️ Puncak & Alam</option>
+                            <option value="Pantai & Sunset">🏖️ Pantai & Sunset</option>
+                            <option value="Jajan & Nongkrong">🍜 Jajan & Nongkrong</option>
+                            <option value="Candid & Aib">🤣 Candid & Aib</option>
+                        </select>
+                        <input type="url" id="new-photo-url" placeholder="Link Foto (https://images.unsplash.com/...)" class="sm:col-span-2 rounded-xl border-2 border-charcoal-900 px-3 py-2 text-xs">
+                        <input type="text" id="new-photo-handnote" placeholder="Caption tulisan tangan pendek..." class="rounded-xl border-2 border-charcoal-900 px-3 py-2 text-xs">
+                        <input type="text" id="new-photo-credit" placeholder="Difoto oleh siapa? (Misal: Hanif)" class="rounded-xl border-2 border-charcoal-900 px-3 py-2 text-xs">
+                        <textarea id="new-photo-story" rows="2" placeholder="Cerita singkat di balik foto ini..." class="sm:col-span-2 rounded-xl border-2 border-charcoal-900 px-3 py-2 text-xs"></textarea>
+                    </div>
+                    <button type="button" onclick="addNewPhoto()" class="w-full py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white font-display font-bold text-xs border-2 border-charcoal-900">
+                        + Masukkan ke Galeri Polaroid
+                    </button>
+                </div>
+
+                <!-- 2. Edit Identitas Geng -->
+                <div class="bg-white p-4 rounded-2xl border-2 border-charcoal-900 space-y-3">
+                    <h4 class="font-display font-extrabold text-sm text-charcoal-900">1. Identitas & Cerita Geng</h4>
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-stone-500 mb-1">Nama Geng / Header</label>
+                        <input type="text" id="edit-gang-name" class="w-full rounded-xl border-2 border-charcoal-900 px-3 py-2 text-xs font-bold">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-extrabold text-stone-500 mb-1">Deskripsi Singkat Hero</label>
+                        <textarea id="edit-hero-desc" rows="2" class="w-full rounded-xl border-2 border-charcoal-900 px-3 py-2 text-xs"></textarea>
+                    </div>
+                </div>
+
+                <!-- 3. Edit 8 Anggota Squad -->
+                <div class="bg-white p-4 rounded-2xl border-2 border-charcoal-900 space-y-3">
+                    <h4 class="font-display font-extrabold text-sm text-charcoal-900">2. Data 8 Anggota Squad</h4>
+                    <div id="edit-squad-inputs" class="space-y-3">
+                        <!-- Diisi 8 form anggota lewat JS -->
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Footer Actions Drawer -->
+            <div class="p-4 bg-cream-200 border-t-2 border-charcoal-900 flex flex-wrap items-center justify-between gap-2">
+                <div class="flex items-center gap-2">
+                    <button onclick="resetAllData()" class="px-3 py-2 rounded-xl text-xs font-bold bg-white border-2 border-charcoal-900 hover:bg-red-100 text-charcoal-900">
+                        Reset Default
+                    </button>
+                    <button onclick="exportDataJSON()" class="px-3 py-2 rounded-xl text-xs font-bold bg-white border-2 border-charcoal-900 hover:bg-mustard-300 text-charcoal-900 flex items-center gap-1">
+                        <i data-lucide="download" class="w-3.5 h-3.5"></i>
+                        <span>Export JSON</span>
+                    </button>
+                </div>
+                <button onclick="saveAllEdits()" class="px-5 py-2.5 rounded-xl text-xs font-display font-extrabold bg-sunset-500 hover:bg-sunset-600 text-white border-2 border-charcoal-900 shadow-sm">
+                    Simpan Semua!
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifikasi -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 translate-y-24 opacity-0 transition-all duration-300 bg-charcoal-900 text-white px-5 py-3 rounded-2xl border-2 border-mustard-400 shadow-xl text-xs sm:text-sm font-bold flex items-center gap-2">
+        <span>✨</span>
+        <span id="toast-msg">Tersimpan!</span>
+    </div>
+
+    <!-- ==================== JAVASCRIPT INTERAKTIF ==================== -->
+    <script>
+        // DATA DEFAULT GENG 8 ORANG (HANIF & 7 TEMAN)
+        const initialScrapbookData = {
+            gangName: "8 KEPALA, 1 ARAH",
+            heroDesc: "Berawal dari \"yuk gas kapan-kapan\" di grup chat, akhirnya beneran berangkat berdelapan! Ini tempat nyimpen foto aib, cerita nyasar gara-gara salah baca maps, dan tawa paling lepas tahun ini.",
+            squad: [
+                {
+                    id: 1,
+                    name: "Hanif",
+                    nickname: "Si Tukang Foto & Arsip",
+                    habit: "Selalu bawa kamera & rekam momen candid",
+                    avatar: "assets/anggota/anggota1.jpg",
+                    avatarCadangan: "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?auto=format&fit=crop&w=500&q=80",
+                    bio: "Pawang kamera geng kita! Rela jongkok, manjat batu, atau lari duluan demi dapetin angle foto terbaik buat 7 temannya.",
+                    quote: "“Tahan gaya dulu woy, jangan merem!”",
+                    funFact: "Galeri HP-nya penuh foto aib anak-anak pas tidur di mobil."
+                },
+                {
+                    id: 2,
+                    name: "Raka",
+                    nickname: "Tukang Nyetir & Maps",
+                    habit: "Nyetir santai asal kopi hitam aman",
+                    avatar: "assets/anggota/anggota2.jpg",
+                    avatarCadangan: "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?auto=format&fit=crop&w=500&q=80",
+                    bio: "Kapten jalanan andalan yang jago ngelewatin tanjakan curam maupun gang sempit gara-gara salah belok.",
+                    quote: "“Percaya sama gue, jalan tikus ini motong 20 menit!”",
+                    funFact: "Pernah muter balik 3 kali gara-gara kelewatan plang warung."
+                },
+                {
+                    id: 3,
+                    name: "Nadia",
+                    nickname: "Bendahara Galak",
+                    habit: "Catat pengeluaran sampai ke parkir Rp2.000",
+                    avatar: "assets/anggota/anggota3.jpg",
+                    avatarCadangan: "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=500&q=80",
+                    bio: "Menteri keuangan super teliti. Tanpa Nadia, uang kas pasti udah ludes di hari pertama buat jajan random.",
+                    quote: "“Struknya mana?! Jangan lupa transfer patungan ya!”",
+                    funFact: "Bisa ngitung split bill berdelapan lebih cepat dari kalkulator."
+                },
+                {
+                    id: 4,
+                    name: "Dimas",
+                    nickname: "Tukang Tidur di Mobil",
+                    habit: "Baru jalan 5 menit langsung merem",
+                    avatar: "assets/anggota/anggota4.jpg",
+                    avatarCadangan: "https://images.unsplash.com/photo-1519085360753-af0119f7cbe7?auto=format&fit=crop&w=500&q=80",
+                    bio: "Spesialis tidur di segala medan dan posisi. Ajaibnya, begitu nyampe tempat makan langsung melek 100%.",
+                    quote: "“Udah nyampe mana nih? Kok cepet banget?”",
+                    funFact: "Punya 50 foto tidur mangap yang diabadikan Hanif."
+                },
+                {
+                    id: 5,
+                    name: "Salsa",
+                    nickname: "Radar Kuliner & Jajan",
+                    habit: "Save puluhan tempat makan viral sejak H-30",
+                    avatar: "assets/anggota/anggota5.jpg",
+                    avatarCadangan: "https://images.unsplash.com/photo-1438761681033-6461ffad8d80?auto=format&fit=crop&w=500&q=80",
+                    bio: "Penyelamat perut keroncongan. Semua rekomendasi warung kaki lima sampai kafe hidden gem ada di tangannya.",
+                    quote: "“Katanya bakso di pengkolan depan enak banget, mampir yuk!”",
+                    funFact: "Selalu bilang 'aku kenyang' tapi ngabisin sisa makanan teman."
+                },
+                {
+                    id: 6,
+                    name: "Fajar",
+                    nickname: "DJ Mobil & Badut Geng",
+                    habit: "Putar lagu galau 2000-an pas lagi macet",
+                    avatar: "assets/anggota/anggota6.jpg",
+                    avatarCadangan: "https://images.unsplash.com/photo-1506794778202-cad84cf45f1d?auto=format&fit=crop&w=500&q=80",
+                    bio: "Pencair suasana paling ampuh. Garing atau receh, jokes-nya selalu bikin satu mobil ketawa ngakak.",
+                    quote: "“Volume gedein dong, bagian reff-nya nih!”",
+                    funFact: "Suaranya paling kencang pas karaokean di jalan, tapi paling fals."
+                },
+                {
+                    id: 7,
+                    name: "Tari",
+                    nickname: "Alarm Berjalan & Planner",
+                    habit: "Gedor pintu kamar pas subuh",
+                    avatar: "assets/anggota/anggota7.jpg",
+                    avatarCadangan: "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=500&q=80",
+                    bio: "Orang paling disiplin soal waktu biar itinerary nggak cuma jadi wacana di atas kertas.",
+                    quote: "“Woy bangun! Katanya mau ngejar sunrise?!”",
+                    funFact: "Dia yang paling rajin bangunin, tapi mandi dan dandan-nya paling lama."
+                },
+                {
+                    id: 8,
+                    name: "Bima",
+                    nickname: "Ahli Bagasi & Logistik",
+                    habit: "Main Tetris nyusun 8 koper di bagasi",
+                    avatar: "assets/anggota/anggota8.jpg",
+                    avatarCadangan: "https://images.unsplash.com/photo-1522075469751-3a6694fb2f61?auto=format&fit=crop&w=500&q=80",
+                    bio: "Manusia serba siap sedia. Dari kabel roll, jas hujan plastik, sampai obat masuk angin semua ada di tasnya.",
+                    quote: "“Sini tasnya gue yang atur, pasti muat!”",
+                    funFact: "Tas punggungnya lebih berat dari koper dua orang digabung."
+                }
+            ],
+            photos: [
+                {
+                    id: 1,
+                    title: "Lautan Awan Puncak",
+                    tab: "Puncak & Alam",
+                    image: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=800&q=80",
+                    handnote: "Menggigil bareng jam 5 pagi!",
+                    credit: "Hanif",
+                    date: "Hari 1 • 05:15",
+                    story: "Berangkat jam 3 pagi dari penginapan sambil setengah merem. Begitu nyampe puncak dan lihat kabut pelan-pelan kebuka, semuanya langsung teriak kegirangan!"
+                },
+                {
+                    id: 2,
+                    title: "Warung Mie Pinggir Jalan",
+                    tab: "Jajan & Nongkrong",
+                    image: "https://images.unsplash.com/photo-1555396273-367ea4eb4db5?auto=format&fit=crop&w=800&q=80",
+                    handnote: "Mie rebus terenak sedunia",
+                    credit: "Salsa",
+                    date: "Hari 1 • 08:30",
+                    story: "Turun dari gunung perut bunyi semua. Ketemu warung kayu sederhana, pesan 8 mie rebus telur + 2 piring gorengan panas. Ludes dalam 7 menit!"
+                },
+                {
+                    id: 3,
+                    title: "Debat Maps di Simpang Tiga",
+                    tab: "Candid & Aib",
+                    image: "https://images.unsplash.com/photo-1539635278303-d4002c07eae3?auto=format&fit=crop&w=800&q=80",
+                    handnote: "Kiri atau kanan nih bos?!",
+                    credit: "Hanif",
+                    date: "Hari 2 • 11:20",
+                    story: "Momen legendaris pas sinyal hilang total. Raka dan Dimas adu argumen baca arah mata angin sementara yang lain sibuk ngemil keripik di belakang."
+                },
+                {
+                    id: 4,
+                    title: "Golden Hour Pantai Selatan",
+                    tab: "Pantai & Sunset",
+                    image: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=800&q=80",
+                    handnote: "Langitnya kayak lukisan~",
+                    credit: "Nadia",
+                    date: "Hari 3 • 17:40",
+                    story: "Duduk berjejer di pasir pantai nungguin matahari tenggelam. Nggak ada yang main HP, semuanya ngobrol santai soal rencana masa depan."
+                },
+                {
+                    id: 5,
+                    title: "Karaoke Dadakan di Mobil",
+                    tab: "Candid & Aib",
+                    image: "https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=800&q=80",
+                    handnote: "Suara pas-pasan, semangat 100%",
+                    credit: "Fajar",
+                    date: "Hari 3 • 20:15",
+                    story: "Perjalanan pulang dari pantai ke kota ditemani playlist lagu nostalgia. Semua ikut teriak nyanyi sampai suara serak."
+                },
+                {
+                    id: 6,
+                    title: "Ngopi Sore Hutan Pinus",
+                    tab: "Puncak & Alam",
+                    image: "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=800&q=80",
+                    handnote: "Adem banget parah!",
+                    credit: "Hanif",
+                    date: "Hari 4 • 15:00",
+                    story: "Nemu spot ngopi di tengah hutan pinus yang sepi. Duduk melingkar di kursi lipat sambil main kartu UNO sampai sore."
+                }
+            ],
+            timeline: [
+                {
+                    day: "H-7 • GRUP CHAT",
+                    title: "Dari Wacana Abadi Jadi Fix Berangkat!",
+                    desc: "Setelah 4 bulan cuma kirim-kirim reels tempat wisata tanpa eksekusi, akhirnya Nadia todong transfer DP penginapan. Nggak ada yang bisa mundur lagi!"
+                },
+                {
+                    day: "HARI 1 • 03:30 PAGI",
+                    title: "Drama Jemputan & Bagasi Penuh Sesak",
+                    desc: "Muter jemput 8 orang di titik berbeda. Bima sukses masukin 8 tas ke bagasi dengan teknik Tetris tingkat dewa, sementara Dimas langsung tidur di menit ke-4."
+                },
+                {
+                    day: "HARI 2 • SIANG BOLONG",
+                    title: "Nyasar 15 KM Gara-Gara Jalan Tikus",
+                    desc: "Ngikutin rute alternatif biar cepet, eh malah masuk jalan perkebunan sepi. Untung pemandangannya cakep banget jadi sekalian berhenti buat foto-foto!"
+                },
+                {
+                    day: "HARI 3 • MALAM TERAKHIR",
+                    title: "Deep Talk & Bakar-Bakar Sampai Subuh",
+                    desc: "Malam penutupan di teras penginapan. Ketawa ngebahas kejadian konyol selama 3 hari, evaluasi kas sama bendahara, dan janji bakal bikin trip jilid 2."
+                }
+            ]
+        };
+
+        /* ===== DATA PETA JEJAK =====
+           Urutan = urutan rute. lat/lng bisa dicari di Google Maps:
+           klik kanan lokasi -> angka pertama = lat, angka kedua = lng.
+           titikAwal: true  -> pin hijau (titik kumpul / berangkat)            */
+        const JEJAK = [
+            {
+                nama: "Titik Kumpul",
+                daerah: "Jakarta",
+                lat: -6.1754, lng: 106.8272,
+                tanggal: "Hari 1 • 03:30",
+                catatan: "Jemput 8 orang di 8 titik beda. Bima main Tetris di bagasi.",
+                foto: "https://images.unsplash.com/photo-1555899434-94d1368aa7af?auto=format&fit=crop&w=600&q=80",
+                titikAwal: true
+            },
+            {
+                nama: "Hutan Pinus Mangunan",
+                daerah: "Bantul, Yogyakarta",
+                lat: -7.9265, lng: 110.4310,
+                tanggal: "Hari 1 • 15:00",
+                catatan: "Ngopi sore di kursi lipat sambil main UNO sampai gelap.",
+                foto: "https://images.unsplash.com/photo-1476514525535-07fb3b4ae5f1?auto=format&fit=crop&w=600&q=80"
+            },
+            {
+                nama: "Nyasar Jalan Tikus",
+                daerah: "Perkebunan, Jawa Timur",
+                lat: -7.8700, lng: 112.5200,
+                tanggal: "Hari 2 • 11:20",
+                catatan: "Rute 'motong 20 menit' versi Raka. Nyasar 15 km tapi view-nya juara.",
+                foto: "https://images.unsplash.com/photo-1539635278303-d4002c07eae3?auto=format&fit=crop&w=600&q=80"
+            },
+            {
+                nama: "Puncak Bromo",
+                daerah: "Probolinggo, Jawa Timur",
+                lat: -7.9425, lng: 112.9530,
+                tanggal: "Hari 3 • 05:15",
+                catatan: "Lautan awan jam 5 pagi. Dimas akhirnya melek tanpa disuruh.",
+                foto: "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=600&q=80"
+            },
+            {
+                nama: "Pantai Balekambang",
+                daerah: "Malang Selatan",
+                lat: -8.4040, lng: 112.5340,
+                tanggal: "Hari 3 • 17:40",
+                catatan: "Golden hour, nggak ada yang main HP. Malam terakhir paling hangat.",
+                foto: "https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80"
+            }
+        ];
+
+        /* ===== DATA TRIP BERIKUTNYA (HITUNG MUNDUR) =====
+           tanggal     : waktu kumpul/berangkat, format "TAHUN-BULAN-TANGGALTJAM:MENIT:00+07:00" (WIB)
+           hitungDari  : patokan awal progress bar, misalnya hari terakhir trip sebelumnya */
+        const NEXT_TRIP = {
+            judul: "Trip Jilid 2",
+            maskapai: "8 KEPALA AIR",
+            asal: "Jakarta",      kodeAsal: "JKT",
+            tujuan: "Lombok",     kodeTujuan: "LOP",
+            tanggal: "2027-03-20T05:00:00+07:00",
+            hitungDari: "2026-05-29T00:00:00+07:00",
+            gate: "Grup WA",
+            catatan: "Gili, Rinjani (kalau kuat), dan sate rembiga. Rencana 5 hari 4 malam.",
+            checklist: [
+                "DP penginapan lunas",
+                "Tiket pesawat dibeli",
+                "Cuti kantor/kampus di-ACC",
+                "Itinerary final dari Tari",
+                "Uang kas terkumpul (cek Nadia)",
+                "Playlist mobil siap (Fajar)",
+                "Packing list dibagi ke grup"
+            ]
+        };
+
+        /* ===== DATA PENGHARGAAN GENG =====
+           pemenang : nomor personel (1-8) sesuai urutan di Squad
+           Boleh lebih dari 8 kategori, dan satu orang boleh menang lebih dari sekali. */
+        const AWARDS = [
+            { ikon: "📸", kategori: "Paparazzi Abadi", pemenang: 1,
+              alasan: "1.200+ jepretan dalam 4 hari. Kira-kira 900 di antaranya aib." },
+            { ikon: "🧭", kategori: "Jalan Tikus Terbaik", pemenang: 2,
+              alasan: "Janjinya motong 20 menit, kenyataannya nyasar 15 km. Tapi view-nya juara." },
+            { ikon: "💰", kategori: "Menteri Keuangan Tergalak", pemenang: 3,
+              alasan: "Satu-satunya orang yang minta struk parkir Rp2.000." },
+            { ikon: "😴", kategori: "Raja Tidur Segala Medan", pemenang: 4,
+              alasan: "Rekor: merem di menit ke-4 perjalanan. 50 foto tidur mangap terdokumentasi." },
+            { ikon: "🍜", kategori: "Radar Kuliner Terakurat", pemenang: 5,
+              alasan: "12 warung dalam 3 hari, dan semuanya enak. Katanya kenyang, tapi ngabisin punya orang." },
+            { ikon: "🎤", kategori: "Suara Fals, Semangat Juara", pemenang: 6,
+              alasan: "Paling kencang di setiap reff, paling jauh dari nada aslinya." },
+            { ikon: "⏰", kategori: "Alarm Paling Berisik", pemenang: 7,
+              alasan: "Gedor pintu jam 3 pagi, tapi tetap jadi yang terakhir selesai dandan." },
+            { ikon: "🎒", kategori: "Master Tetris Bagasi", pemenang: 8,
+              alasan: "8 koper, 3 kardus oleh-oleh, 1 galon. Semua muat. Fisika pun menyerah." }
+        ];
+
+        const initialGuestbook = [
+            {
+                id: 1,
+                author: "Hanif",
+                title: "Capek Ngedit Foto Tapi Puas!",
+                message: "Total jepretan ada 1.200 lebih guys! Makasih udah mau nurut disuruh gaya aneh-aneh. Next trip wajib lebih lama!",
+                color: "bg-mustard-300/80"
+            },
+            {
+                id: 2,
+                author: "Nadia",
+                title: "Sisa Kas Aman Sentosa",
+                message: "Bangga sama kalian semua yang bayar patungan tepat waktu. Sisa kas Rp45.000 kita simpen buat dana awal trip berikutnya!",
+                color: "bg-white"
+            },
+            {
+                id: 3,
+                author: "Raka",
+                title: "Tim Kursi Depan Terbaik",
+                message: "Thanks Fajar & Dimas yang udah nemenin nyetir (walau Dimas lebih banyak tidurnya). Kapan kita gas lagi?",
+                color: "bg-sunset-400/25"
+            }
+        ];
+
+        // Load dari localStorage atau pakai data default
+        const STORAGE_KEY = 'scrapbook8Data_v3';
+        let scrapbookData = JSON.parse(localStorage.getItem(STORAGE_KEY)) || JSON.parse(JSON.stringify(initialScrapbookData));
+        let guestbookData = JSON.parse(localStorage.getItem('scrapbook8Guestbook')) || JSON.parse(JSON.stringify(initialGuestbook));
+        let activePhotosList = [];
+        let currentLbIdx = 0;
+
+        // INIT SAAT HALAMAN DIMUAT
+        document.addEventListener('DOMContentLoaded', () => {
+            renderEverything();
+            setupTabs();
+            setupGuestbook();
+            setupScrollReveal();
+            setupPetaJejak();
+            setupHitungMundur();
+            lucide.createIcons();
+        });
+
+        // ===== HITUNG MUNDUR TRIP BERIKUTNYA =====
+        const CEK_KEY = 'nexttripChecklist_v1';
+
+        function setupHitungMundur() {
+            const t = NEXT_TRIP;
+            const set = (id, val) => { const el = document.getElementById(id); if (el) el.textContent = val; };
+            const berangkat = new Date(t.tanggal);
+            set('nt-judul-kecil', t.judul);
+            set('nt-maskapai', t.maskapai);
+            set('nt-kode-asal', t.kodeAsal);
+            set('nt-asal', t.asal);
+            set('nt-kode-tujuan', t.kodeTujuan);
+            set('nt-tujuan', t.tujuan);
+            set('nt-gate', t.gate);
+            set('nt-catatan', t.catatan);
+            set('nt-tanggal', berangkat.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' }));
+            set('nt-jam', berangkat.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) + ' WIB');
+
+            // Checklist persiapan (tersimpan di browser)
+            const tersimpan = JSON.parse(localStorage.getItem(CEK_KEY) || '{}');
+            const ul = document.getElementById('nt-checklist');
+            ul.innerHTML = t.checklist.map((item, i) => `
+                <li>
+                    <label class="cek-item flex items-center gap-2.5 px-3 py-2 rounded-xl bg-white border-2 border-charcoal-900/15 hover:border-charcoal-900 cursor-pointer text-sm font-semibold">
+                        <input type="checkbox" data-cek="${i}" ${tersimpan[item] ? 'checked' : ''}>
+                        <span>${item}</span>
+                    </label>
+                </li>`).join('');
+            const updateSkor = () => {
+                const boxes = [...ul.querySelectorAll('input')];
+                set('nt-cek-skor', `${boxes.filter(b => b.checked).length}/${boxes.length}`);
+            };
+            ul.addEventListener('change', e => {
+                const i = e.target.dataset.cek;
+                if (i === undefined) return;
+                const data = JSON.parse(localStorage.getItem(CEK_KEY) || '{}');
+                data[t.checklist[i]] = e.target.checked;
+                localStorage.setItem(CEK_KEY, JSON.stringify(data));
+                updateSkor();
+                if (e.target.checked) showToast(`✅ ${t.checklist[i]}`);
+            });
+            updateSkor();
+
+            const prev = {};
+            const pad = n => String(n).padStart(2, '0');
+            const tick = () => {
+                const now = Date.now();
+                const sisa = berangkat - now;
+                const mulai = new Date(t.hitungDari).getTime();
+                const persen = Math.min(100, Math.max(0, ((now - mulai) / (berangkat - mulai)) * 100));
+                document.getElementById('nt-bar').style.width = persen.toFixed(1) + '%';
+                set('nt-persen', Math.floor(persen) + '%');
+
+                const digits = document.getElementById('nt-digits');
+                const selesai = document.getElementById('nt-selesai');
+                if (sisa <= 0) {
+                    const lewatHari = Math.floor(-sisa / 86400000);
+                    digits.classList.add('hidden');
+                    selesai.classList.remove('hidden');
+                    set('nt-label-hitung', 'STATUS');
+                    if (lewatHari < 1) {
+                        set('nt-status', 'BOARDING');
+                        set('nt-selesai-judul', 'Hari ini berangkat!');
+                        set('nt-selesai-sub', 'Cek barang bawaan sekali lagi!');
+                        set('nav-countdown-text', 'Hari ini!');
+                    } else {
+                        set('nt-status', 'SELESAI');
+                        set('nt-selesai-judul', `${t.judul} sudah terlaksana!`);
+                        set('nt-selesai-sub', 'Saatnya bikin wacana jilid berikutnya~');
+                        set('nav-countdown-text', 'Next trip?');
+                    }
+                    set('nt-ejekan', '"Bukan wacana lagi, terbukti!"');
+                    return false;
+                }
+                const nilai = {
+                    hari: Math.floor(sisa / 86400000),
+                    jam: Math.floor(sisa / 3600000) % 24,
+                    menit: Math.floor(sisa / 60000) % 60,
+                    detik: Math.floor(sisa / 1000) % 60
+                };
+                Object.entries(nilai).forEach(([unit, v]) => {
+                    const el = digits.querySelector(`[data-unit="${unit}"]`);
+                    const teks = unit === 'hari' ? String(v) : pad(v);
+                    if (prev[unit] !== teks) {
+                        el.textContent = teks;
+                        const box = el.parentElement;
+                        box.classList.remove('tik'); void box.offsetWidth; box.classList.add('tik');
+                        prev[unit] = teks;
+                    }
+                });
+                const h = nilai.hari;
+                set('nav-countdown-text', h > 0 ? `${h} hari lagi` : '< 24 jam!');
+                set('nt-status', h <= 7 ? 'FINAL CALL' : 'ON SCHEDULE');
+                set('nt-ejekan',
+                    h > 90 ? '"Masih lama, tapi nabungnya dari sekarang ya!"' :
+                    h > 30 ? '"Kali ini beneran berangkat, kan?"' :
+                    h > 7  ? '"Mulai bikin packing list, jangan mepet!"' :
+                    h > 1  ? '"Tinggal hitungan hari! Jangan ada yang sakit dulu!"' :
+                             '"Besok berangkat! Tari siap gedor pintu jam 3 pagi."');
+                return true;
+            };
+            if (tick()) {
+                const iv = setInterval(() => { if (!tick()) clearInterval(iv); }, 1000);
+            }
+        }
+
+        // ===== PETA JEJAK PERJALANAN =====
+        let petaJejak = null;
+        let markerJejak = [];
+        let timerRute = null;
+
+        function jarakKm(a, b) {
+            const R = 6371, rad = d => d * Math.PI / 180;
+            const dLat = rad(b.lat - a.lat), dLng = rad(b.lng - a.lng);
+            const h = Math.sin(dLat / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(dLng / 2) ** 2;
+            return 2 * R * Math.asin(Math.sqrt(h));
+        }
+
+        function setupPetaJejak() {
+            // Angka statistik & daftar perhentian (tetap tampil walau peta gagal dimuat)
+            let total = 0;
+            for (let i = 1; i < JEJAK.length; i++) total += jarakKm(JEJAK[i - 1], JEJAK[i]);
+            // jarak darat kira-kira 1,3x jarak garis lurus
+            document.getElementById('jejak-jarak').textContent = `${Math.round(total * 1.3).toLocaleString('id-ID')} km`;
+            const disinggahi = JEJAK.filter(j => !j.titikAwal).length;
+            document.getElementById('jejak-jumlah').textContent = disinggahi;
+            document.getElementById('stat-kota').textContent = `${disinggahi} Tempat`;
+
+            const rot = ['-rotate-1', 'rotate-1'];
+            document.getElementById('jejak-list').innerHTML = JEJAK.map((j, i) => `
+                <li>
+                    <button type="button" onclick="fokusJejak(${i})" data-stop="${i}" class="stop-card w-full text-left bg-white rounded-2xl p-3 sticker-box flex items-center gap-3 ${rot[i % 2]}">
+                        <span class="shrink-0 w-9 h-9 rounded-xl ${j.titikAwal ? 'bg-sage-600' : 'bg-sunset-500'} text-white border-2 border-charcoal-900 flex items-center justify-center font-display font-extrabold">${j.titikAwal ? '★' : i}</span>
+                        <span class="min-w-0">
+                            <span class="block font-display font-extrabold text-charcoal-900 leading-tight">${j.nama}</span>
+                            <span class="block text-[11px] font-bold text-stone-500">${j.daerah} • ${j.tanggal}</span>
+                        </span>
+                    </button>
+                </li>
+            `).join('');
+
+            if (typeof L === 'undefined') {
+                document.getElementById('peta-jejak').innerHTML = '<div class="h-full flex items-center justify-center text-center p-6 font-hand text-2xl text-charcoal-800">Petanya butuh internet buat dimuat 🌐</div>';
+                return;
+            }
+
+            petaJejak = L.map('peta-jejak', { scrollWheelZoom: false, zoomControl: true, attributionControl: true });
+            L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>',
+                maxZoom: 18
+            }).addTo(petaJejak);
+
+            const titik = JEJAK.map(j => [j.lat, j.lng]);
+            // bayangan rute + rute putus-putus beranimasi
+            L.polyline(titik, { color: '#1E1E1E', weight: 6, opacity: .15 }).addTo(petaJejak);
+            L.polyline(titik, { color: '#FF6B4A', weight: 4, lineCap: 'round', className: 'rute-jejak' }).addTo(petaJejak);
+
+            markerJejak = JEJAK.map((j, i) => {
+                const icon = L.divIcon({
+                    className: `pin-jejak ${j.titikAwal ? 'start' : ''}`,
+                    html: `<div class="pin"><span>${j.titikAwal ? '★' : i}</span></div>`,
+                    iconSize: [38, 38],
+                    iconAnchor: [4, 40],
+                    popupAnchor: [16, -38]
+                });
+                const popup = `
+                    <div class="bg-white p-2 pb-3">
+                        <img src="${j.foto}" onerror="this.src='https://placehold.co/400x260/F4B942/1E1E1E?text=${encodeURIComponent(j.nama)}'" alt="${j.nama}" class="w-full h-32 object-cover rounded">
+                        <div class="px-1 pt-2">
+                            <div class="text-[10px] font-extrabold uppercase tracking-wider text-sage-600">${j.daerah}</div>
+                            <div class="font-display font-extrabold text-base text-charcoal-900 leading-tight">${j.nama}</div>
+                            <p class="font-hand text-lg leading-tight text-charcoal-900 mt-1 !m-0">${j.catatan}</p>
+                            <div class="text-[10px] font-mono text-stone-400 mt-1">${j.tanggal}</div>
+                        </div>
+                    </div>`;
+                const m = L.marker([j.lat, j.lng], { icon, riseOnHover: true })
+                    .addTo(petaJejak)
+                    .bindPopup(popup, { className: 'popup-jejak', maxWidth: 240, minWidth: 220 });
+                m.on('click', () => tandaiJejak(i));
+                return m;
+            });
+
+            petaJejak.fitBounds(L.latLngBounds(titik), { padding: [50, 50] });
+            // pastikan ukuran benar setelah animasi reveal
+            setTimeout(() => petaJejak.invalidateSize(), 800);
+        }
+
+        function tandaiJejak(i) {
+            document.querySelectorAll('.stop-card').forEach(c => c.classList.toggle('aktif', +c.dataset.stop === i));
+            markerJejak.forEach((m, k) => {
+                const el = m.getElement();
+                if (el) el.classList.toggle('aktif', k === i);
+            });
+            const card = document.querySelector(`.stop-card[data-stop="${i}"]`);
+            const list = document.getElementById('jejak-list');
+            if (card && list.scrollHeight > list.clientHeight) {
+                list.scrollTo({ top: card.offsetTop - list.offsetTop - 8, behavior: 'smooth' });
+            }
+        }
+
+        function fokusJejak(i, durasi = 1.2) {
+            if (!petaJejak) return;
+            const j = JEJAK[i];
+            tandaiJejak(i);
+            petaJejak.flyTo([j.lat, j.lng], Math.max(petaJejak.getZoom(), 10), { duration: durasi });
+            petaJejak.once('moveend', () => markerJejak[i].openPopup());
+        }
+
+        function putarRute() {
+            if (!petaJejak) return;
+            clearTimeout(timerRute);
+            let i = 0;
+            const langkah = () => {
+                fokusJejak(i, 1.6);
+                i++;
+                if (i < JEJAK.length) {
+                    timerRute = setTimeout(langkah, 3400);
+                } else {
+                    timerRute = setTimeout(() => {
+                        petaJejak.closePopup();
+                        petaJejak.flyToBounds(L.latLngBounds(JEJAK.map(j => [j.lat, j.lng])), { padding: [50, 50], duration: 1.6 });
+                        tandaiJejak(-1);
+                    }, 3800);
+                }
+            };
+            langkah();
+        }
+
+        function renderEverything() {
+            document.getElementById('nav-gang-name').textContent = scrapbookData.gangName;
+            document.getElementById('footer-gang-name').textContent = scrapbookData.gangName;
+            document.getElementById('hero-desc').textContent = scrapbookData.heroDesc;
+
+            renderSquad();
+            renderPenghargaan();
+            renderPolaroidGallery('all');
+            renderTimeline();
+            renderGuestbook();
+            populateAuthorDropdown();
+            lucide.createIcons();
+        }
+
+        // 1. RENDER 8 ANGGOTA SQUAD
+        function renderSquad() {
+            const grid = document.getElementById('squad-grid');
+            const rotations = ['-rotate-1', 'rotate-1', '-rotate-2', 'rotate-2', 'rotate-1', '-rotate-1', 'rotate-2', '-rotate-2'];
+            const badgeColors = ['bg-sunset-500 text-white', 'bg-mustard-400 text-charcoal-900', 'bg-sage-600 text-white', 'bg-charcoal-900 text-white'];
+
+            grid.innerHTML = scrapbookData.squad.map((person, idx) => `
+                <div onclick="openMemberModal(${person.id})" class="polaroid-card cursor-pointer ${rotations[idx % rotations.length]} relative flex flex-col justify-between group">
+                    <div class="washi-tape ${idx % 3 === 1 ? 'washi-tape-sage' : idx % 3 === 2 ? 'washi-tape-sunset' : ''}"></div>
+                    
+                    <div>
+                        <div class="relative rounded overflow-hidden aspect-square bg-cream-200 mb-3 border border-charcoal-900/10">
+                            <img src="${person.avatar}" data-cadangan="${person.avatarCadangan || ''}" data-nama="${person.name}" onerror="gantiFotoCadangan(this)" alt="${person.name}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500">
+                            <span class="absolute top-2 right-2 px-2 py-0.5 rounded-md text-[11px] font-extrabold border border-charcoal-900 ${badgeColors[idx % badgeColors.length]}">
+                                #0${person.id}
+                            </span>
+                        </div>
+
+                        <span class="inline-block px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-cream-200 text-charcoal-900 border border-charcoal-900 mb-1.5">
+                            ${person.nickname}
+                        </span>
+                        <h3 class="font-display text-xl font-extrabold text-charcoal-900 group-hover:text-sunset-500 transition-colors">
+                            ${person.name}
+                        </h3>
+                        <p class="text-xs text-stone-600 mt-0.5 mb-2.5">${person.habit}</p>
+                    </div>
+
+                    <div class="pt-2 border-t border-dashed border-stone-300">
+                        <p class="font-hand text-xl text-charcoal-900 font-bold leading-tight">
+                            ${person.quote}
+                        </p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Foto lokal belum ada -> pakai foto cadangan -> placeholder nama
+        function gantiFotoCadangan(img) {
+            const cadangan = img.dataset.cadangan;
+            if (cadangan && img.src !== cadangan) {
+                img.src = cadangan;
+            } else {
+                img.onerror = null;
+                img.src = `https://placehold.co/500x500/F4B942/1E1E1E?text=${encodeURIComponent(img.dataset.nama || 'Foto')}`;
+            }
+        }
+
+        // 1b. MALAM PENGHARGAAN GENG
+        function renderPenghargaan() {
+            const grid = document.getElementById('award-grid');
+            if (!grid) return;
+            const rot = ['-rotate-1', 'rotate-1', 'rotate-2', '-rotate-2'];
+            const warnaBelakang = ['bg-mustard-300', 'bg-white', 'bg-sunset-400', 'bg-sage-500'];
+            grid.innerHTML = AWARDS.map((a, i) => {
+                const orang = scrapbookData.squad.find(m => m.id === a.pemenang) || { name: '???', nickname: '', avatar: '' };
+                const gelap = warnaBelakang[i % 4] === 'bg-sage-500';
+                return `
+                <div class="amplop ${rot[i % rot.length]}" data-award="${i}" role="button" tabindex="0" aria-label="Buka amplop kategori ${a.kategori}">
+                    <div class="amplop-inner">
+                        <!-- Depan: amplop tersegel -->
+                        <div class="amplop-depan">
+                            <div class="tutup"></div>
+                            <div class="segel">${a.ikon}</div>
+                            <div class="absolute left-0 right-0 bottom-0 p-5 text-center text-charcoal-900">
+                                <div class="text-[10px] font-extrabold tracking-[.2em] text-stone-500">KATEGORI #0${i + 1}</div>
+                                <div class="font-display font-extrabold text-lg leading-tight mt-1">${a.kategori}</div>
+                                <div class="font-hand text-xl text-sunset-600 font-bold mt-2">klik buat buka ✉️</div>
+                            </div>
+                        </div>
+                        <!-- Belakang: pemenang -->
+                        <div class="amplop-belakang ${warnaBelakang[i % 4]} ${gelap ? 'text-white' : 'text-charcoal-900'} p-5 flex flex-col items-center text-center">
+                            <div class="pita">${a.ikon}</div>
+                            <div class="text-[10px] font-extrabold tracking-[.2em] opacity-70 self-start">PEMENANG</div>
+                            <div class="w-24 h-24 rounded-full overflow-hidden border-2 border-charcoal-900 bg-white mt-3 shadow-[3px_3px_0_#1E1E1E] shrink-0">
+                                <img src="${orang.avatar}" data-cadangan="${orang.avatarCadangan || ''}" data-nama="${orang.name}" onerror="gantiFotoCadangan(this)" alt="${orang.name}" class="w-full h-full object-cover">
+                            </div>
+                            <div class="font-display font-extrabold text-2xl mt-3 leading-none">${orang.name}</div>
+                            <div class="mt-2 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold bg-charcoal-900 text-white border border-charcoal-900">🏆 ${a.kategori}</div>
+                            <p class="font-hand text-xl leading-tight font-bold mt-3">"${a.alasan}"</p>
+                        </div>
+                    </div>
+                </div>`;
+            }).join('');
+
+            grid.querySelectorAll('.amplop').forEach(el => {
+                const buka = (e) => toggleAmplop(el, e);
+                el.addEventListener('click', buka);
+                el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); buka(e); } });
+            });
+            updateSkorAward();
+        }
+
+        function toggleAmplop(el, e) {
+            const jadiTerbuka = !el.classList.contains('terbuka');
+            el.classList.toggle('terbuka', jadiTerbuka);
+            if (jadiTerbuka) {
+                const r = el.getBoundingClientRect();
+                const x = e && e.clientX ? e.clientX : r.left + r.width / 2;
+                const y = e && e.clientY ? e.clientY : r.top + r.height / 3;
+                tembakKonfeti(x, y);
+            }
+            updateSkorAward();
+        }
+
+        function bukaSemuaAmplop() {
+            const semua = [...document.querySelectorAll('#award-grid .amplop')];
+            const semuaTerbuka = semua.every(a => a.classList.contains('terbuka'));
+            semua.forEach((a, i) => setTimeout(() => {
+                if (semuaTerbuka) { a.classList.remove('terbuka'); updateSkorAward(); }
+                else if (!a.classList.contains('terbuka')) toggleAmplop(a);
+            }, i * 160));
+        }
+
+        function updateSkorAward() {
+            const semua = [...document.querySelectorAll('#award-grid .amplop')];
+            const terbuka = semua.filter(a => a.classList.contains('terbuka')).length;
+            const skor = document.getElementById('award-skor');
+            skor.textContent = terbuka === semua.length
+                ? '🎉 Semua pemenang sudah diumumkan! Selamat (dan maaf) buat semuanya~'
+                : `${terbuka} dari ${semua.length} amplop sudah dibuka`;
+            const btn = document.getElementById('award-toggle-all');
+            btn.querySelector('span').textContent = terbuka === semua.length ? 'Tutup Lagi' : 'Buka Semua';
+        }
+
+        function tembakKonfeti(x, y) {
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+            const warna = ['#FF6B4A', '#F4B942', '#4A7C59', '#FAF7F2', '#F8CE73', '#FF856A'];
+            for (let i = 0; i < 36; i++) {
+                const k = document.createElement('span');
+                k.className = 'konfeti';
+                const sudut = Math.random() * Math.PI * 2;
+                const jarak = 80 + Math.random() * 160;
+                k.style.left = x + 'px';
+                k.style.top = y + 'px';
+                k.style.background = warna[i % warna.length];
+                k.style.setProperty('--x', Math.cos(sudut) * jarak + 'px');
+                k.style.setProperty('--y', Math.sin(sudut) * jarak + 120 + Math.random() * 120 + 'px');
+                k.style.setProperty('--r', (Math.random() * 720 - 360) + 'deg');
+                k.style.setProperty('--d', (1 + Math.random() * .8) + 's');
+                document.body.appendChild(k);
+                setTimeout(() => k.remove(), 2000);
+            }
+        }
+
+        // 2. RENDER GALERI POLAROID & TABS
+        function renderPolaroidGallery(tab) {
+            const container = document.getElementById('polaroid-gallery');
+            activePhotosList = tab === 'all' 
+                ? scrapbookData.photos 
+                : scrapbookData.photos.filter(p => p.tab === tab);
+
+            const rotations = ['-rotate-1', 'rotate-2', '-rotate-2', 'rotate-1'];
+
+            container.innerHTML = activePhotosList.map((photo, idx) => `
+                <div class="masonry-item">
+                    <div onclick="openLightbox(${idx})" class="polaroid-card cursor-pointer ${rotations[idx % rotations.length]} relative group">
+                        <div class="washi-tape ${idx % 2 === 0 ? 'washi-tape-sage' : 'washi-tape-sunset'}"></div>
+                        <div class="relative rounded overflow-hidden bg-cream-200">
+                            <img src="${photo.image}" onerror="this.src='https://placehold.co/700x600/E5DDD0/1E1E1E?text=${encodeURIComponent(photo.title)}'" alt="${photo.title}" class="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-500">
+                            <span class="absolute bottom-2 left-2 px-2.5 py-0.5 rounded-md text-[10px] font-extrabold bg-charcoal-900/85 text-white">
+                                ${photo.tab}
+                            </span>
+                        </div>
+                        <div class="pt-3 px-1">
+                            <p class="font-hand text-2xl text-charcoal-900 font-bold leading-none mb-1">
+                                ${photo.handnote}
+                            </p>
+                            <div class="flex items-center justify-between text-[11px] font-bold text-stone-500 mt-1.5">
+                                <span>${photo.title}</span>
+                                <span>📸 ${photo.credit}</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function setupTabs() {
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    document.querySelectorAll('.tab-btn').forEach(b => {
+                        b.classList.remove('bg-charcoal-900', 'text-white');
+                        b.classList.add('bg-white', 'text-charcoal-900');
+                    });
+                    btn.classList.remove('bg-white', 'text-charcoal-900');
+                    btn.classList.add('bg-charcoal-900', 'text-white');
+                    renderPolaroidGallery(btn.dataset.tab);
+                });
+            });
+        }
+
+        // 3. RENDER TIMELINE & MOMEN RECEH
+        function renderTimeline() {
+            const list = document.getElementById('timeline-list');
+            list.innerHTML = scrapbookData.timeline.map((item, idx) => `
+                <div class="bg-cream-50 text-charcoal-900 rounded-2xl p-5 sm:p-6 sticker-box flex flex-col sm:flex-row sm:items-center gap-4 ${idx % 2 === 0 ? '-rotate-[0.5deg]' : 'rotate-[0.5deg]'}">
+                    <div class="shrink-0">
+                        <span class="inline-block px-3.5 py-1.5 rounded-xl bg-mustard-400 text-charcoal-900 font-display font-extrabold text-xs border-2 border-charcoal-900">
+                            ${item.day}
+                        </span>
+                    </div>
+                    <div>
+                        <h3 class="font-display text-lg sm:text-xl font-extrabold text-charcoal-900">${item.title}</h3>
+                        <p class="text-sm text-charcoal-800/85 mt-1 leading-relaxed">${item.desc}</p>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 4. BUKU TAMU / DROP KENANGAN (LOCALSTORAGE)
+        function populateAuthorDropdown() {
+            const select = document.getElementById('gb-author');
+            select.innerHTML = scrapbookData.squad.map(p => 
+                `<option value="${p.name}">${p.name} (${p.nickname})</option>`
+            ).join('') + `<option value="Teman Tambahan">Teman / Tamu Spesial</option>`;
+        }
+
+        function renderGuestbook() {
+            const board = document.getElementById('guestbook-board');
+            document.getElementById('gb-count').textContent = guestbookData.length;
+            const noteRotations = ['-rotate-1', 'rotate-1', 'rotate-2', '-rotate-2'];
+
+            board.innerHTML = guestbookData.map((note, idx) => `
+                <div class="${note.color || 'bg-white'} rounded-2xl p-5 sticker-box ${noteRotations[idx % noteRotations.length]} flex flex-col justify-between">
+                    <div>
+                        <div class="flex items-center justify-between gap-2 mb-2">
+                            <span class="px-2.5 py-0.5 rounded-md text-[11px] font-extrabold bg-charcoal-900 text-white">
+                                ${note.title}
+                            </span>
+                            <button onclick="deleteNote(${note.id})" title="Hapus catatan" class="text-charcoal-800/60 hover:text-sunset-600">
+                                <i data-lucide="trash-2" class="w-4 h-4"></i>
+                            </button>
+                        </div>
+                        <p class="font-hand text-2xl text-charcoal-900 font-bold leading-snug mb-3">
+                            "${note.message}"
+                        </p>
+                    </div>
+                    <div class="pt-2 border-t border-charcoal-900/15 flex items-center justify-between text-xs font-extrabold text-charcoal-900">
+                        <span>— ${note.author}</span>
+                        <span class="text-[10px] uppercase tracking-wider text-charcoal-800/60">Sticky Note</span>
+                    </div>
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function setupGuestbook() {
+            document.getElementById('guestbook-form').addEventListener('submit', (e) => {
+                e.preventDefault();
+                const author = document.getElementById('gb-author').value;
+                const title = document.getElementById('gb-title').value.trim();
+                const message = document.getElementById('gb-message').value.trim();
+                if (!title || !message) return;
+
+                const colors = ['bg-white', 'bg-mustard-300/75', 'bg-sunset-400/20', 'bg-sage-500/20'];
+                guestbookData.unshift({
+                    id: Date.now(),
+                    author,
+                    title,
+                    message,
+                    color: colors[Math.floor(Math.random() * colors.length)]
+                });
+
+                localStorage.setItem('scrapbook8Guestbook', JSON.stringify(guestbookData));
+                renderGuestbook();
+                e.target.reset();
+                showToast('Sticky note berhasil ditempel!');
+            });
+        }
+
+        function deleteNote(id) {
+            guestbookData = guestbookData.filter(n => n.id !== id);
+            localStorage.setItem('scrapbook8Guestbook', JSON.stringify(guestbookData));
+            renderGuestbook();
+            showToast('Catatan dihapus.');
+        }
+
+        function resetGuestbook() {
+            guestbookData = JSON.parse(JSON.stringify(initialGuestbook));
+            localStorage.setItem('scrapbook8Guestbook', JSON.stringify(guestbookData));
+            renderGuestbook();
+            showToast('Papan catatan dikembalikan ke awal.');
+        }
+
+        // 5. MODAL ANGGOTA & LIGHTBOX
+        function openMemberModal(id) {
+            const p = scrapbookData.squad.find(m => m.id === id);
+            if (!p) return;
+            document.getElementById('mm-badge').textContent = `Personel #0${p.id}`;
+            const av = document.getElementById('mm-avatar');
+            av.dataset.cadangan = p.avatarCadangan || '';
+            av.dataset.nama = p.name;
+            av.onerror = () => gantiFotoCadangan(av);
+            av.src = p.avatar;
+            document.getElementById('mm-role').textContent = p.nickname;
+            document.getElementById('mm-name').textContent = p.name;
+            document.getElementById('mm-habit').textContent = `✨ Kebiasaan: ${p.habit}`;
+            document.getElementById('mm-bio').textContent = p.bio;
+            document.getElementById('mm-quote').textContent = p.quote;
+            document.getElementById('mm-funfact').textContent = p.funFact;
+            openModal('member-modal');
+        }
+
+        function openLightbox(idx) {
+            currentLbIdx = idx;
+            updateLightbox();
+            openModal('lightbox-modal');
+        }
+
+        function stepLightbox(dir) {
+            currentLbIdx = (currentLbIdx + dir + activePhotosList.length) % activePhotosList.length;
+            updateLightbox();
+        }
+
+        function updateLightbox() {
+            const item = activePhotosList[currentLbIdx];
+            if (!item) return;
+            document.getElementById('lb-image').src = item.image;
+            document.getElementById('lb-tag').textContent = item.tab;
+            document.getElementById('lb-meta').textContent = `${item.date} • Difoto oleh ${item.credit}`;
+            document.getElementById('lb-title').textContent = item.title;
+            document.getElementById('lb-story').textContent = item.story;
+            document.getElementById('lb-handnote').textContent = `"${item.handnote}"`;
+        }
+
+        // 6. EDIT DRAWER & EXPORT JSON
+        function openEditDrawer() {
+            document.getElementById('edit-gang-name').value = scrapbookData.gangName;
+            document.getElementById('edit-hero-desc').value = scrapbookData.heroDesc;
+
+            const squadContainer = document.getElementById('edit-squad-inputs');
+            squadContainer.innerHTML = scrapbookData.squad.map((m, idx) => `
+                <div class="p-3 rounded-xl bg-cream-100 border-2 border-charcoal-900 space-y-2">
+                    <div class="text-xs font-extrabold text-sunset-600">Personel #0${m.id}</div>
+                    <div class="grid grid-cols-2 gap-2">
+                        <input type="text" id="ed-name-${idx}" value="${m.name}" placeholder="Nama" class="rounded-lg border border-charcoal-900 bg-white px-2.5 py-1.5 text-xs font-bold">
+                        <input type="text" id="ed-nick-${idx}" value="${m.nickname}" placeholder="Julukan" class="rounded-lg border border-charcoal-900 bg-white px-2.5 py-1.5 text-xs">
+                    </div>
+                    <input type="text" id="ed-quote-${idx}" value="${m.quote.replace(/"/g, '&quot;')}" placeholder="Quotes Khas" class="w-full rounded-lg border border-charcoal-900 bg-white px-2.5 py-1.5 text-xs">
+                    <input type="url" id="ed-avatar-${idx}" value="${m.avatar}" placeholder="URL Foto (https://...)" class="w-full rounded-lg border border-charcoal-900 bg-white px-2.5 py-1.5 text-[11px] text-stone-500">
+                </div>
+            `).join('');
+
+            openModal('edit-drawer');
+        }
+
+        function addNewPhoto() {
+            const title = document.getElementById('new-photo-title').value.trim();
+            const tab = document.getElementById('new-photo-tab').value;
+            const url = document.getElementById('new-photo-url').value.trim() || "https://images.unsplash.com/photo-1501785888041-af3ef285b470?auto=format&fit=crop&w=800&q=80";
+            const handnote = document.getElementById('new-photo-handnote').value.trim() || "Momen seru bareng!";
+            const credit = document.getElementById('new-photo-credit').value.trim() || "Hanif";
+            const story = document.getElementById('new-photo-story').value.trim() || "Dokumentasi dadakan yang ternyata hasilnya cakep banget.";
+
+            if (!title) {
+                showToast('Isi judul fotonya dulu ya!');
+                return;
+            }
+
+            scrapbookData.photos.unshift({
+                id: Date.now(),
+                title,
+                tab,
+                image: url,
+                handnote,
+                credit,
+                date: "Momen Baru",
+                story
+            });
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(scrapbookData));
+            renderPolaroidGallery('all');
+            
+            // Reset input foto baru
+            document.getElementById('new-photo-title').value = '';
+            document.getElementById('new-photo-url').value = '';
+            document.getElementById('new-photo-handnote').value = '';
+            document.getElementById('new-photo-story').value = '';
+            
+            showToast('Foto polaroid baru ditambahkan!');
+        }
+
+        function saveAllEdits() {
+            scrapbookData.gangName = document.getElementById('edit-gang-name').value.trim() || initialScrapbookData.gangName;
+            scrapbookData.heroDesc = document.getElementById('edit-hero-desc').value.trim() || initialScrapbookData.heroDesc;
+
+            scrapbookData.squad.forEach((m, idx) => {
+                m.name = document.getElementById(`ed-name-${idx}`).value.trim() || m.name;
+                m.nickname = document.getElementById(`ed-nick-${idx}`).value.trim() || m.nickname;
+                m.quote = document.getElementById(`ed-quote-${idx}`).value.trim() || m.quote;
+                const av = document.getElementById(`ed-avatar-${idx}`).value.trim();
+                if (av) m.avatar = av;
+            });
+
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(scrapbookData));
+            renderEverything();
+            closeModal('edit-drawer');
+            showToast('Semua perubahan berhasil disimpan!');
+        }
+
+        function exportDataJSON() {
+            const exportObj = { scrapbookData, guestbookData };
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(exportObj, null, 2));
+            const dlAnchor = document.createElement('a');
+            dlAnchor.setAttribute("href", dataStr);
+            dlAnchor.setAttribute("download", "scrapbook-8-sahabat.json");
+            document.body.appendChild(dlAnchor);
+            dlAnchor.click();
+            dlAnchor.remove();
+            showToast('File JSON backup berhasil diunduh!');
+        }
+
+        function resetAllData() {
+            localStorage.removeItem(STORAGE_KEY);
+            scrapbookData = JSON.parse(JSON.stringify(initialScrapbookData));
+            renderEverything();
+            closeModal('edit-drawer');
+            showToast('Data dikembalikan ke pengaturan awal.');
+        }
+
+        // VIDEO LANDING PAGE: tampil kalau file ada, kalau tidak tetap pakai foto
+        (function setupHeroVideo() {
+            const v = document.getElementById('hero-video');
+            const controls = document.getElementById('hero-video-controls');
+            const show = () => { v.classList.remove('opacity-0'); controls.classList.remove('hidden'); controls.classList.add('flex'); };
+            v.addEventListener('playing', show);
+            v.addEventListener('timeupdate', show, { once: true });
+            v.addEventListener('error', () => v.remove());
+            document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && v.isConnected) v.controls = false; });
+            if (!v.paused && v.readyState >= 2) show();
+            else if (v.readyState >= 3) v.play().then(show).catch(() => {});
+        })();
+
+        function toggleHeroSound() {
+            const v = document.getElementById('hero-video');
+            const btn = document.getElementById('hero-sound-btn');
+            v.muted = !v.muted;
+            if (!v.muted) v.play();
+            btn.innerHTML = `<i data-lucide="${v.muted ? 'volume-x' : 'volume-2'}" class="w-4 h-4"></i>`;
+            btn.setAttribute('aria-label', v.muted ? 'Nyalakan suara' : 'Matikan suara');
+            lucide.createIcons();
+        }
+
+        function fullscreenHeroVideo() {
+            const v = document.getElementById('hero-video');
+            v.muted = false;
+            v.controls = true;
+            (v.requestFullscreen || v.webkitRequestFullscreen || v.webkitEnterFullscreen).call(v);
+            toggleHeroSoundIcon();
+        }
+        function toggleHeroSoundIcon() {
+            const v = document.getElementById('hero-video');
+            const btn = document.getElementById('hero-sound-btn');
+            btn.innerHTML = `<i data-lucide="${v.muted ? 'volume-x' : 'volume-2'}" class="w-4 h-4"></i>`;
+            lucide.createIcons();
+        }
+
+        // UTILITAS MODAL, TOAST & MOBILE MENU
+        function openModal(id) {
+            const el = document.getElementById(id);
+            el.classList.remove('hidden');
+            el.classList.add('flex');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function closeModal(id) {
+            const el = document.getElementById(id);
+            el.classList.add('hidden');
+            el.classList.remove('flex');
+            document.body.style.overflow = '';
+        }
+
+        window.addEventListener('click', (e) => {
+            ['member-modal', 'lightbox-modal', 'edit-drawer'].forEach(id => {
+                if (e.target === document.getElementById(id)) closeModal(id);
+            });
+        });
+
+        window.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') ['member-modal', 'lightbox-modal', 'edit-drawer'].forEach(closeModal);
+            if (!document.getElementById('lightbox-modal').classList.contains('hidden')) {
+                if (e.key === 'ArrowRight') stepLightbox(1);
+                if (e.key === 'ArrowLeft') stepLightbox(-1);
+            }
+        });
+
+        document.getElementById('mobile-menu-btn').addEventListener('click', toggleMobileMenu);
+        function toggleMobileMenu() {
+            document.getElementById('mobile-menu').classList.toggle('hidden');
+        }
+
+        function showToast(text) {
+            const t = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = text;
+            t.classList.remove('translate-y-24', 'opacity-0');
+            setTimeout(() => t.classList.add('translate-y-24', 'opacity-0'), 2800);
+        }
+
+        function setupScrollReveal() {
+            const obs = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) entry.target.classList.add('active');
+                });
+            }, { threshold: 0.1 });
+            document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+        }
+    </script>
+</body>
+</html>
