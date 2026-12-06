@@ -14,6 +14,7 @@ use App\Models\QuizScore;
 use App\Models\Receipt;
 use App\Models\Setoran;
 use App\Models\Setting;
+use App\Models\SkdSoal;
 use App\Models\Stop;
 use App\Models\TimelineEntry;
 use App\Models\Trip;
@@ -32,7 +33,7 @@ class Resources
 {
     public static function all(): array
     {
-        return self::nextTrip() + self::scrapbook();
+        return self::nextTrip() + self::scrapbook() + self::latihanSkd();
     }
 
     public static function find(string $key): ?array
@@ -41,7 +42,7 @@ class Resources
 
         return $r ? $r + [
             'key' => $key, 'bisa_tambah' => true, 'bisa_ubah' => true, 'bisa_hapus' => true,
-            'butuh_trip' => false, 'komponen' => null, 'catatan' => null, 'label_kolom' => [], 'baru' => null, 'setelah_simpan' => null,
+            'butuh_trip' => false, 'komponen' => null, 'cari' => null, 'catatan' => null, 'label_kolom' => [], 'baru' => null, 'setelah_simpan' => null,
         ] : null;
     }
 
@@ -203,6 +204,41 @@ class Resources
                     'jumlah' => self::f('Jumlah (Rp)', 'rupiah', ['required', 'integer', 'min:1', 'max:1000000000']),
                     'disetor_at' => self::f('Tanggal setor', 'date', ['required', 'date'], ['default' => fn () => today()->toDateString()]),
                     'catatan' => self::f('Catatan', 'text', ['nullable', 'string', 'max:120']),
+                ],
+            ],
+        ];
+    }
+
+    private static function latihanSkd(): array
+    {
+        $teks = fn (string $label, bool $wajib = true) => self::f($label, 'textarea', [$wajib ? 'required' : 'nullable', 'string', 'max:2000']);
+
+        return [
+            'skd-soal' => [
+                'label' => 'Bank Soal SKD', 'ikon' => '📚', 'grup' => 'Latihan SKD',
+                'catatan' => 'Soal untuk halaman Latihan SKD. TWK/TIU pakai kunci jawaban (benar = 5). TKP pakai skor tiap opsi, format "A:3, B:1, C:5, D:4, E:2". Impor massal dari Excel: php artisan skd:impor file.xlsx',
+                'query' => fn () => SkdSoal::query()->orderBy('subtes')->orderBy('id'),
+                'cari' => ['pertanyaan', 'kategori', 'kode'],
+                'kolom' => ['kode', 'subtes', 'kategori', 'pertanyaan', 'aktif'],
+                'field' => [
+                    'subtes' => self::f('Subtes', 'select', ['required', Rule::in(array_keys(SkdSoal::SUBTES))], [
+                        'opsi' => fn () => array_combine(array_keys(SkdSoal::SUBTES), array_keys(SkdSoal::SUBTES)), 'default' => 'TIU',
+                    ]),
+                    'kategori' => self::f('Kategori', 'text', ['required', 'string', 'max:80'], ['bantuan' => 'mis. Numerik - Deret Angka']),
+                    'pertanyaan' => $teks('Pertanyaan'),
+                    'opsi_a' => $teks('Opsi A'),
+                    'opsi_b' => $teks('Opsi B'),
+                    'opsi_c' => $teks('Opsi C'),
+                    'opsi_d' => $teks('Opsi D'),
+                    'opsi_e' => $teks('Opsi E'),
+                    'kunci' => self::f('Kunci (TWK/TIU)', 'select', ['nullable', 'required_unless:data.subtes,TKP', Rule::in(SkdSoal::HURUF)], [
+                        'opsi' => fn () => ['' => '— (TKP)'] + array_combine(SkdSoal::HURUF, SkdSoal::HURUF),
+                    ]),
+                    'skor_tkp' => self::f('Skor tiap opsi (TKP)', 'text', ['nullable', 'required_if:data.subtes,TKP', 'regex:/^\s*([A-E]\s*:\s*[1-5]\s*,?\s*){5}$/i'], ['bantuan' => 'A:3, B:1, C:5, D:4, E:2']),
+                    'pembahasan' => $teks('Pembahasan / cara mengerjakan', false),
+                    'trik' => $teks('Tips & trik cepat', false),
+                    'kode' => self::f('Kode soal', 'text', ['nullable', 'string', 'max:20']),
+                    'aktif' => self::f('Aktif (ikut keluar di latihan)', 'checkbox', ['boolean'], ['default' => true]),
                 ],
             ],
         ];

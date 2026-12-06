@@ -41,12 +41,27 @@ Isi contoh awal ada di `database/seeders/` (`KitaKitaSeeder`, `EstimasiTripSeede
 `php artisan migrate:fresh --seed` mengembalikan semua ke contoh awal.
 ⚠️ Perintah ini **menghapus semua data** (buku tamu, foto upload, setoran, voting, skor kuis). Setelah website dipakai, edit lewat `/admin` saja.
 
-## Dua halaman
+## Halaman
 
 - **`/`** — landing page kenangan: squad, peta jejak (tempat yang **sudah** didatangi), galeri (**bisa upload dari HP**), struk trip, momen receh, award, papan catatan, **kuis kenal squad + papan skor**, plus kartu teaser trip berikutnya.
 - **`/next-trip`** — boarding pass + hitung mundur, checklist, peta rencana (tempat yang **akan** dikunjungi), **itinerary jam per jam**, **prakiraan cuaca**, **voting**, struk estimasi biaya + target nabung, dan tracker kas.
 
+- **`/skd`** — **Latihan SKD CPNS** (link "📚 Latihan SKD" di header). Lihat bagian di bawah.
+
 Di tabel `stops`: `trip_id` kosong = sudah dikunjungi, `trip_id` terisi = rencana trip itu.
+
+## Latihan SKD CPNS (`/skd`)
+
+- **Buat room**: isi nama + pilih karakter (foto anggota atau stiker), pilih subtes (TWK/TIU/TKP, boleh campur) & kategori, jumlah soal, waktu per soal (atau santai), live score tiap 5/10 soal, dan pembahasan nyala/mati. **Latihan Sendiri** = room satu orang yang langsung mulai.
+- **Gabung**: masukkan kode 4 huruf atau buka link `/skd/KODE`. Pemain baru boleh nyusul saat soal sudah jalan.
+- **Alur**: soal → (semua jawab / waktu habis / host tutup) → kunci + **cara ngerjain** + **trik cepat** → host pencet lanjut → tiap N soal **live score** (naik/turun posisi) → hasil akhir: podium, nilai per subtes + perkiraan nilai SKD vs passing grade, kategori terlemah, dan daftar soal yang belum tepat beserta pembahasannya.
+- **Nilai**: TWK & TIU benar 5, salah 0; TKP sesuai bobot tiap opsi (1–5). Urutan opsi diacak per room supaya kunci nggak selalu di huruf yang sama.
+- **Bank soal**: `/admin/skd-soal` (bisa dicari, tambah, ubah, nonaktifkan). Impor massal dari Excel (sheet TWK, TIU, TKP):
+  ```
+  php artisan skd:impor "path/ke/Bank_Soal.xlsx"
+  ```
+  Soal yang isinya sama persis otomatis dilewati, jadi aman diimpor ulang. File Excel & isi bank soal **tidak** ikut ke Git — impor di tiap server.
+- Room memakai polling Livewire (±1,5 detik), tidak perlu server websocket.
 
 ## Foto & video
 

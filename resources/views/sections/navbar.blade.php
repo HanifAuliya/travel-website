@@ -1,7 +1,14 @@
 {{-- ==================== NAVBAR SANTAI ALA ZINE ==================== --}}
 @php
     $diHome = request()->routeIs('home');
-    $menu = $diHome
+    $diSkd = request()->routeIs('skd*');
+    $menu = $diSkd
+        ? [
+            [route('home'), '← Scrapbook', '📒 Balik ke Scrapbook Geng'],
+            [route('skd'), 'Buat Room', '📚 Latihan SKD: Buat / Gabung Room'],
+            [route('next-trip'), 'Next Trip', '✈️ Next Trip: Hitung Mundur & Rute'],
+        ]
+        : ($diHome
         ? [
             ['#squad', 'Squad', '👋 Kenalan Sama Squad (8)'],
             ['#jejak', 'Peta', '🗺️ Peta Jejak Perjalanan'],
@@ -23,7 +30,7 @@
             ['#voting', 'Voting', '🗳️ Voting Geng'],
             ['#biaya', 'Biaya', '🧾 Struk Estimasi Biaya'],
             ['#kas', 'Kas', '💸 Tracker Setoran Kas'],
-        ];
+        ]);
 @endphp
 <header class="sticky top-3 z-40 px-3 sm:px-6" x-data="{ open: false }" @keydown.escape.window="open = false">
     <div class="max-w-6xl mx-auto bg-cream-50/95 backdrop-blur-md rounded-2xl px-4 sm:px-6 py-3 sticker-box flex items-center justify-between">
@@ -44,7 +51,12 @@
         </nav>
 
         <div class="flex items-center gap-2">
-            @if ($trip)
+            @unless ($diSkd)
+                <a href="{{ route('skd') }}" class="flex whitespace-nowrap items-center gap-1.5 px-3 py-2 rounded-xl bg-mustard-400 hover:bg-mustard-300 text-charcoal-900 text-xs font-extrabold border-2 border-charcoal-900 -rotate-1 hover:rotate-0 transition-transform" title="Latihan soal SKD CPNS bareng">
+                    <span>📚</span><span class="hidden md:inline">Latihan SKD</span><span class="md:hidden">SKD</span>
+                </a>
+            @endunless
+            @if ($trip && ! $diSkd)
                 <a href="{{ $diHome ? route('next-trip') : '#boarding' }}" class="hidden sm:flex whitespace-nowrap items-center gap-1.5 px-3 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-extrabold border-2 border-charcoal-900 rotate-1 hover:rotate-0 transition-transform" title="Hitung mundur trip berikutnya">
                     <span>✈️</span><span data-countdown-chip data-berangkat="{{ $trip->berangkat_at->toIso8601String() }}">Next trip</span>
                 </a>

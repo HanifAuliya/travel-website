@@ -1,0 +1,290 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Livewire\Admin\Kelola;
+use App\Livewire\Skd\Lobi;
+use App\Livewire\Skd\Main;
+use App\Models\Member;
+use App\Models\SkdJawaban;
+use App\Models\SkdPemain;
+use App\Models\SkdRoom;
+use App\Models\SkdSoal;
+use App\Models\User;
+use App\Support\Skd\ImporSoal;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Livewire\Livewire;
+use Tests\TestCase;
+use ZipArchive;
+
+class LatihanSkdTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected bool $seed = true;
+
+    private function soal(string $subtes = 'TIU', int $n = 1, array $isi = []): void
+    {
+        for ($i = 0; $i < $n; $i++) {
+            SkdSoal::create(array_merge([
+                'subtes' => $subtes, 'kategori' => 'Numerik - Deret Angka',
+                'pertanyaan' => "Soal $subtes nomor $i: 2, 4, 6, ...",
+                'opsi_a' => '8', 'opsi_b' => '9', 'opsi_c' => '10', 'opsi_d' => '7', 'opsi_e' => '12',
+                'kunci' => $subtes === 'TKP' ? null : 'A',
+                'skor_tkp' => $subtes === 'TKP' ? 'A:3, B:1, C:5, D:4, E:2' : null,
+                'pembahasan' => 'Tambah 2 tiap suku.', 'trik' => 'Lihat selisihnya.',
+            ], $isi));
+        }
+    }
+
+    private function room(array $atur = [], int $pemain = 2): array
+    {
+        $room = SkdRoom::buat($atur + ['subtes' => ['TIU'], 'jumlah' => 10, 'klasemen_tiap' => 5]);
+        $orang = [];
+        foreach (array_slice(['Hanif', 'Layali', 'Dita'], 0, $pemain) as $i => $nama) {
+            $orang[] = SkdPemain::create(['room_id' => $room->id, 'nama' => $nama, 'karakter' => 'stiker-' . array_keys(\App\Support\Skd\Karakter::STIKER)[$i]]);
+        }
+        $room->update(['host_id' => $orang[0]->id]);
+
+        return [$room->fresh(), $orang];
+    }
+
+    public function test_halaman_latihan_skd_dan_link_di_header(): void
+    {
+        $this->soal('TIU', 3);
+
+        $this->get('/')->assertOk()->assertSee(route('skd'))->assertSee('Latihan SKD');
+        $this->get('/skd')->assertOk()->assertSee('Bikin Room')->assertSee('Gabung Room')->assertSee('PASSING GRADE');
+        $this->get('/skd/ZZZZ')->assertNotFound();
+    }
+
+    public function test_bikin_room_bareng_dan_latihan_sendiri(): void
+    {
+        $this->soal('TIU', 6);
+        $hanif = Member::query()->where('name', 'Hanif')->first();
+
+        Livewire::test(Lobi::class)
+            ->set('nama', 'Hanif')
+            ->set('karakter', 'anggota-' . $hanif->id)
+            ->set('jumlah', 5)
+            ->call('buat')
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        $room = SkdRoom::query()->latest('id')->first();
+        $this->assertSame('lobi', $room->status);
+        $this->assertSame('Hanif', $room->host->nama);
+        $this->get('/skd/' . $room->kode)->assertOk()->assertSee('Mulai Sekarang');
+
+        Livewire::test(Lobi::class)->set('nama', 'Dita')->set('karakter', 'stiker-aila')->set('jumlah', 5)->call('buat', true);
+        $solo = SkdRoom::query()->latest('id')->first();
+        $this->assertSame('main', $solo->status);
+        $this->assertCount(5, $solo->soal_ids);
+    }
+
+    public function test_lobi_menolak_isian_kosong_dan_kode_salah(): void
+    {
+        Livewire::test(Lobi::class)->set('nama', '')->set('subtes', [])->call('buat')->assertHasErrors(['nama', 'karakter', 'subtes']);
+        Livewire::test(Lobi::class)->set('kodeGabung', 'QQQQ')->call('gabung')->assertHasErrors('kodeGabung');
+    }
+
+    public function test_alur_room_lengkap_dengan_pembahasan_dan_live_score_tiap_5_soal(): void
+    {
+        $this->soal('TIU', 10);
+        [$room, [$hanif, $layali]] = $this->room();
+        $this->assertTrue($room->mulai());
+
+        for ($n = 0; $n < 5; $n++) {
+            $room->refresh();
+            $kunci = $room->soalSekarang()->kunci;
+            $this->assertNotNull($room->jawab($hanif, $kunci));
+            $this->assertNull($room->jawab($hanif, 'B'), 'tidak bisa jawab dua kali');
+            $this->assertSame('soal', $room->fresh()->fase, 'masih nunggu Layali');
+            $room->jawab($layali, $n < 2 ? $kunci : 'E');
+            $this->assertSame('bahas', $room->fresh()->fase, 'semua sudah jawab → pembahasan');
+            $room->fresh()->lanjut();
+        }
+
+        $room->refresh();
+        $this->assertSame('klasemen', $room->fase, 'live score muncul setelah soal ke-5');
+        $klasemen = $room->klasemen();
+        $this->assertSame(['Hanif', 'Layali'], $klasemen->pluck('pemain.nama')->all());
+        $this->assertSame([25, 10], $klasemen->pluck('skor')->all());
+        $this->assertSame(5, $hanif->fresh()->beruntun);
+
+        $room->lanjut();
+        $this->assertSame(['soal', 5], [$room->fresh()->fase, $room->fresh()->nomor]);
+    }
+
+    public function test_soal_terakhir_menuju_hasil_akhir(): void
+    {
+        $this->soal('TIU', 2);
+        [$room, [$hanif]] = $this->room(['jumlah' => 2], 1);
+        $room->mulai();
+
+        $room->jawab($hanif, 'A');
+        $room->fresh()->lanjut();
+        $room->fresh()->jawab($hanif, 'C');
+        $room->fresh()->lanjut();
+
+        $room->refresh();
+        $this->assertSame('selesai', $room->status);
+        $this->assertSame(5, $hanif->fresh()->skor);
+    }
+
+    public function test_skor_tkp_mengikuti_bobot_tiap_opsi(): void
+    {
+        $this->soal('TKP', 1);
+        [$room, [$hanif, $layali]] = $this->room(['subtes' => ['TKP'], 'jumlah' => 5]);
+        $room->mulai();
+
+        $this->assertSame(5, $room->jawab($hanif, 'C')->skor);
+        $this->assertSame(4, $room->fresh()->jawab($layali, 'D')->skor);
+        $this->assertSame('C', SkdSoal::first()->jawabanTerbaik());
+    }
+
+    public function test_waktu_habis_menutup_soal_dan_yang_belum_jawab_dapat_nol(): void
+    {
+        $this->soal('TIU', 3);
+        [$room, [$hanif, $layali]] = $this->room(['waktu' => 30]);
+        $room->mulai();
+        $room->jawab($hanif, 'A');
+
+        $this->travel(31)->seconds();
+        $this->assertNull($room->fresh()->jawab($layali, 'A'), 'lewat batas waktu ditolak');
+        $room->fresh()->periksa();
+
+        $room->refresh();
+        $this->assertSame('bahas', $room->fase);
+        $kosong = SkdJawaban::query()->where('pemain_id', $layali->id)->first();
+        $this->assertNull($kosong->pilihan);
+        $this->assertSame(0, $kosong->skor);
+    }
+
+    public function test_hanya_host_yang_bisa_mulai_dan_lanjut(): void
+    {
+        $this->soal('TIU', 3);
+        [$room, [$hanif, $layali]] = $this->room();
+
+        session(["skd.pemain.{$room->id}" => $layali->id]);
+        Livewire::test(Main::class, ['room' => $room])->call('mulai')->assertForbidden();
+
+        session(["skd.pemain.{$room->id}" => $hanif->id]);
+        Livewire::test(Main::class, ['room' => $room])
+            ->call('mulai')
+            ->assertSee('SOAL 1/3')
+            ->call('jawab', $room->fresh()->soalSekarang()->kunci)
+            ->assertSee('Jawabanmu dikunci')
+            ->call('tutupSoal')
+            ->assertSee('Cara Ngerjain')
+            ->assertSee('Trik cepat')
+            ->assertSee('Tambah 2 tiap suku.');
+    }
+
+    public function test_gabung_room_pilih_karakter_yang_belum_dipakai(): void
+    {
+        $this->soal('TIU', 3);
+        [$room] = $this->room([], 1);
+
+        Livewire::test(Main::class, ['room' => $room])
+            ->assertSee('Masuk Room')
+            ->set('nama', 'Yuli')
+            ->set('karakter', 'stiker-aila')   // sudah dipakai Hanif
+            ->call('masuk')
+            ->assertHasErrors('karakter')
+            ->set('karakter', 'stiker-panda')
+            ->call('masuk')
+            ->assertHasNoErrors()
+            ->assertSee('Yang udah masuk (2)');
+    }
+
+    public function test_impor_excel_membuang_duplikat_dan_merapikan_kolom_bergeser(): void
+    {
+        $judul = ['id_soal', 'kategori', 'pertanyaan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'kunci_jawaban', 'bobot_benar', 'pembahasan', 'trik_cepat'];
+        $tiu = ['TIU-1', 'Numerik', '1 + 1 = ...', '1', '2', '3', '4', '5', 'B', '5', 'Satu tambah satu.', 'Hitung jari.'];
+        $geser = ['TIU-2', 'Verbal - Silogisme', 'Semua A adalah B...', 'p', 'q', 'r', 's', 't', 'C', 'Pembahasan di kolom bobot', 'Trik di kolom pembahasan', ''];
+        $tkp = ['TKP-1', 'Pelayanan', 'Ada warga datang...', 'a', 'b', 'c', 'd', 'e', 'C', 'A:2, B:3, C:5, D:1, E:4', 'Bantu warga.', 'Pilih yang solutif.'];
+        $judulTkp = $judul;
+        $judulTkp[8] = 'opsi_skor_5';
+        $judulTkp[9] = 'pemetaan_skor';
+
+        $file = $this->buatXlsx([
+            'TIU' => [$judul, $tiu, $tiu, $geser, ['TIU-3', 'x', '', '', '', '', '', '', 'A', '5', '', '']],
+            'TKP' => [$judulTkp, $tkp],
+        ]);
+
+        $hasil = ImporSoal::dariFile($file);
+
+        $this->assertSame(['baru' => 3, 'ganda' => 1, 'dilewati' => 1, 'per_subtes' => ['TIU' => 2, 'TKP' => 1]], $hasil);
+        $s = SkdSoal::query()->where('kode', 'TIU-2')->first();
+        $this->assertSame('Pembahasan di kolom bobot', $s->pembahasan);
+        $this->assertSame('Trik di kolom pembahasan', $s->trik);
+        $this->assertSame(5, SkdSoal::query()->where('kode', 'TKP-1')->first()->skorUntuk('C'));
+
+        // impor ulang tidak menggandakan
+        $this->assertSame(0, ImporSoal::dariFile($file)['baru']);
+    }
+
+    public function test_bank_soal_bisa_dicari_dan_ditambah_dari_admin(): void
+    {
+        $this->soal('TIU', 2);
+        $this->soal('TWK', 1, ['pertanyaan' => 'Pancasila sila keempat tentang...', 'kategori' => 'Pilar Negara']);
+        $this->actingAs(User::factory()->create());
+
+        $this->get('/admin/skd-soal')->assertOk()->assertSee('Bank Soal SKD');
+
+        Livewire::test(Kelola::class, ['resource' => 'skd-soal'])
+            ->set('cari', 'Pancasila')
+            ->assertSee('Pilar Negara')
+            ->assertDontSee('Numerik - Deret Angka')
+            ->set('cari', '')
+            ->call('tambah')
+            ->set('data.subtes', 'TKP')
+            ->set('data.kategori', 'Jejaring Kerja')
+            ->set('data.pertanyaan', 'Rekan kerja minta bantuan...')
+            ->set('data.opsi_a', 'a')->set('data.opsi_b', 'b')->set('data.opsi_c', 'c')->set('data.opsi_d', 'd')->set('data.opsi_e', 'e')
+            ->set('data.skor_tkp', 'A:1, B:2, C:3, D:4, E:5')
+            ->call('simpan')
+            ->assertHasNoErrors();
+
+        $baru = SkdSoal::query()->where('kategori', 'Jejaring Kerja')->first();
+        $this->assertSame('E', $baru->jawabanTerbaik());
+        $this->assertNull($baru->kunci);
+        $this->assertSame(40, strlen($baru->sidik));
+    }
+
+    /** Bikin .xlsx minimal (inline string) untuk diuji importer. */
+    private function buatXlsx(array $sheets): string
+    {
+        $path = tempnam(sys_get_temp_dir(), 'skd') . '.xlsx';
+        $zip = new ZipArchive;
+        $zip->open($path, ZipArchive::CREATE | ZipArchive::OVERWRITE);
+
+        $daftar = '';
+        $rels = '';
+        $i = 0;
+        foreach ($sheets as $nama => $baris) {
+            $i++;
+            $daftar .= "<sheet name=\"$nama\" sheetId=\"$i\" r:id=\"rId$i\"/>";
+            $rels .= "<Relationship Id=\"rId$i\" Type=\"http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet\" Target=\"worksheets/sheet$i.xml\"/>";
+            $xml = '';
+            foreach ($baris as $r => $kolom) {
+                $xml .= '<row r="' . ($r + 1) . '">';
+                foreach ($kolom as $c => $nilai) {
+                    if ($nilai === '') {
+                        continue;
+                    }
+                    $ref = chr(65 + $c) . ($r + 1);
+                    $xml .= "<c r=\"$ref\" t=\"inlineStr\"><is><t>" . htmlspecialchars((string) $nilai, ENT_XML1) . '</t></is></c>';
+                }
+                $xml .= '</row>';
+            }
+            $zip->addFromString("xl/worksheets/sheet$i.xml", '<?xml version="1.0"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>' . $xml . '</sheetData></worksheet>');
+        }
+        $zip->addFromString('xl/workbook.xml', '<?xml version="1.0"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets>' . $daftar . '</sheets></workbook>');
+        $zip->addFromString('xl/_rels/workbook.xml.rels', '<?xml version="1.0"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">' . $rels . '</Relationships>');
+        $zip->close();
+
+        return $path;
+    }
+}

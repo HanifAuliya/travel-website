@@ -11,6 +11,11 @@
     @if ($def['catatan'])
         <p class="text-sm text-charcoal-800/75 mb-5">{{ $def['catatan'] }}</p>
     @endif
+    @if ($def['cari'] && $editId === null)
+        <div class="mb-4 max-w-md">
+            <input type="search" wire:model.live.debounce.400ms="cari" placeholder="🔎 Cari {{ strtolower($def['label']) }}…" class="{{ $input }}" aria-label="Cari">
+        </div>
+    @endif
 
     @if (! $adaTrip)
         <div class="bg-white rounded-2xl p-6 sticker-box text-center">

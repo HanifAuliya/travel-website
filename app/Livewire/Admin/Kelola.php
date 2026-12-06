@@ -29,6 +29,14 @@ class Kelola extends Component
 
     public array $data = [];
 
+    /** Kata kunci pencarian (untuk resource yang punya daftar kolom 'cari'). */
+    public string $cari = '';
+
+    public function updatedCari(): void
+    {
+        $this->resetPage();
+    }
+
     /** File yang dipilih untuk field bertipe gambar, per nama field. */
     public array $unggah = [];
 
@@ -223,7 +231,14 @@ class Kelola extends Component
             'def' => $def,
             'adaTrip' => $this->adaTrip(),
             'sel' => fn (Model $model, string $kolom) => $this->sel($model, $kolom),
-            'baris' => $this->adaTrip() ? $this->query()->paginate(15) : null,
+            'baris' => $this->adaTrip()
+                ? $this->query()
+                    ->when($def['cari'] && trim($this->cari) !== '', function (Builder $q) use ($def) {
+                        $kata = '%' . trim($this->cari) . '%';
+                        $q->where(fn (Builder $w) => collect($def['cari'])->each(fn ($k) => $w->orWhere($k, 'like', $kata)));
+                    })
+                    ->paginate(15)
+                : null,
             'judulKolom' => collect($def['kolom'])->mapWithKeys(fn ($k) => [
                 $k => $def['label_kolom'][$k] ?? $def['field'][$k]['label'] ?? Str::headline($k),
             ]),
