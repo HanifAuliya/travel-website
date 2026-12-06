@@ -266,6 +266,33 @@
             .amplop-inner { transition: none; }
             .konfeti { display: none; }
         }
+        /* ===== Struk Trip ===== */
+        .printer {
+            background: linear-gradient(#3a3a3a, #1E1E1E); border: 2px solid #1E1E1E; border-radius: 18px 18px 8px 8px;
+            box-shadow: 4px 4px 0 #1E1E1E; position: relative; z-index: 3;
+        }
+        .printer .slot { height: 8px; margin: 0 22px; border-radius: 4px; background: #0b0b0b; box-shadow: inset 0 2px 3px rgba(0,0,0,.8); }
+        .printer .lampu { width: 9px; height: 9px; border-radius: 50%; background: #4ade80; box-shadow: 0 0 8px #4ade80; }
+        .printer.mencetak .lampu { animation: kedip .25s steps(2) infinite; background: #F4B942; box-shadow: 0 0 8px #F4B942; }
+        @keyframes kedip { 50% { opacity: .2; } }
+        .struk-wadah { overflow: hidden; margin: -6px 18px 0; position: relative; z-index: 2; }
+        .struk-kertas {
+            background: #FFFEFA;
+            font-family: ui-monospace, "Courier New", monospace; color: #1E1E1E;
+            transform: translateY(-101%);
+            filter: drop-shadow(0 8px 10px rgba(0,0,0,.12));
+            -webkit-mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat,
+                          conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 10px repeat-x;
+                    mask: linear-gradient(#000 0 0) top / 100% calc(100% - 10px) no-repeat,
+                          conic-gradient(from -45deg at bottom, #0000, #000 1deg 89deg, #0000 90deg) bottom / 16px 10px repeat-x;
+        }
+        .struk-kertas.tercetak { transform: none; transition: transform 3.2s steps(28, end); }
+        .struk-kertas.instan { transform: none; transition: none; }
+        .struk-baris { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; line-height: 1.55; }
+        .struk-baris .nama { flex: 1; min-width: 0; }
+        .struk-garis { border-top: 1.5px dashed #1E1E1E; margin: 10px 0; opacity: .7; }
+        .anotasi { font-family: "Caveat", cursive; font-weight: 700; color: #E85332; font-size: 24px; line-height: 1.1; }
+        @media (prefers-reduced-motion: reduce) { .struk-kertas, .struk-kertas.tercetak { transform: none; transition: none; } }
     </style>
 </head>
 <body class="font-sans antialiased selection:bg-sunset-500 selection:text-white">
@@ -291,6 +318,7 @@
                 <a href="#jejak" class="hover:text-sunset-500 transition-colors">Peta</a>
                 <a href="#recap" class="hover:text-sunset-500 transition-colors">Galeri</a>
                 <a href="#drama" class="hover:text-sunset-500 transition-colors">Momen</a>
+                <a href="#struk" class="hover:text-sunset-500 transition-colors">Struk</a>
                 <a href="#bukutamu" class="hover:text-sunset-500 transition-colors">Kenangan</a>
             </nav>
 
@@ -317,6 +345,7 @@
                 <a href="#jejak" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-mustard-300/40">🗺️ Peta Jejak Perjalanan</a>
                 <a href="#recap" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-mustard-300/40">📸 Recap Trip & Polaroid</a>
                 <a href="#drama" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-mustard-300/40">🤣 Timeline & Momen Receh</a>
+                <a href="#struk" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-mustard-300/40">🧾 Struk Trip (Statistik & Patungan)</a>
                 <a href="#nexttrip" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-mustard-300/40">✈️ Hitung Mundur Trip Berikutnya</a>
                 <a href="#bukutamu" onclick="toggleMobileMenu()" class="px-3 py-2 rounded-xl hover:bg-mustard-300/40">✍️ Buku Tamu / Drop Kenangan</a>
             </div>
@@ -618,6 +647,82 @@
             <!-- Timeline Cards -->
             <div id="timeline-list" class="space-y-6">
                 <!-- Diisi dinamis lewat JS -->
+            </div>
+        </div>
+    </section>
+
+    <!-- ==================== SECTION: STRUK TRIP ==================== -->
+    <section id="struk" class="py-16 sm:py-24 px-4 sm:px-8 border-b-2 border-charcoal-900 overflow-hidden">
+        <div class="max-w-6xl mx-auto">
+            <div class="text-center mb-10 reveal">
+                <span class="inline-block px-3.5 py-1 rounded-full bg-mustard-400 text-charcoal-900 font-display font-extrabold text-xs border-2 border-charcoal-900 mb-3 rotate-1">
+                    🧾 STRUK RESMI • DIVERIFIKASI BENDAHARA
+                </span>
+                <h2 class="font-display text-3xl sm:text-5xl font-extrabold text-charcoal-900">
+                    Struk Trip <span class="text-sunset-500">Jilid 1</span>
+                </h2>
+                <p class="text-charcoal-800/80 text-sm sm:text-base mt-2 max-w-xl mx-auto">
+                    Semua angka penting (dan nggak penting) dari perjalanan kemarin, lengkap sama hitungan patungan per orang.
+                </p>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-stretch">
+                <!-- Anotasi kiri (posisi diatur JS sejajar baris struk) -->
+                <div class="hidden lg:block lg:col-span-3 relative" id="anotasi-kiri"></div>
+
+                <!-- Printer + struk -->
+                <div class="lg:col-span-6 max-w-md w-full mx-auto">
+                    <div class="printer px-5 pt-4 pb-3" id="printer">
+                        <div class="flex items-center justify-between mb-3">
+                            <span class="font-display font-extrabold text-xs text-cream-100 tracking-widest">KASIR-8 • THERMAL</span>
+                            <span class="lampu"></span>
+                        </div>
+                        <div class="slot"></div>
+                    </div>
+                    <div class="struk-wadah">
+                        <div class="struk-kertas px-6 pt-7 pb-10" id="struk-kertas">
+                            <div class="text-center">
+                                <div class="text-lg font-bold tracking-widest" id="struk-toko">8 KEPALA, 1 ARAH</div>
+                                <div class="text-[11px] leading-snug opacity-80" id="struk-alamat">Jl. Wacana No. 8, Grup WA</div>
+                                <div class="text-[11px] opacity-80">=====================================</div>
+                            </div>
+                            <div class="struk-baris mt-2"><span>No. Struk</span><span id="struk-nomor">-</span></div>
+                            <div class="struk-baris"><span>Periode</span><span id="struk-periode">-</span></div>
+                            <div class="struk-baris"><span>Kasir</span><span id="struk-kasir">-</span></div>
+                            <div class="struk-baris"><span>Pelanggan</span><span>8 orang</span></div>
+
+                            <div class="struk-garis"></div>
+                            <div class="text-center text-xs font-bold tracking-[.3em] mb-1">STATISTIK</div>
+                            <div id="struk-statistik"></div>
+
+                            <div class="struk-garis"></div>
+                            <div class="text-center text-xs font-bold tracking-[.3em] mb-1">PENGELUARAN</div>
+                            <div id="struk-pengeluaran"></div>
+
+                            <div class="struk-garis"></div>
+                            <div class="struk-baris font-bold text-[15px]" data-baris="total"><span>TOTAL</span><span id="struk-total">-</span></div>
+                            <div class="struk-baris"><span>Patungan / orang (÷8)</span><span id="struk-perorang">-</span></div>
+                            <div class="struk-baris"><span>Kas terkumpul</span><span id="struk-kas">-</span></div>
+                            <div class="struk-baris font-bold" data-baris="sisa"><span>SISA KAS</span><span id="struk-sisa">-</span></div>
+
+                            <div class="struk-garis"></div>
+                            <div class="text-center text-[12px] leading-relaxed">
+                                <div class="font-bold">*** LUNAS ***</div>
+                                <div id="struk-pesan">Terima kasih sudah jalan bareng!<br>Barang yang sudah dimakan tidak dapat dikembalikan.</div>
+                                <div class="barcode h-10 w-4/5 mx-auto mt-3"></div>
+                                <div class="text-[10px] tracking-[.35em] mt-1" id="struk-kode">8KPL-1ARH-0001</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="flex justify-center mt-5">
+                        <button type="button" onclick="cetakStruk(true)" class="px-4 py-2 rounded-xl bg-white hover:bg-mustard-300 text-charcoal-900 text-xs font-extrabold sticker-box flex items-center gap-1.5">
+                            <i data-lucide="printer" class="w-4 h-4"></i> Cetak Ulang
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Anotasi kanan -->
+                <div class="hidden lg:block lg:col-span-3 relative" id="anotasi-kanan"></div>
             </div>
         </div>
     </section>
@@ -1232,6 +1337,48 @@
               alasan: "8 koper, 3 kardus oleh-oleh, 1 galon. Semua muat. Fisika pun menyerah." }
         ];
 
+        /* ===== DATA STRUK TRIP =====
+           statistik   : jumlah-jumlah lucu (qty + satuan)
+           pengeluaran : biaya dalam rupiah (angka saja, tanpa titik)
+           Total, patungan per orang, dan sisa kas dihitung otomatis.
+           anotasi     : coretan tangan di samping baris tertentu (tampil di layar lebar) */
+        const STRUK = {
+            toko: "8 KEPALA, 1 ARAH",
+            alamat: "Jl. Wacana No. 8, Grup WA",
+            nomor: "TRIP-001",
+            periode: "26–29 Mei 2026",
+            kasir: "Nadia (galak)",
+            jumlahOrang: 8,
+            statistik: [
+                { item: "Jarak ditempuh", qty: "1.027", satuan: "km" },
+                { item: "Mie rebus telur", qty: "16", satuan: "porsi" },
+                { item: "Foto diambil", qty: "1.284", satuan: "file" },
+                { item: "Jam tidur Dimas di mobil", qty: "11", satuan: "jam" },
+                { item: "Nyasar", qty: "3", satuan: "kali" },
+                { item: "Putar balik (Raka)", qty: "7", satuan: "kali" },
+                { item: "Lagu galau diputar", qty: "42", satuan: "lagu" },
+                { item: "Gelas kopi", qty: "37", satuan: "gelas" }
+            ],
+            pengeluaran: [
+                { item: "Sewa mobil + bensin", harga: 2400000 },
+                { item: "Tol & parkir", harga: 486000 },
+                { item: "Penginapan 3 malam", harga: 3150000 },
+                { item: "Tiket masuk wisata", harga: 920000 },
+                { item: "Makan & jajan", harga: 2275000 },
+                { item: "Oleh-oleh bersama", harga: 380000 },
+                { item: "Ganti spion (jangan tanya)", harga: 250000 }
+            ],
+            kasTerkumpul: 9906000,
+            pesan: "Terima kasih sudah jalan bareng!<br>Barang yang sudah dimakan tidak dapat dikembalikan.",
+            // baris: "statistik-N" / "pengeluaran-N" (N mulai dari 1), atau "total" / "sisa"
+            anotasi: [
+                { teks: "gara-gara Salsa nambah terus", sisi: "kiri", baris: "statistik-2" },
+                { teks: "Dimas: \"cuma merem bentar\"", sisi: "kanan", baris: "statistik-4" },
+                { teks: "yang ini jangan dibahas lagi", sisi: "kiri", baris: "pengeluaran-7" },
+                { teks: "Nadia bangga banget sama angka ini", sisi: "kanan", baris: "sisa" }
+            ]
+        };
+
         const initialGuestbook = [
             {
                 id: 1,
@@ -1271,8 +1418,89 @@
             setupScrollReveal();
             setupPetaJejak();
             setupHitungMundur();
+            setupStruk();
             lucide.createIcons();
         });
+
+        // ===== STRUK TRIP =====
+        const rupiah = n => 'Rp' + Math.round(n).toLocaleString('id-ID');
+
+        function setupStruk() {
+            const d = STRUK;
+            const set = (id, v, html) => { const el = document.getElementById(id); if (el) el[html ? 'innerHTML' : 'textContent'] = v; };
+            set('struk-toko', d.toko);
+            set('struk-alamat', d.alamat);
+            set('struk-nomor', d.nomor);
+            set('struk-periode', d.periode);
+            set('struk-kasir', d.kasir);
+            set('struk-pesan', d.pesan, true);
+            set('struk-kode', (d.nomor || '').replace(/[^A-Z0-9]/gi, '').toUpperCase().padEnd(12, '8').replace(/(.{4})(?=.)/g, '$1-'));
+
+            set('struk-statistik', d.statistik.map((s, i) => `
+                <div class="struk-baris" data-baris="statistik-${i + 1}"><span class="nama">${s.item}</span><span class="whitespace-nowrap">${s.qty} ${s.satuan}</span></div>`).join(''), true);
+            set('struk-pengeluaran', d.pengeluaran.map((p, i) => `
+                <div class="struk-baris" data-baris="pengeluaran-${i + 1}"><span class="nama">${p.item}</span><span>${rupiah(p.harga)}</span></div>`).join(''), true);
+
+            const total = d.pengeluaran.reduce((a, p) => a + p.harga, 0);
+            const orang = d.jumlahOrang || 8;
+            set('struk-total', rupiah(total));
+            set('struk-perorang', rupiah(total / orang));
+            set('struk-kas', rupiah(d.kasTerkumpul));
+            set('struk-sisa', rupiah(d.kasTerkumpul - total));
+
+            // Coretan tangan sejajar baris targetnya
+            const kiri = document.getElementById('anotasi-kiri');
+            const kanan = document.getElementById('anotasi-kanan');
+            const warnaAnotasi = ['#E85332', '#396145'];
+            const rotasi = ['-rotate-2', 'rotate-2', '-rotate-1', 'rotate-1'];
+            kiri.innerHTML = ''; kanan.innerHTML = '';
+            (d.anotasi || []).forEach((a, i) => {
+                const el = document.createElement('p');
+                const kiriSisi = a.sisi !== 'kanan';
+                el.className = `anotasi absolute ${kiriSisi ? 'right-0 text-right' : 'left-0'} ${rotasi[i % 4]}`;
+                el.style.color = warnaAnotasi[i % 2];
+                el.style.maxWidth = '100%';
+                el.dataset.target = a.baris;
+                el.textContent = kiriSisi ? `${a.teks} →` : `← ${a.teks}`;
+                (kiriSisi ? kiri : kanan).appendChild(el);
+            });
+            posisikanAnotasi();
+            window.addEventListener('resize', posisikanAnotasi);
+            window.addEventListener('load', posisikanAnotasi);
+            if (document.fonts) document.fonts.ready.then(posisikanAnotasi);
+
+            // Struk "dicetak" saat pertama kali terlihat
+            const kertas = document.getElementById('struk-kertas');
+            const obs = new IntersectionObserver(entries => {
+                if (entries.some(e => e.isIntersecting)) { cetakStruk(false); obs.disconnect(); }
+            }, { threshold: 0.25 });
+            obs.observe(document.getElementById('printer'));
+        }
+
+        function posisikanAnotasi() {
+            const kertas = document.getElementById('struk-kertas');
+            document.querySelectorAll('#anotasi-kiri .anotasi, #anotasi-kanan .anotasi').forEach(el => {
+                const baris = kertas.querySelector(`[data-baris="${el.dataset.target}"]`);
+                if (!baris) { el.style.display = 'none'; return; }
+                const wadah = el.parentElement.getBoundingClientRect();
+                // posisi baris di dalam kertas (tidak terpengaruh animasi cetak) + posisi wadah kertas
+                const b = baris.getBoundingClientRect();
+                const dalamKertas = b.top - kertas.getBoundingClientRect().top;
+                const wadahKertas = kertas.parentElement.getBoundingClientRect().top - wadah.top;
+                el.style.top = (wadahKertas + dalamKertas + b.height / 2 - el.offsetHeight / 2) + 'px';
+            });
+        }
+
+        function cetakStruk(ulang) {
+            const kertas = document.getElementById('struk-kertas');
+            const printer = document.getElementById('printer');
+            if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { kertas.classList.add('instan'); return; }
+            kertas.classList.remove('tercetak', 'instan');
+            void kertas.offsetWidth;
+            printer.classList.add('mencetak');
+            kertas.classList.add('tercetak');
+            setTimeout(() => printer.classList.remove('mencetak'), 3200);
+        }
 
         // ===== HITUNG MUNDUR TRIP BERIKUTNYA =====
         const CEK_KEY = 'nexttripChecklist_v1';

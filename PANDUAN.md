@@ -54,7 +54,17 @@ Di `index.html`, cari `const AWARDS`. Tiap penghargaan punya:
 Jumlah kategori bebas, dan satu orang boleh menang lebih dari sekali.
 Amplop dibuka dengan klik (ada konfeti), atau pakai tombol "Buka Semua" / "Tutup Lagi".
 
-## 7. Membuka & meng-online-kan
+## 7. Struk Trip (statistik & patungan)
+Di `index.html`, cari `const STRUK`.
+- `statistik`: daftar angka lucu, misalnya `{ item: "Mie rebus telur", qty: "16", satuan: "porsi" }`.
+- `pengeluaran`: biaya dalam rupiah, ditulis angka saja tanpa titik, misalnya `harga: 2400000`.
+- `kasTerkumpul`: total uang patungan yang masuk.
+- **Total, patungan per orang (÷8), dan sisa kas dihitung otomatis.**
+- `anotasi`: 4 coretan tulisan tangan di kiri/kanan struk (hanya tampil di layar lebar).
+
+Struknya "tercetak" dari printer saat pertama kali di-scroll. Tombol "Cetak Ulang" mengulang animasinya.
+
+## 8. Membuka & meng-online-kan
 - Lokal: klik dua kali `index.html`. Kalau video tidak mau main, jalankan `python -m http.server 5520`
   di folder ini lalu buka http://localhost:5520.
 - Online gratis: drag & drop folder ini ke Netlify Drop, atau pakai Vercel / GitHub Pages.
