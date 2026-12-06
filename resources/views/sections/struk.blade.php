@@ -18,7 +18,7 @@
                 @if ($estimasi)
                     Hitungan kasar biaya trip berikutnya, biar nabungnya kebayang dari sekarang. Angka bisa berubah, semangat nabungnya jangan.
                 @else
-                    Ini dia catatan perjalanan terakhir kita bareng-bareng. Dari bensin, tiket, sampai jajan yang nggak penting, semua tercatat di sini. Plus hitungan patungannya, biar nggak ada yang ngutang diam-diam.
+                    {{ $settings['struk_intro'] ?? '' }}
                 @endif
             </p>
         </div>

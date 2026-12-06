@@ -12,7 +12,7 @@
     $tombol ??= 'Putar Rute';
     $stopsJson = $stops->map(fn ($s) => [
         'nama' => $s->nama, 'daerah' => $s->daerah, 'lat' => $s->lat, 'lng' => $s->lng,
-        'tanggal' => $s->tanggal_label, 'catatan' => $s->catatan, 'foto' => $s->foto, 'titikAwal' => $s->titik_awal,
+        'tanggal' => $s->tanggal_label, 'catatan' => $s->catatan, 'foto' => $s->foto ? \App\Models\Member::resolveImage($s->foto, null, $s->nama) : null, 'titikAwal' => $s->titik_awal,
     ])->values();
 @endphp
 <section id="{{ $id }}" class="py-16 sm:py-24 px-4 sm:px-8 {{ $kelasLatar }} border-b-2 border-charcoal-900"

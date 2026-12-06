@@ -26,7 +26,8 @@ Saat mengubah tampilan/CSS/JS, jalankan `npm run dev` biar otomatis ter-update.
 Semua isi website diedit lewat **`/admin`** (ada link "🛠️ Admin" di footer), tanpa perlu ubah seeder atau reset database:
 
 - **Next Trip**: trip, itinerary, rencana tujuan, checklist, voting + pilihan voting, struk estimasi, biaya estimasi, baris rencana struk, **setoran kas**.
-- **Scrapbook**: anggota, award, peta jejak, foto galeri, momen receh, buku tamu, skor kuis, teks situs.
+- **Scrapbook**: anggota, award, peta jejak, foto galeri, momen receh, **struk trip + rinciannya** (termasuk coretan tangan di samping struk), buku tamu, skor kuis, teks situs (nama geng, hero + statistiknya, kata pengantar struk, footer).
+- Field foto (anggota, foto galeri, peta) bisa **upload langsung** dari admin, atau tempel URL/path.
 
 Akun admin:
 - Diambil dari `.env`: `ADMIN_EMAIL` & `ADMIN_PASSWORD` (dibuat saat `php artisan migrate:fresh --seed`).
@@ -41,8 +42,8 @@ Isi contoh awal ada di `database/seeders/` (`KitaKitaSeeder`, `EstimasiTripSeede
 
 ## Dua halaman
 
-- **`/`** — landing page tentang geng kita: squad, **kuis kenal squad + papan skor**, award, peta jejak (tempat yang **sudah** dikunjungi), galeri (**bisa upload dari HP**), momen, struk, buku tamu, plus kartu teaser trip berikutnya.
-- **`/next-trip`** — boarding pass + hitung mundur, checklist, **itinerary jam per jam**, peta rencana (tempat yang **akan** dikunjungi), **prakiraan cuaca**, **voting**, struk estimasi biaya + target nabung, dan tracker kas.
+- **`/`** — landing page kenangan: squad, peta jejak (tempat yang **sudah** didatangi), galeri (**bisa upload dari HP**), struk trip, momen receh, award, papan catatan, **kuis kenal squad + papan skor**, plus kartu teaser trip berikutnya.
+- **`/next-trip`** — boarding pass + hitung mundur, checklist, peta rencana (tempat yang **akan** dikunjungi), **itinerary jam per jam**, **prakiraan cuaca**, **voting**, struk estimasi biaya + target nabung, dan tracker kas.
 
 Di tabel `stops`: `trip_id` kosong = sudah dikunjungi, `trip_id` terisi = rencana trip itu.
 

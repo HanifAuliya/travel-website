@@ -59,12 +59,23 @@
                                         <input id="f-{{ $k }}" type="datetime-local" wire:model="data.{{ $k }}" class="{{ $input }}">
                                         @break
                                     @case('gambar')
-                                        <div class="flex items-center gap-3">
-                                            @if (filled($data[$k] ?? null))
-                                                <img src="{{ \App\Models\Member::resolveImage($data[$k], null, '?') }}" alt="" class="w-12 h-12 rounded-lg object-cover border-2 border-charcoal-900 shrink-0">
+                                        @php $fileBaru = $unggah[$k] ?? null; @endphp
+                                        <div class="flex items-start gap-3">
+                                            @if ($fileBaru && method_exists($fileBaru, 'temporaryUrl') && $fileBaru->isPreviewable())
+                                                <img src="{{ $fileBaru->temporaryUrl() }}" alt="" class="w-16 h-16 rounded-lg object-cover border-2 border-sunset-500 shrink-0">
+                                            @elseif (filled($data[$k] ?? null))
+                                                <img src="{{ \App\Models\Member::resolveImage($data[$k], null, '?') }}" alt="" class="w-16 h-16 rounded-lg object-cover border-2 border-charcoal-900 shrink-0">
                                             @endif
-                                            <input id="f-{{ $k }}" type="text" wire:model.blur="data.{{ $k }}" class="{{ $input }}">
+                                            <div class="flex-1 min-w-0 space-y-2">
+                                                <label class="flex items-center gap-2 px-3 py-2 rounded-xl border-2 border-dashed border-charcoal-900 bg-cream-50 hover:bg-mustard-300/40 cursor-pointer text-sm font-bold">
+                                                    📤 <span wire:loading.remove wire:target="unggah.{{ $k }}">{{ $fileBaru ? 'Ganti file…' : 'Upload foto dari perangkat' }}</span>
+                                                    <span wire:loading wire:target="unggah.{{ $k }}">Mengunggah…</span>
+                                                    <input type="file" accept="image/*" wire:model="unggah.{{ $k }}" class="sr-only">
+                                                </label>
+                                                <input id="f-{{ $k }}" type="text" wire:model.blur="data.{{ $k }}" placeholder="…atau tempel URL / path" class="{{ $input }}">
+                                            </div>
                                         </div>
+                                        @error('unggah.' . $k) <p class="text-xs font-bold text-sunset-600 mt-1">{{ $message }}</p> @enderror
                                         @break
                                     @default
                                         <input id="f-{{ $k }}" type="text" wire:model="data.{{ $k }}" class="{{ $input }}">

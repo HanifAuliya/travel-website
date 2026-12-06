@@ -9,6 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 use Livewire\WithPagination;
 
 /**
@@ -17,7 +18,7 @@ use Livewire\WithPagination;
  */
 class Kelola extends Component
 {
-    use WithPagination;
+    use WithFileUploads, WithPagination;
 
     #[Locked]
     public string $resource;
@@ -27,6 +28,9 @@ class Kelola extends Component
     public string|int|null $editId = null;
 
     public array $data = [];
+
+    /** File yang dipilih untuk field bertipe gambar, per nama field. */
+    public array $unggah = [];
 
     public function boot(): void
     {
@@ -59,6 +63,7 @@ class Kelola extends Component
         abort_unless($this->def()['bisa_tambah'] && $this->adaTrip(), 403);
 
         $this->resetValidation();
+        $this->unggah = [];
         $this->editId = 'baru';
         $this->data = collect($this->def()['field'])->map(function ($f) {
             $bawaan = $f['default'] ?? null;
@@ -74,6 +79,7 @@ class Kelola extends Component
 
         $model = $this->query()->whereKey($id)->firstOrFail();
         $this->resetValidation();
+        $this->unggah = [];
         $this->editId = $model->getKey();
         $this->data = collect($this->def()['field'])->map(fn ($f, $k) => $this->keForm($model, $k, $f['tipe']))->all();
     }
@@ -82,6 +88,7 @@ class Kelola extends Component
     {
         $this->editId = null;
         $this->data = [];
+        $this->unggah = [];
         $this->resetValidation();
     }
 
@@ -90,6 +97,8 @@ class Kelola extends Component
         $def = $this->def();
         abort_if($this->editId === null, 403);
         abort_unless($this->editId === 'baru' ? $def['bisa_tambah'] : $def['bisa_ubah'], 403);
+
+        $this->simpanUnggahan($def['field']);
 
         $aturan = collect($def['field'])->mapWithKeys(fn ($f, $k) => ["data.$k" => $f['aturan']])->all();
         $nama = collect($def['field'])->mapWithKeys(fn ($f, $k) => ["data.$k" => Str::lower($f['label'])])->all();
@@ -124,6 +133,30 @@ class Kelola extends Component
             $this->batal();
         }
         $this->dispatch('toast', pesan: 'Data dihapus 🗑️');
+    }
+
+    /** Simpan file gambar yang di-upload, lalu isi field-nya dengan path file tersebut. */
+    private function simpanUnggahan(array $field): void
+    {
+        $gambar = collect($field)->filter(fn ($f) => $f['tipe'] === 'gambar');
+        $file = $gambar->keys()->filter(fn ($k) => filled($this->unggah[$k] ?? null));
+        if ($file->isEmpty()) {
+            return;
+        }
+
+        $this->validate(
+            $file->mapWithKeys(fn ($k) => ["unggah.$k" => ['image', 'max:8192']])->all(),
+            [],
+            $file->mapWithKeys(fn ($k) => ["unggah.$k" => Str::lower($field[$k]['label'])])->all(),
+        );
+
+        foreach ($file as $k) {
+            $f = $field[$k];
+            $path = $this->unggah[$k]->store($f['folder'] ?? 'admin', 'public');
+            // Bawaan disimpan sebagai "storage/..." (path di public/); Photo menyimpan path relatif disk.
+            $this->data[$k] = ($f['awalan'] ?? 'storage/') . $path;
+        }
+        $this->unggah = [];
     }
 
     private function keForm(Model $model, string $k, string $tipe): string|bool

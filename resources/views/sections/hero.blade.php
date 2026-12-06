@@ -50,12 +50,12 @@
                             <div class="text-xs font-bold text-charcoal-800">Disinggahi</div>
                         </div>
                         <div class="bg-white rounded-2xl p-3 border-2 border-charcoal-900 text-center -rotate-1">
-                            <div class="font-display font-extrabold text-2xl text-sage-600">100+</div>
-                            <div class="text-xs font-bold text-charcoal-800">Drama Nyasar</div>
+                            <div class="font-display font-extrabold text-2xl text-sage-600">{{ $settings['hero_stat3_angka'] }}</div>
+                            <div class="text-xs font-bold text-charcoal-800">{{ $settings['hero_stat3_label'] }}</div>
                         </div>
                         <div class="bg-sunset-400/25 rounded-2xl p-3 border-2 border-charcoal-900 text-center rotate-1">
-                            <div class="font-display font-extrabold text-2xl text-charcoal-900">∞</div>
-                            <div class="text-xs font-bold text-charcoal-800">Gelas Kopi</div>
+                            <div class="font-display font-extrabold text-2xl text-charcoal-900">{{ $settings['hero_stat4_angka'] }}</div>
+                            <div class="text-xs font-bold text-charcoal-800">{{ $settings['hero_stat4_label'] }}</div>
                         </div>
                     </div>
                 </div>

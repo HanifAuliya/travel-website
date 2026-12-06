@@ -5,10 +5,15 @@ namespace Tests\Feature;
 use App\Admin\Resources;
 use App\Livewire\Admin\Kelola;
 use App\Models\Member;
+use App\Models\Photo;
+use App\Models\Receipt;
 use App\Models\Setoran;
+use App\Models\Setting;
 use App\Models\Trip;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -116,5 +121,92 @@ class AdminTest extends TestCase
 
         $this->assertSame(1, Trip::query()->where('is_next', true)->count());
         $this->assertSame('Trip Jilid 3', Trip::next()->judul);
+    }
+
+    public function test_struk_trip_landing_bisa_diatur_dari_admin(): void
+    {
+        $this->actingAs($this->admin());
+        $struk = Receipt::query()->selesai()->latest('id')->first();
+
+        Livewire::test(Kelola::class, ['resource' => 'struk-trip'])
+            ->call('ubah', $struk->id)
+            ->set('data.pesan', 'Sampai jumpa di jilid berikutnya!')
+            ->set('data.anotasi_teks', 'kanan | total | mahal tapi worth it')
+            ->call('simpan')
+            ->assertHasNoErrors();
+
+        Livewire::test(Kelola::class, ['resource' => 'rincian-struk'])
+            ->call('tambah')
+            ->set('data.jenis', 'pengeluaran')
+            ->set('data.item', 'Es kelapa')
+            ->set('data.harga', '50000')
+            ->call('simpan')
+            ->assertHasNoErrors();
+
+        $this->assertSame([['sisi' => 'kanan', 'baris' => 'total', 'teks' => 'mahal tapi worth it']], $struk->fresh()->anotasi);
+        $this->get('/')->assertSee('Sampai jumpa di jilid berikutnya!')->assertSee('Es kelapa')->assertSee('mahal tapi worth it');
+    }
+
+    public function test_teks_situs_dari_admin_tampil_di_landing(): void
+    {
+        $this->actingAs($this->admin());
+
+        Livewire::test(Kelola::class, ['resource' => 'pengaturan'])
+            ->call('ubah', 'hero_stat3_label')
+            ->set('data.value', 'Kali Salah Belok')
+            ->call('simpan')
+            ->assertHasNoErrors();
+
+        $this->assertSame('Kali Salah Belok', Setting::get('hero_stat3_label'));
+        $this->get('/')->assertSee('Kali Salah Belok')->assertSee(Setting::get('struk_intro'));
+    }
+
+    public function test_tambah_foto_galeri_dengan_upload_dari_admin(): void
+    {
+        Storage::fake('public');
+        $this->actingAs($this->admin());
+
+        Livewire::test(Kelola::class, ['resource' => 'foto'])
+            ->call('tambah')
+            ->set('unggah.image', UploadedFile::fake()->image('pantai.jpg', 800, 600))
+            ->set('data.title', 'Pantai dari admin')
+            ->set('data.tab', array_key_first(Photo::TABS))
+            ->set('data.handnote', 'cakep')
+            ->set('data.credit', 'Hanif')
+            ->call('simpan')
+            ->assertHasNoErrors();
+
+        $foto = Photo::query()->where('title', 'Pantai dari admin')->first();
+        $this->assertTrue($foto->isUpload());
+        Storage::disk('public')->assertExists($foto->image);
+    }
+
+    public function test_upload_foto_anggota_dari_admin(): void
+    {
+        Storage::fake('public');
+        $this->actingAs($this->admin());
+        $raka = Member::query()->where('name', 'Raka')->first();
+
+        Livewire::test(Kelola::class, ['resource' => 'anggota'])
+            ->call('ubah', $raka->id)
+            ->set('unggah.avatar', UploadedFile::fake()->image('raka.png', 400, 400))
+            ->call('simpan')
+            ->assertHasNoErrors();
+
+        $avatar = $raka->fresh()->avatar;
+        $this->assertStringStartsWith('storage/anggota/', $avatar);
+        Storage::disk('public')->assertExists(substr($avatar, strlen('storage/')));
+    }
+
+    public function test_upload_menolak_bukan_gambar(): void
+    {
+        Storage::fake('public');
+        $this->actingAs($this->admin());
+
+        Livewire::test(Kelola::class, ['resource' => 'foto'])
+            ->call('tambah')
+            ->set('unggah.image', UploadedFile::fake()->create('virus.pdf', 100, 'application/pdf'))
+            ->call('simpan')
+            ->assertHasErrors('unggah.image');
     }
 }

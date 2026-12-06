@@ -11,13 +11,8 @@ class Situs
     /** @return array<string, string|null> */
     public static function settings(): array
     {
-        return Setting::query()->pluck('value', 'key')->all() + [
-            'gang_name' => '8 KEPALA, 1 ARAH',
-            'gang_tagline' => 'bukan wacana lagi!',
-            'hero_desc' => '',
-            'hero_quote' => '',
-            'footer_quote' => '',
-        ];
+        return Setting::query()->pluck('value', 'key')->all()
+            + array_map(fn ($d) => $d[1], Setting::DAFTAR);
     }
 
     /** Jarak darat kira-kira = jarak garis lurus antar titik × 1,3. */

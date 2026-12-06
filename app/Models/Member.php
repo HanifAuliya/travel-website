@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Member extends Model
@@ -27,6 +28,9 @@ class Member extends Model
         }
         if ($path && is_file(public_path($path))) {
             return asset($path);
+        }
+        if ($path && Storage::disk('public')->exists($path)) {
+            return asset('storage/' . $path);
         }
         return $fallback ?: 'https://placehold.co/500x500/F4B942/1E1E1E?text=' . urlencode($label);
     }

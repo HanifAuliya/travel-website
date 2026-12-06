@@ -26,6 +26,7 @@ use Illuminate\Validation\Rule;
  * Tiap resource: label, ikon, grup, query (closure), baru (atribut tetap saat membuat),
  * kolom (yang tampil di tabel), field (form), plus opsi bisa_tambah / bisa_ubah / bisa_hapus.
  * Tipe field: text, textarea, number, rupiah, date, datetime, select, checkbox, gambar.
+ * Field gambar bisa diisi URL/path atau upload file; opsi 'folder' & 'awalan' mengatur lokasi simpannya.
  */
 class Resources
 {
@@ -85,7 +86,7 @@ class Resources
             'lng' => self::f('Longitude', 'number', ['required', 'numeric', 'between:-180,180'], ['step' => 'any', 'bantuan' => 'Angka kedua']),
             'tanggal_label' => self::f('Label waktu', 'text', ['required', 'string', 'max:60'], ['bantuan' => 'mis. Hari 2 • Siang']),
             'catatan' => self::f('Catatan', 'textarea', ['required', 'string', 'max:500']),
-            'foto' => self::f('URL foto', 'gambar', ['nullable', 'string', 'max:500']),
+            'foto' => self::f('Foto', 'gambar', ['nullable', 'string', 'max:500'], ['folder' => 'peta']),
             'titik_awal' => self::f('Titik kumpul (pin ★)', 'checkbox', ['boolean']),
         ];
     }
@@ -259,7 +260,7 @@ class Resources
                     'bio' => self::f('Bio', 'textarea', ['required', 'string', 'max:600']),
                     'quote' => self::f('Quote', 'text', ['required', 'string', 'max:160']),
                     'fun_fact' => self::f('Fun fact', 'text', ['required', 'string', 'max:200']),
-                    'avatar' => self::f('Foto (path di public/ atau URL)', 'gambar', ['required', 'string', 'max:500'], ['bantuan' => 'mis. images/anggota/anggota1.jpg']),
+                    'avatar' => self::f('Foto', 'gambar', ['required', 'string', 'max:500'], ['folder' => 'anggota', 'bantuan' => 'Upload foto, atau isi path di public/ (mis. images/anggota/anggota1.jpg) / URL']),
                     'avatar_fallback' => self::f('Foto cadangan (URL)', 'text', ['nullable', 'string', 'max:500']),
                 ],
             ],
@@ -283,20 +284,21 @@ class Resources
                 'field' => self::fieldTitik(),
             ],
             'foto' => [
-                'label' => 'Foto Galeri', 'ikon' => '📸', 'grup' => 'Scrapbook', 'bisa_tambah' => false,
-                'catatan' => 'Foto baru ditambahkan lewat tombol "Tambah Foto dari HP" di galeri. Menghapus foto upload juga menghapus file-nya.',
+                'label' => 'Foto Galeri', 'ikon' => '📸', 'grup' => 'Scrapbook',
+                'catatan' => 'Foto juga bisa ditambah lewat tombol "Tambah Foto dari HP" di galeri. Menghapus foto upload juga menghapus file-nya.',
                 'query' => fn () => Photo::query()->orderBy('urutan')->orderByDesc('id'),
                 'kolom' => ['image', 'title', 'tab', 'credit'],
                 'field' => [
+                    'image' => self::f('Foto', 'gambar', ['required', 'string', 'max:500'], ['folder' => Photo::FOLDER, 'awalan' => '']),
                     'title' => self::f('Judul', 'text', ['required', 'string', 'max:60']),
                     'tab' => self::f('Kategori', 'select', ['required', Rule::in(array_keys(Photo::TABS))], [
                         'opsi' => fn () => array_combine(array_keys(Photo::TABS), array_keys(Photo::TABS)),
                     ]),
                     'handnote' => self::f('Catatan tangan', 'text', ['required', 'string', 'max:80']),
                     'credit' => self::f('Difoto oleh', 'text', ['required', 'string', 'max:40']),
-                    'date_label' => self::f('Label tanggal', 'text', ['required', 'string', 'max:40']),
+                    'date_label' => self::f('Label tanggal', 'text', ['required', 'string', 'max:40'], ['default' => fn () => now()->locale('id')->translatedFormat('j M Y')]),
                     'story' => self::f('Cerita', 'textarea', ['nullable', 'string', 'max:600']),
-                    'urutan' => self::f('Urutan (kecil = di depan)', 'number', ['required', 'integer', 'min:0']),
+                    'urutan' => self::f('Urutan (kecil = di depan)', 'number', ['required', 'integer', 'min:0'], ['default' => 0]),
                 ],
             ],
             'momen' => [
@@ -313,6 +315,48 @@ class Resources
                     'member_id' => self::f('Tersangka', 'select', ['nullable', Rule::exists('members', 'id')], [
                         'opsi' => fn () => ['' => '— Belum ada yang ngaku —'] + Member::query()->orderBy('urutan')->pluck('name', 'id')->all(),
                     ]),
+                ],
+            ],
+            'struk-trip' => [
+                'label' => 'Struk Trip', 'ikon' => '🧾', 'grup' => 'Scrapbook',
+                'catatan' => 'Struk trip yang sudah lewat. Landing page menampilkan struk paling baru. Rincian diatur di menu "Rincian Struk Trip".',
+                'query' => fn () => Receipt::query()->selesai()->latest('id'),
+                'kolom' => ['judul', 'nomor', 'periode', 'kas_terkumpul'],
+                'field' => [
+                    'judul' => self::f('Judul', 'text', ['required', 'string', 'max:60'], ['bantuan' => 'mis. Jilid 1']),
+                    'toko' => self::f('Nama "toko"', 'text', ['required', 'string', 'max:60'], ['default' => '8 KEPALA, 1 ARAH']),
+                    'alamat' => self::f('Alamat', 'text', ['required', 'string', 'max:120']),
+                    'nomor' => self::f('No. struk', 'text', ['required', 'string', 'max:30']),
+                    'periode' => self::f('Periode', 'text', ['required', 'string', 'max:60'], ['bantuan' => 'mis. 12–15 Agu 2026']),
+                    'kasir' => self::f('Kasir', 'text', ['required', 'string', 'max:60'], ['default' => 'Bendahara']),
+                    'jumlah_orang' => self::f('Jumlah orang (pembagi patungan)', 'number', ['required', 'integer', 'min:1', 'max:50'], ['default' => fn () => Member::query()->count() ?: 8]),
+                    'kas_terkumpul' => self::f('Kas terkumpul (Rp)', 'rupiah', ['required', 'integer', 'min:0', 'max:1000000000'], ['default' => 0]),
+                    'pesan' => self::f('Pesan penutup', 'textarea', ['nullable', 'string', 'max:300']),
+                    'anotasi_teks' => self::f('Coretan tangan di samping struk', 'textarea', ['nullable', 'string', 'max:2000'], [
+                        'bantuan' => 'Satu coretan per baris: sisi | baris | teks. Sisi = kiri/kanan. Baris = statistik-1, pengeluaran-3, total, atau sisa. Contoh: kanan | pengeluaran-2 | mahal banget',
+                    ]),
+                ],
+            ],
+            'rincian-struk' => [
+                'label' => 'Rincian Struk Trip', 'ikon' => '📊', 'grup' => 'Scrapbook',
+                'catatan' => 'Statistik = baris angka seru (qty + satuan). Pengeluaran = biaya (dijumlah jadi total & patungan).',
+                'query' => fn () => ReceiptLine::query()->whereHas('receipt', fn ($q) => $q->selesai())
+                    ->orderByDesc('receipt_id')->orderBy('jenis')->orderBy('urutan'),
+                'kolom' => ['receipt_id', 'jenis', 'urutan', 'item', 'qty', 'harga'],
+                'field' => [
+                    'receipt_id' => self::f('Struk', 'select', ['required', Rule::exists('receipts', 'id')->whereNull('trip_id')], [
+                        'opsi' => fn () => Receipt::query()->selesai()->latest('id')->pluck('judul', 'id')->all(),
+                        'default' => fn () => Receipt::query()->selesai()->latest('id')->value('id'),
+                    ]),
+                    'jenis' => self::f('Jenis', 'select', ['required', Rule::in(['statistik', 'pengeluaran'])], [
+                        'opsi' => fn () => ['pengeluaran' => 'Pengeluaran (Rp)', 'statistik' => 'Statistik (angka seru)'],
+                        'default' => 'pengeluaran',
+                    ]),
+                    'urutan' => self::f('Urutan', 'number', ['required', 'integer', 'min:0'], ['default' => 1]),
+                    'item' => self::f('Baris', 'text', ['required', 'string', 'max:60']),
+                    'qty' => self::f('Angka (statistik)', 'text', ['nullable', 'required_if:data.jenis,statistik', 'string', 'max:20']),
+                    'satuan' => self::f('Satuan (statistik)', 'text', ['nullable', 'string', 'max:20']),
+                    'harga' => self::f('Harga (Rp, pengeluaran)', 'rupiah', ['nullable', 'required_if:data.jenis,pengeluaran', 'integer', 'min:0', 'max:1000000000']),
                 ],
             ],
             'buku-tamu' => [
@@ -335,9 +379,10 @@ class Resources
             ],
             'pengaturan' => [
                 'label' => 'Teks Situs', 'ikon' => '⚙️', 'grup' => 'Scrapbook', 'bisa_tambah' => false, 'bisa_hapus' => false,
-                'catatan' => 'hero_video = path video landing di public/, mis. video/landing.mp4',
+                'catatan' => 'Teks-teks yang tampil di situs (judul geng, hero, struk, footer).',
                 'query' => fn () => Setting::query()->orderBy('key'),
-                'kolom' => ['key', 'value'],
+                'kolom' => ['nama', 'value'],
+                'label_kolom' => ['nama' => 'Bagian', 'value' => 'Isi'],
                 'field' => [
                     'value' => self::f('Isi', 'textarea', ['nullable', 'string', 'max:1000']),
                 ],
