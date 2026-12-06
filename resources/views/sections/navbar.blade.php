@@ -4,13 +4,13 @@
     $menu = $diHome
         ? [
             ['#squad', 'Squad', '👋 Kenalan Sama Squad (8)'],
-            ['#kuis', null, '🧠 Kuis: Seberapa Kenal Sama Squad?'],
-            ['#award', 'Award', '🏆 Malam Penghargaan Geng'],
             ['#jejak', 'Peta', '🗺️ Peta Jejak Perjalanan'],
             ['#recap', 'Galeri', '📸 Recap Trip & Polaroid'],
-            ['#drama', 'Momen', '🤣 Timeline & Momen Receh'],
+            ['#timeline', 'Timeline', '🗓️ Timeline Perjalanan'],
             ['#struk', 'Struk', '🧾 Struk Trip (Statistik & Patungan)'],
-            ['#bukutamu', 'Kenangan', '✍️ Buku Tamu / Drop Kenangan'],
+            ['#bukutamu', 'Catatan', '✍️ Papan Catatan Geng'],
+            ['#award', 'Award', '🏆 Malam Penghargaan Geng'],
+            ['#kuis', 'Kuis', '🧠 Kuis: Seberapa Kenal Sama Squad?'],
             [route('next-trip'), null, '✈️ Next Trip: Hitung Mundur & Rute'],
         ]
         : [

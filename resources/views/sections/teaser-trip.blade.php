@@ -1,6 +1,6 @@
 {{-- ==================== TEASER NEXT TRIP (landing page) ==================== --}}
 @if ($trip)
-<section id="nexttrip" class="py-14 sm:py-16 px-4 sm:px-8 border-b-2 border-charcoal-900 bg-sunset-400/15">
+<section id="nexttrip" class="py-14 sm:py-16 px-4 sm:px-8 border-b-2 border-charcoal-900 bg-sage-600/10">
     <a href="{{ route('next-trip') }}"
        class="group max-w-5xl mx-auto tiket bg-cream-50 rounded-3xl sticker-box flex flex-col md:flex-row items-stretch overflow-visible reveal hover:-rotate-1 transition-transform">
         <div class="flex-1 p-6 sm:p-8 relative">

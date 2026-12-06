@@ -300,7 +300,7 @@ class Resources
                 ],
             ],
             'timeline' => [
-                'label' => 'Timeline', 'ikon' => '🤣', 'grup' => 'Scrapbook',
+                'label' => 'Timeline', 'ikon' => '🗓️', 'grup' => 'Scrapbook',
                 'query' => fn () => TimelineEntry::query()->orderBy('urutan'),
                 'kolom' => ['urutan', 'day_label', 'title'],
                 'field' => [

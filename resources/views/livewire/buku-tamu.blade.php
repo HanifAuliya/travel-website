@@ -2,7 +2,7 @@
     $noteRotations = ['-rotate-1', 'rotate-1', 'rotate-2', '-rotate-2'];
     $input = 'w-full rounded-xl bg-white border-2 border-charcoal-900 px-3.5 py-2.5 text-sm text-charcoal-900 focus:outline-none focus:ring-2 focus:ring-sunset-500';
 @endphp
-<section id="bukutamu" class="py-16 sm:py-24 px-4 sm:px-8" wire:poll.60s.visible>
+<section id="bukutamu" class="py-16 sm:py-24 px-4 sm:px-8 scroll-mt-24" wire:poll.60s.visible>
     <div class="max-w-6xl mx-auto">
         <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
 
