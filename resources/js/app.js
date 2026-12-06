@@ -13,6 +13,7 @@ import lightbox from './components/lightbox';
 import struk from './components/struk';
 import hitungMundur from './components/hitung-mundur';
 import memberModal from './components/member-modal';
+import itinerary from './components/itinerary';
 import { setupReveal } from './components/reveal';
 import { setupCountdownChip } from './components/countdown-chip';
 
@@ -25,6 +26,7 @@ Alpine.data('lightbox', lightbox);
 Alpine.data('struk', struk);
 Alpine.data('hitungMundur', hitungMundur);
 Alpine.data('memberModal', memberModal);
+Alpine.data('itinerary', itinerary);
 
 // Ikon Lucide: render ulang setiap kali Livewire memperbarui halaman
 const icons = { Camera, ChevronLeft, ChevronRight, MailOpen, Maximize, Menu, Plane, Play, Printer, Sparkles, Users, Volume2, VolumeX, X };

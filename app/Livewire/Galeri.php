@@ -2,20 +2,42 @@
 
 namespace App\Livewire;
 
+use App\Models\Member;
 use App\Models\Photo;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 /**
- * Galeri polaroid dengan filter kategori.
+ * Galeri polaroid dengan filter kategori + upload foto langsung dari HP.
  * Filter tersimpan di URL (?tab=...), jadi link-nya bisa dibagikan.
  */
 class Galeri extends Component
 {
+    use WithFileUploads;
+
     #[Url(as: 'tab', except: 'all')]
     public string $tab = 'all';
+
+    // Form upload
+    public $foto;
+
+    public string $pengirim = '';
+
+    public string $judul = '';
+
+    public string $kategori = '';
+
+    public string $catatan = '';
+
+    public function mount(): void
+    {
+        $this->kategori = array_key_first(Photo::TABS);
+    }
 
     public function pilihTab(string $tab): void
     {
@@ -27,8 +49,61 @@ class Galeri extends Component
     {
         return Photo::query()
             ->when($this->tab !== 'all', fn ($q) => $q->where('tab', $this->tab))
-            ->orderBy('urutan')
+            ->orderBy('urutan')->orderByDesc('id')
             ->get();
+    }
+
+    #[Computed]
+    public function anggota(): array
+    {
+        return Member::query()->orderBy('urutan')->pluck('name')->all();
+    }
+
+    public function updatedFoto(): void
+    {
+        $this->validateOnly('foto', $this->aturan());
+    }
+
+    private function aturan(): array
+    {
+        return [
+            'foto' => ['required', 'image', 'mimes:jpg,jpeg,png,webp', 'max:10240'],
+            'pengirim' => ['required', Rule::in($this->anggota)],
+            'judul' => ['required', 'string', 'min:3', 'max:60'],
+            'kategori' => ['required', Rule::in(array_keys(Photo::TABS))],
+            'catatan' => ['nullable', 'string', 'max:80'],
+        ];
+    }
+
+    public function upload(): void
+    {
+        $data = $this->validate($this->aturan(), [], [
+            'foto' => 'foto', 'pengirim' => 'nama pengirim', 'judul' => 'judul', 'kategori' => 'kategori', 'catatan' => 'catatan tangan',
+        ]);
+
+        $kunci = 'upload-foto:' . request()->ip();
+        if (RateLimiter::tooManyAttempts($kunci, 15)) {
+            $this->addError('foto', 'Udah banyak banget fotonya, istirahat dulu sejam ya 😄');
+            return;
+        }
+        RateLimiter::hit($kunci, 3600);
+
+        Photo::create([
+            'urutan' => 0, // foto baru tampil paling depan
+            'title' => trim($data['judul']),
+            'tab' => $data['kategori'],
+            'image' => $this->foto->store(Photo::FOLDER, 'public'),
+            'handnote' => filled($data['catatan']) ? trim($data['catatan']) : 'Kiriman ' . $data['pengirim'] . '!',
+            'credit' => $data['pengirim'],
+            'date_label' => now()->locale('id')->translatedFormat('j M Y'),
+            'story' => '',
+        ]);
+
+        $this->reset('foto', 'judul', 'catatan');
+        $this->tab = 'all';
+        unset($this->photos);
+        $this->dispatch('foto-terupload');
+        $this->dispatch('toast', pesan: '📸 Foto berhasil ditempel ke galeri!');
     }
 
     public function render()

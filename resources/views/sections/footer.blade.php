@@ -15,6 +15,7 @@
             <a href="{{ $h }}#squad" class="px-3 py-1.5 rounded-lg bg-charcoal-800 hover:bg-sunset-500 transition-colors">Squad ({{ $members->count() }})</a>
             <a href="{{ $h }}#recap" class="px-3 py-1.5 rounded-lg bg-charcoal-800 hover:bg-sunset-500 transition-colors">Galeri</a>
             <a href="{{ route('next-trip') }}" class="px-3 py-1.5 rounded-lg bg-charcoal-800 hover:bg-sunset-500 transition-colors">✈️ Next Trip</a>
+            <a href="{{ route('admin') }}" class="px-3 py-1.5 rounded-lg bg-charcoal-800 hover:bg-sunset-500 transition-colors" title="Halaman admin geng">🛠️ Admin</a>
             <a href="{{ $h }}#bukutamu" class="px-3 py-1.5 rounded-lg bg-mustard-400 text-charcoal-900 hover:bg-mustard-300 transition-colors">✍️ Tulis Kenangan</a>
         </div>
     </div>

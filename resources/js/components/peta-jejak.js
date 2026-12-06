@@ -8,6 +8,7 @@ export default (stops, rencana = false) => ({
     peta: null,
     markers: [],
     timer: null,
+    bukaPopup: null,
 
     init() {
         const L = window.L;
@@ -77,8 +78,14 @@ export default (stops, rencana = false) => ({
         if (!this.peta) return;
         const s = this.stops[i];
         this.tandai(i);
+        // Batalkan popup yang masih menunggu dari klik sebelumnya (klik cepat beruntun)
+        if (this.bukaPopup) this.peta.off('moveend', this.bukaPopup);
+        this.bukaPopup = () => {
+            this.bukaPopup = null;
+            if (this.markers[i]?._map) this.markers[i].openPopup();
+        };
+        this.peta.once('moveend', this.bukaPopup);
         this.peta.flyTo([s.lat, s.lng], Math.max(this.peta.getZoom(), 10), { duration: durasi });
-        this.peta.once('moveend', () => this.markers[i].openPopup());
     },
 
     putarRute() {

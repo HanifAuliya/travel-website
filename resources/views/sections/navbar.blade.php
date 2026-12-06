@@ -4,6 +4,7 @@
     $menu = $diHome
         ? [
             ['#squad', 'Squad', '👋 Kenalan Sama Squad (8)'],
+            ['#kuis', null, '🧠 Kuis: Seberapa Kenal Sama Squad?'],
             ['#award', 'Award', '🏆 Malam Penghargaan Geng'],
             ['#jejak', 'Peta', '🗺️ Peta Jejak Perjalanan'],
             ['#recap', 'Galeri', '📸 Recap Trip & Polaroid'],
@@ -14,9 +15,12 @@
         ]
         : [
             [route('home'), '← Scrapbook', '📒 Balik ke Scrapbook Geng'],
-            ['#boarding', 'Boarding Pass', '✈️ Boarding Pass & Hitung Mundur'],
-            ['#checklist', 'Checklist', '✅ Checklist Persiapan'],
-            ['#rencana', 'Rencana Rute', '🗺️ Peta Rencana Rute'],
+            ['#boarding', 'Tiket', '✈️ Boarding Pass & Hitung Mundur'],
+            ['#checklist', null, '✅ Checklist Persiapan'],
+            ['#jadwal', 'Jadwal', '🗓️ Itinerary Jam per Jam'],
+            ['#rencana', 'Rute', '🗺️ Peta Rencana Rute'],
+            ['#cuaca', 'Cuaca', '⛅ Prakiraan Cuaca'],
+            ['#voting', 'Voting', '🗳️ Voting Geng'],
             ['#biaya', 'Biaya', '🧾 Struk Estimasi Biaya'],
             ['#kas', 'Kas', '💸 Tracker Setoran Kas'],
         ];

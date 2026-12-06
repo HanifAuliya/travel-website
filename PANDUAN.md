@@ -13,6 +13,7 @@ npm install
 copy .env.example .env   # kalau belum ada .env
 php artisan key:generate
 php artisan migrate:fresh --seed
+php artisan storage:link
 npm run build
 ```
 
@@ -20,29 +21,28 @@ npm run build
 
 Saat mengubah tampilan/CSS/JS, jalankan `npm run dev` biar otomatis ter-update.
 
-## Di mana mengubah isi?
+## Halaman admin (`/admin`)
 
-Semua data ada di database, isinya diisi dari **`database/seeders/KitaKitaSeeder.php`**:
+Semua isi website diedit lewat **`/admin`** (ada link "🛠️ Admin" di footer), tanpa perlu ubah seeder atau reset database:
 
-| Bagian | Bagian di seeder |
-|---|---|
-| Nama geng, deskripsi hero, quote, video landing | `settings` |
-| 8 anggota squad | `members` |
-| Galeri polaroid (tab: Puncak, Pantai, Jajan, Candid) | `photos` |
-| Timeline & momen receh | `timeline_entries` |
-| Peta jejak / tempat yang sudah dikunjungi (lat/lng) | `stops()` |
-| Malam penghargaan | `awards` |
-| Trip berikutnya + checklist + **rencana tujuan** (peta di `/next-trip`) | `trip()` |
-| Struk trip yang sudah lewat (landing page) | `receipt()` |
-| Struk estimasi biaya trip berikutnya (`/next-trip`) | `EstimasiTripSeeder.php` — bisa dijalankan sendiri: `php artisan db:seed --class=EstimasiTripSeeder` |
+- **Next Trip**: trip, itinerary, rencana tujuan, checklist, voting + pilihan voting, struk estimasi, biaya estimasi, baris rencana struk, **setoran kas**.
+- **Scrapbook**: anggota, award, peta jejak, foto galeri, timeline, buku tamu, skor kuis, teks situs.
 
-Setelah mengubah seeder: `php artisan migrate:fresh --seed`
-⚠️ Perintah ini **menghapus** pesan buku tamu & status checklist yang sudah ada.
+Akun admin:
+- Diambil dari `.env`: `ADMIN_EMAIL` & `ADMIN_PASSWORD` (dibuat saat `php artisan migrate:fresh --seed`).
+- Ganti password / buat akun baru kapan saja: `php artisan kita:admin`
+- Login salah 5× dalam semenit → harus menunggu dulu.
+
+## Data awal (seeder)
+
+Isi contoh awal ada di `database/seeders/` (`KitaKitaSeeder`, `EstimasiTripSeeder`, `SetoranSeeder`, `FiturGengSeeder`).
+`php artisan migrate:fresh --seed` mengembalikan semua ke contoh awal.
+⚠️ Perintah ini **menghapus semua data** (buku tamu, foto upload, setoran, voting, skor kuis). Setelah website dipakai, edit lewat `/admin` saja.
 
 ## Dua halaman
 
-- **`/`** — landing page tentang geng kita: squad, award, peta jejak (tempat yang **sudah** dikunjungi), galeri, momen, struk, buku tamu, plus kartu teaser trip berikutnya.
-- **`/next-trip`** — boarding pass + hitung mundur, checklist persiapan, peta rencana (tempat yang **akan** dikunjungi), dan struk estimasi biaya + target nabung per bulan.
+- **`/`** — landing page tentang geng kita: squad, **kuis kenal squad + papan skor**, award, peta jejak (tempat yang **sudah** dikunjungi), galeri (**bisa upload dari HP**), momen, struk, buku tamu, plus kartu teaser trip berikutnya.
+- **`/next-trip`** — boarding pass + hitung mundur, checklist, **itinerary jam per jam**, peta rencana (tempat yang **akan** dikunjungi), **prakiraan cuaca**, **voting**, struk estimasi biaya + target nabung, dan tracker kas.
 
 Di tabel `stops`: `trip_id` kosong = sudah dikunjungi, `trip_id` terisi = rencana trip itu.
 
@@ -53,17 +53,21 @@ Di tabel `stops`: `trip_id` kosong = sudah dikunjungi, `trip_id` terisi = rencan
 
 ## Fitur bersama (Livewire)
 
-- **Buku tamu**: pesan tersimpan di database dan dilihat semua orang (maks. 3 pesan/menit per pengunjung). Menghapus pesan lewat database (mis. HeidiSQL di Laragon, tabel `guestbook_notes`).
+- **Buku tamu**: pesan tersimpan di database dan dilihat semua orang (maks. 3 pesan/menit per pengunjung). Hapus pesan lewat `/admin/buku-tamu`.
 - **Checklist persiapan**: dicentang bersama, ikut ter-update otomatis tiap 30 detik.
-- **Tracker kas** (`/next-trip#kas`): progres setoran tiap anggota terhadap target patungan dari struk estimasi. Kas terkumpul di struk estimasi = jumlah semua setoran.
-  - Semua orang bisa lihat; **mencatat & menghapus setoran hanya bisa dengan PIN bendahara**.
-  - PIN diatur di `.env`: `BENDAHARA_PIN=...` (kosongkan untuk mematikan pencatatan dari website). Setelah mengubah `.env`, jalankan `php artisan config:clear`.
-  - Contoh setoran ada di `database/seeders/SetoranSeeder.php`. ⚠️ Menjalankan seeder itu menghapus semua setoran trip tersebut.
+- **Upload foto**: tombol "📤 Tambah Foto dari HP" di galeri. JPG/PNG/WEBP maks. 10 MB, tersimpan di `storage/app/public/galeri` (butuh `php artisan storage:link`). Maks. 15 foto/jam per pengunjung. Hapus/ubah lewat `/admin/foto`.
+- **Kuis**: 8 soal acak dari data anggota & award. Kunci jawaban & skor dihitung di server, jadi tidak bisa dicurangi lewat browser.
+- **Voting**: pilih nama dulu, lalu klik pilihan. Satu anggota satu suara per voting (bisa diganti selama belum ditutup). Voting tanpa trip = voting umum.
+- **Itinerary**: jam ditulis dalam zona waktu tujuan (atur di menu Trip). Saat trip berjalan muncul tanda "📍 SEKARANG DI SINI".
+- **Cuaca**: dari Open-Meteo (gratis, tanpa API key), otomatis muncul ± 15 hari sebelum berangkat, disimpan sementara 3 jam.
+- **Tracker kas** (`/next-trip#kas`): progres setoran tiap anggota terhadap target patungan dari struk estimasi. Setoran dicatat lewat `/admin/setoran`.
 - **Galeri**: tab tersimpan di URL (`?tab=...`) jadi bisa dibagikan.
 
 ## Struktur singkat
 
 - `resources/views/home.blade.php` + `resources/views/sections/*` — tampilan tiap bagian
-- `app/Livewire/*` + `resources/views/livewire/*` — galeri, buku tamu, checklist
+- `app/Livewire/*` + `resources/views/livewire/*` — galeri, buku tamu, checklist, kuis, voting, cuaca, tracker kas
+- `app/Admin/Resources.php` — daftar data yang bisa diedit di admin (tambah jenis data baru di sini)
+- `app/Livewire/Admin/Kelola.php` — satu komponen untuk semua halaman admin
 - `resources/js/components/*` — interaksi Alpine (peta, amplop, struk, hitung mundur, dll.)
 - `resources/css/app.css` — warna tema & gaya scrapbook

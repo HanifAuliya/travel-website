@@ -2,6 +2,7 @@
     @include('sections.navbar')
     @include('sections.hero')
     @include('sections.squad')
+    <livewire:kuis />
     @include('sections.award')
     @include('sections.peta', [
         'id' => 'jejak',

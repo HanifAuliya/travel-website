@@ -12,7 +12,7 @@ class Trip extends Model
 
     protected function casts(): array
     {
-        return ['berangkat_at' => 'datetime', 'hitung_dari' => 'datetime', 'is_next' => 'boolean'];
+        return ['berangkat_at' => 'datetime', 'pulang_at' => 'datetime', 'hitung_dari' => 'datetime', 'is_next' => 'boolean'];
     }
 
     public function checklistItems(): HasMany
@@ -26,6 +26,16 @@ class Trip extends Model
         return $this->hasMany(Stop::class)->orderBy('urutan');
     }
 
+    public function itinerary(): HasMany
+    {
+        return $this->hasMany(ItineraryItem::class)->orderBy('mulai_at');
+    }
+
+    public function polls(): HasMany
+    {
+        return $this->hasMany(Poll::class)->orderBy('urutan')->orderBy('id');
+    }
+
     /** Setoran kas anggota untuk trip ini. */
     public function setoran(): HasMany
     {
@@ -36,6 +46,12 @@ class Trip extends Model
     public function receipt(): HasOne
     {
         return $this->hasOne(Receipt::class)->latestOfMany();
+    }
+
+    /** Singkatan zona waktu Indonesia untuk ditampilkan (WIB/WITA/WIT). */
+    public function labelZona(): string
+    {
+        return ['Asia/Jakarta' => 'WIB', 'Asia/Pontianak' => 'WIB', 'Asia/Makassar' => 'WITA', 'Asia/Jayapura' => 'WIT'][$this->zona_waktu] ?? $this->zona_waktu;
     }
 
     public static function next(): ?self

@@ -1,0 +1,199 @@
+<?php
+
+namespace App\Livewire\Admin;
+
+use App\Admin\Resources;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
+use Livewire\Component;
+use Livewire\WithPagination;
+
+/**
+ * Satu komponen untuk mengelola (lihat, tambah, ubah, hapus) semua jenis data admin.
+ * Definisi tiap jenis data ada di App\Admin\Resources.
+ */
+class Kelola extends Component
+{
+    use WithPagination;
+
+    #[Locked]
+    public string $resource;
+
+    /** null = tidak sedang mengisi form; 'baru' = menambah; selain itu = id yang diubah. */
+    #[Locked]
+    public string|int|null $editId = null;
+
+    public array $data = [];
+
+    public function boot(): void
+    {
+        abort_unless(auth()->check(), 403);
+    }
+
+    public function mount(string $resource): void
+    {
+        abort_unless(Resources::find($resource), 404);
+        $this->resource = $resource;
+    }
+
+    private function def(): array
+    {
+        return Resources::find($this->resource);
+    }
+
+    private function query(): Builder
+    {
+        return ($this->def()['query'])();
+    }
+
+    private function adaTrip(): bool
+    {
+        return ! $this->def()['butuh_trip'] || Resources::tripId() !== null;
+    }
+
+    public function tambah(): void
+    {
+        abort_unless($this->def()['bisa_tambah'] && $this->adaTrip(), 403);
+
+        $this->resetValidation();
+        $this->editId = 'baru';
+        $this->data = collect($this->def()['field'])->map(function ($f) {
+            $bawaan = $f['default'] ?? null;
+            $bawaan = $bawaan instanceof \Closure ? $bawaan() : $bawaan;
+
+            return $f['tipe'] === 'checkbox' ? (bool) $bawaan : (string) ($bawaan ?? '');
+        })->all();
+    }
+
+    public function ubah(string|int $id): void
+    {
+        abort_unless($this->def()['bisa_ubah'], 403);
+
+        $model = $this->query()->whereKey($id)->firstOrFail();
+        $this->resetValidation();
+        $this->editId = $model->getKey();
+        $this->data = collect($this->def()['field'])->map(fn ($f, $k) => $this->keForm($model, $k, $f['tipe']))->all();
+    }
+
+    public function batal(): void
+    {
+        $this->editId = null;
+        $this->data = [];
+        $this->resetValidation();
+    }
+
+    public function simpan(): void
+    {
+        $def = $this->def();
+        abort_if($this->editId === null, 403);
+        abort_unless($this->editId === 'baru' ? $def['bisa_tambah'] : $def['bisa_ubah'], 403);
+
+        $aturan = collect($def['field'])->mapWithKeys(fn ($f, $k) => ["data.$k" => $f['aturan']])->all();
+        $nama = collect($def['field'])->mapWithKeys(fn ($f, $k) => ["data.$k" => Str::lower($f['label'])])->all();
+        $this->validate($aturan, [], $nama);
+
+        $nilai = collect($def['field'])->map(fn ($f, $k) => $this->keDatabase($this->data[$k] ?? null, $f['tipe']))->all();
+
+        if ($this->editId === 'baru') {
+            $model = $this->query()->getModel()->newInstance();
+            $model->fill(($def['baru'] ? ($def['baru'])() : []) + $nilai)->save();
+            $pesan = 'Data baru tersimpan ✨';
+        } else {
+            $model = $this->query()->whereKey($this->editId)->firstOrFail();
+            $model->fill($nilai)->save();
+            $pesan = 'Perubahan tersimpan ✅';
+        }
+
+        if ($def['setelah_simpan']) {
+            ($def['setelah_simpan'])($model);
+        }
+
+        $this->batal();
+        $this->dispatch('toast', pesan: $pesan);
+    }
+
+    public function hapus(string|int $id): void
+    {
+        abort_unless($this->def()['bisa_hapus'], 403);
+
+        $this->query()->whereKey($id)->firstOrFail()->delete();
+        if ($this->editId == $id) {
+            $this->batal();
+        }
+        $this->dispatch('toast', pesan: 'Data dihapus 🗑️');
+    }
+
+    private function keForm(Model $model, string $k, string $tipe): string|bool
+    {
+        $v = $model->getAttribute($k);
+
+        return match ($tipe) {
+            'checkbox' => (bool) $v,
+            'datetime' => $v ? Carbon::parse($v)->format('Y-m-d\TH:i') : '',
+            'date' => $v ? Carbon::parse($v)->format('Y-m-d') : '',
+            default => (string) ($v ?? ''),
+        };
+    }
+
+    private function keDatabase(mixed $v, string $tipe): mixed
+    {
+        if ($tipe === 'checkbox') {
+            return (bool) $v;
+        }
+        $v = is_string($v) ? trim($v) : $v;
+        if ($v === '' || $v === null) {
+            return null;
+        }
+
+        return match ($tipe) {
+            'rupiah' => (int) $v,
+            'datetime' => Carbon::parse($v)->format('Y-m-d H:i:s'),
+            'date' => Carbon::parse($v)->format('Y-m-d'),
+            default => $v,
+        };
+    }
+
+    /** Tampilan satu sel tabel. Mengembalikan [jenis, isi]: jenis 'teks' atau 'gambar'. */
+    private function sel(Model $model, string $kolom): array
+    {
+        $field = $this->def()['field'][$kolom] ?? null;
+        $v = $model->getAttribute($kolom);
+
+        if ($kolom === 'image' && method_exists($model, 'url')) {
+            return ['gambar', $model->url()];
+        }
+        if ($kolom === 'avatar' && method_exists($model, 'avatarUrl')) {
+            return ['gambar', $model->avatarUrl()];
+        }
+
+        $teks = match (true) {
+            $field && $field['tipe'] === 'select' => (($field['opsi'])()[$v ?? ''] ?? ($v === null ? '—' : $v)),
+            $field && $field['tipe'] === 'checkbox', is_bool($v) => $v ? '✓' : '–',
+            $field && $field['tipe'] === 'rupiah' => 'Rp' . number_format((int) $v, 0, ',', '.'),
+            $v instanceof \DateTimeInterface => Carbon::instance($v)->locale('id')->translatedFormat(
+                $field && $field['tipe'] === 'date' ? 'j M Y' : 'j M Y H.i'
+            ),
+            default => Str::limit((string) ($v ?? '—'), 60),
+        };
+
+        return ['teks', $teks];
+    }
+
+    public function render()
+    {
+        $def = $this->def();
+
+        return view('livewire.admin.kelola', [
+            'def' => $def,
+            'adaTrip' => $this->adaTrip(),
+            'sel' => fn (Model $model, string $kolom) => $this->sel($model, $kolom),
+            'baris' => $this->adaTrip() ? $this->query()->paginate(15) : null,
+            'judulKolom' => collect($def['kolom'])->mapWithKeys(fn ($k) => [
+                $k => $def['label_kolom'][$k] ?? $def['field'][$k]['label'] ?? Str::headline($k),
+            ]),
+        ]);
+    }
+}

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
 
 class Photo extends Model
 {
@@ -14,4 +15,32 @@ class Photo extends Model
         'Jajan & Nongkrong' => '🍜',
         'Candid & Aib' => '🤣',
     ];
+
+    /** Folder upload di disk "public" (storage/app/public/galeri). */
+    public const FOLDER = 'galeri';
+
+    protected static function booted(): void
+    {
+        // Hapus file upload-nya juga saat foto dihapus
+        static::deleted(function (Photo $photo) {
+            if ($photo->isUpload()) {
+                Storage::disk('public')->delete($photo->image);
+            }
+        });
+    }
+
+    public function isUpload(): bool
+    {
+        return str_starts_with((string) $this->image, self::FOLDER . '/');
+    }
+
+    /** URL gambar: foto upload dari storage, atau URL/path lama apa adanya. */
+    public function url(): string
+    {
+        return match (true) {
+            str_starts_with((string) $this->image, 'http') => $this->image,
+            $this->isUpload() => asset('storage/' . $this->image),
+            default => asset($this->image),
+        };
+    }
 }

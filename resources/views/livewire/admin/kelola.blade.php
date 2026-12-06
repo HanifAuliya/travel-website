@@ -1,0 +1,136 @@
+@php
+    $input = 'w-full rounded-xl bg-white border-2 border-charcoal-900 px-3 py-2 text-sm text-charcoal-900 focus:outline-none focus:ring-2 focus:ring-sunset-500';
+@endphp
+<div>
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-2">
+        <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-charcoal-900">{{ $def['ikon'] }} {{ $def['label'] }}</h1>
+        @if ($def['bisa_tambah'] && $adaTrip && $editId === null)
+            <button type="button" wire:click="tambah" class="px-4 py-2 rounded-xl bg-sunset-500 hover:bg-sunset-600 text-white text-sm font-bold border-2 border-charcoal-900">+ Tambah</button>
+        @endif
+    </div>
+    @if ($def['catatan'])
+        <p class="text-sm text-charcoal-800/75 mb-5">{{ $def['catatan'] }}</p>
+    @endif
+
+    @if (! $adaTrip)
+        <div class="bg-white rounded-2xl p-6 sticker-box text-center">
+            <p class="font-bold">Belum ada trip berikutnya.</p>
+            <p class="text-sm text-charcoal-800/75 mt-1">Buat dulu di menu <a href="{{ route('admin', 'trip') }}" class="underline font-bold">✈️ Trip</a> dan centang "Trip berikutnya".</p>
+        </div>
+    @else
+        {{-- Form tambah / ubah --}}
+        @if ($editId !== null)
+            <form wire:submit="simpan" class="bg-mustard-300/60 rounded-2xl p-5 sticker-box mb-6">
+                <h2 class="font-display font-extrabold text-lg mb-4">{{ $editId === 'baru' ? 'Tambah data' : 'Ubah data' }}</h2>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    @foreach ($def['field'] as $k => $f)
+                        <div @class(['md:col-span-2' => in_array($f['tipe'], ['textarea', 'gambar'])]) wire:key="field-{{ $k }}">
+                            @if ($f['tipe'] === 'checkbox')
+                                <label class="flex items-center gap-2.5 font-bold text-sm mt-6">
+                                    <input type="checkbox" wire:model="data.{{ $k }}" class="w-5 h-5 accent-sunset-500">
+                                    {{ $f['label'] }}
+                                </label>
+                            @else
+                                <label for="f-{{ $k }}" class="block text-xs font-extrabold text-charcoal-800 mb-1">
+                                    {{ $f['label'] }} @if (in_array('required', $f['aturan'], true))<span class="text-sunset-600">*</span>@endif
+                                </label>
+                                @switch($f['tipe'])
+                                    @case('textarea')
+                                        <textarea id="f-{{ $k }}" wire:model="data.{{ $k }}" rows="3" class="{{ $input }}"></textarea>
+                                        @break
+                                    @case('select')
+                                        <select id="f-{{ $k }}" wire:model="data.{{ $k }}" class="{{ $input }}">
+                                            @unless (array_key_exists('', ($f['opsi'])()))
+                                                <option value="">— pilih —</option>
+                                            @endunless
+                                            @foreach (($f['opsi'])() as $nilai => $label)
+                                                <option value="{{ $nilai }}">{{ $label }}</option>
+                                            @endforeach
+                                        </select>
+                                        @break
+                                    @case('number')
+                                    @case('rupiah')
+                                        <input id="f-{{ $k }}" type="number" step="{{ $f['step'] ?? ($f['tipe'] === 'rupiah' ? 1000 : 1) }}" wire:model="data.{{ $k }}" class="{{ $input }}" inputmode="decimal">
+                                        @break
+                                    @case('date')
+                                        <input id="f-{{ $k }}" type="date" wire:model="data.{{ $k }}" class="{{ $input }}">
+                                        @break
+                                    @case('datetime')
+                                        <input id="f-{{ $k }}" type="datetime-local" wire:model="data.{{ $k }}" class="{{ $input }}">
+                                        @break
+                                    @case('gambar')
+                                        <div class="flex items-center gap-3">
+                                            @if (filled($data[$k] ?? null))
+                                                <img src="{{ \App\Models\Member::resolveImage($data[$k], null, '?') }}" alt="" class="w-12 h-12 rounded-lg object-cover border-2 border-charcoal-900 shrink-0">
+                                            @endif
+                                            <input id="f-{{ $k }}" type="text" wire:model.blur="data.{{ $k }}" class="{{ $input }}">
+                                        </div>
+                                        @break
+                                    @default
+                                        <input id="f-{{ $k }}" type="text" wire:model="data.{{ $k }}" class="{{ $input }}">
+                                @endswitch
+                            @endif
+                            @if (! empty($f['bantuan']))
+                                <p class="text-[11px] text-charcoal-800/60 mt-1">{{ $f['bantuan'] }}</p>
+                            @endif
+                            @error("data.$k") <p class="text-xs font-bold text-sunset-600 mt-1">{{ $message }}</p> @enderror
+                        </div>
+                    @endforeach
+                </div>
+                <div class="flex gap-2 mt-5">
+                    <button type="submit" wire:loading.attr="disabled" class="px-5 py-2 rounded-xl bg-charcoal-900 hover:bg-sage-600 text-white text-sm font-bold border-2 border-charcoal-900">Simpan</button>
+                    <button type="button" wire:click="batal" class="px-5 py-2 rounded-xl bg-white text-sm font-bold border-2 border-charcoal-900">Batal</button>
+                </div>
+            </form>
+        @endif
+
+        {{-- Tabel --}}
+        <div class="bg-white rounded-2xl sticker-box overflow-x-auto">
+            <table class="w-full text-sm">
+                <thead>
+                    <tr class="text-left text-[11px] font-extrabold tracking-wider text-stone-500 border-b-2 border-charcoal-900/10">
+                        @foreach ($judulKolom as $judul)
+                            <th class="px-4 py-3 whitespace-nowrap">{{ strtoupper($judul) }}</th>
+                        @endforeach
+                        <th class="px-4 py-3"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @forelse ($baris as $model)
+                        <tr wire:key="baris-{{ $model->getKey() }}" @class(['border-b border-charcoal-900/5 hover:bg-cream-50', 'bg-mustard-300/30' => $editId == $model->getKey() && $editId !== 'baru'])>
+                            @foreach ($def['kolom'] as $kolom)
+                                @php [$jenis, $isi] = $sel($model, $kolom); @endphp
+                                <td class="px-4 py-2.5 align-middle">
+                                    @if ($jenis === 'gambar')
+                                        <img src="{{ $isi }}" alt="" class="w-10 h-10 rounded-lg object-cover border border-charcoal-900/20" loading="lazy">
+                                    @else
+                                        {{ $isi }}
+                                    @endif
+                                </td>
+                            @endforeach
+                            <td class="px-4 py-2.5 text-right whitespace-nowrap">
+                                @if ($def['bisa_ubah'])
+                                    <button type="button" wire:click="ubah(@js($model->getKey()))" class="px-2.5 py-1 rounded-lg text-xs font-bold border-2 border-charcoal-900 hover:bg-mustard-300">Ubah</button>
+                                @endif
+                                @if ($def['bisa_hapus'])
+                                    <button type="button" wire:click="hapus(@js($model->getKey()))" wire:confirm="Yakin hapus data ini? Tidak bisa dibatalkan."
+                                            class="px-2.5 py-1 rounded-lg text-xs font-bold border-2 border-sunset-500 text-sunset-600 hover:bg-sunset-500 hover:text-white">Hapus</button>
+                                @endif
+                            </td>
+                        </tr>
+                    @empty
+                        <tr><td colspan="{{ count($def['kolom']) + 1 }}" class="px-4 py-8 text-center text-stone-500">Belum ada data.</td></tr>
+                    @endforelse
+                </tbody>
+            </table>
+        </div>
+
+        @if ($baris->hasPages())
+            <div class="flex items-center justify-between mt-4 text-sm font-bold">
+                <button type="button" wire:click="previousPage" @disabled($baris->onFirstPage()) class="px-3 py-1.5 rounded-lg border-2 border-charcoal-900 bg-white disabled:opacity-40">← Sebelumnya</button>
+                <span class="text-stone-500">Halaman {{ $baris->currentPage() }} / {{ $baris->lastPage() }}</span>
+                <button type="button" wire:click="nextPage" @disabled(! $baris->hasMorePages()) class="px-3 py-1.5 rounded-lg border-2 border-charcoal-900 bg-white disabled:opacity-40">Berikutnya →</button>
+            </div>
+        @endif
+    @endif
+</div>

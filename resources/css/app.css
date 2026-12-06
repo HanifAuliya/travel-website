@@ -140,6 +140,12 @@
         opacity: 1;
         transform: translateY(0);
     }
+    /* ===== Itinerary ===== */
+    .itin-item[data-status="lewat"] { opacity: .45; }
+    .itin-item[data-status="lewat"] .itin-ikon { background: #E5DDD0; }
+    .itin-item[data-status="sekarang"] .itin-ikon { background: #FF6B4A; box-shadow: 0 0 0 4px rgba(255,107,74,.25); }
+    .itin-item[data-status="berikutnya"] .itin-ikon { background: #F8CE73; }
+
     /* ===== Peta (jejak & rencana) ===== */
     .peta-leaflet { height: 520px; border-radius: 14px; background: #EFE6D6; z-index: 0; }
     @media (max-width: 640px) { .peta-leaflet { height: 380px; } }

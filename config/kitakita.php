@@ -1,7 +1,8 @@
 <?php
 
 return [
-    // PIN untuk "mode bendahara" (mencatat & menghapus setoran kas).
-    // Kosongkan untuk mematikan pencatatan dari website.
-    'pin_bendahara' => env('BENDAHARA_PIN'),
+    // Akun admin geng (halaman /admin). Dibuat/diperbarui oleh AdminSeeder,
+    // atau atur ulang kapan saja dengan: php artisan kita:admin
+    'admin_email' => env('ADMIN_EMAIL', 'admin@kita-kita.test'),
+    'admin_password' => env('ADMIN_PASSWORD'),
 ];

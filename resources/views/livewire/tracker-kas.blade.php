@@ -1,6 +1,5 @@
 @php
     $rp = fn ($n) => \App\Livewire\TrackerKas::rp($n);
-    $input = 'w-full rounded-xl bg-white border-2 border-charcoal-900 px-3 py-2 text-sm text-charcoal-900 focus:outline-none focus:ring-2 focus:ring-sunset-500';
     $miring = ['-rotate-1', 'rotate-1', 'rotate-1', '-rotate-1'];
 @endphp
 <section id="kas" class="py-16 sm:py-24 px-4 sm:px-8 border-b-2 border-charcoal-900 bg-mustard-300/25 scroll-mt-24" wire:poll.30s.visible>
@@ -81,7 +80,7 @@
                 @endforeach
             </div>
 
-            {{-- Riwayat + panel bendahara --}}
+            {{-- Riwayat setoran --}}
             <div class="lg:col-span-4 space-y-6">
                 <div class="struk-kertas instan px-5 pt-5 pb-8">
                     <div class="text-center text-xs font-bold tracking-[.3em] mb-2">RIWAYAT SETORAN</div>
@@ -93,10 +92,6 @@
                             </div>
                             <div class="flex items-center justify-between gap-2 opacity-70 text-[11px]">
                                 <span>{{ $s->disetor_at->translatedFormat('j M Y') }}{{ $s->catatan ? ' • ' . $s->catatan : '' }}</span>
-                                @if ($this->bendahara)
-                                    <button type="button" wire:click="hapus({{ $s->id }})" wire:confirm="Hapus setoran {{ $s->penyetor() }} {{ $rp($s->jumlah) }}?"
-                                            class="text-sunset-600 font-bold hover:underline shrink-0">hapus</button>
-                                @endif
                             </div>
                         </div>
                     @empty
@@ -104,46 +99,6 @@
                     @endforelse
                 </div>
 
-                @if ($this->pinAktif)
-                    <div class="bg-cream-50 rounded-2xl p-5 sticker-box">
-                        @if ($this->bendahara)
-                            <div class="flex items-center justify-between mb-3">
-                                <h3 class="font-display font-extrabold text-lg">📒 Catat Setoran</h3>
-                                <button type="button" wire:click="keluar" class="text-xs font-bold text-stone-500 hover:text-sunset-600">Keluar</button>
-                            </div>
-                            <form wire:submit="simpan" class="space-y-3">
-                                <div>
-                                    <select wire:model="memberId" class="{{ $input }} font-bold" aria-label="Anggota">
-                                        <option value="">Pilih anggota…</option>
-                                        @foreach ($anggota as $a)
-                                            <option value="{{ $a->id }}">{{ $a->nama }}</option>
-                                        @endforeach
-                                    </select>
-                                    @error('memberId') <p class="text-xs font-bold text-sunset-600 mt-1">{{ $message }}</p> @enderror
-                                </div>
-                                <div>
-                                    <input type="number" wire:model="jumlah" min="1000" step="1000" inputmode="numeric" placeholder="Jumlah (Rp), mis. 500000" class="{{ $input }}" aria-label="Jumlah setoran">
-                                    @error('jumlah') <p class="text-xs font-bold text-sunset-600 mt-1">{{ $message }}</p> @enderror
-                                </div>
-                                <div>
-                                    <input type="text" wire:model="catatan" maxlength="120" placeholder="Catatan (opsional)" class="{{ $input }}" aria-label="Catatan">
-                                    @error('catatan') <p class="text-xs font-bold text-sunset-600 mt-1">{{ $message }}</p> @enderror
-                                </div>
-                                <button type="submit" wire:loading.attr="disabled" class="w-full px-4 py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white font-display font-bold border-2 border-charcoal-900 disabled:opacity-60">
-                                    💸 Simpan Setoran
-                                </button>
-                            </form>
-                        @else
-                            <h3 class="font-display font-extrabold text-lg mb-1">🔒 Khusus Bendahara</h3>
-                            <p class="text-xs text-charcoal-800/80 mb-3">Masukkan PIN untuk mencatat setoran baru.</p>
-                            <form wire:submit="masuk" class="flex gap-2">
-                                <input type="password" wire:model="pin" inputmode="numeric" autocomplete="off" placeholder="PIN" class="{{ $input }}" aria-label="PIN bendahara">
-                                <button type="submit" class="px-4 rounded-xl bg-charcoal-900 text-white text-sm font-bold border-2 border-charcoal-900 shrink-0">Masuk</button>
-                            </form>
-                            @error('pin') <p class="text-xs font-bold text-sunset-600 mt-1.5">{{ $message }}</p> @enderror
-                        @endif
-                    </div>
-                @endif
             </div>
         </div>
     </div>

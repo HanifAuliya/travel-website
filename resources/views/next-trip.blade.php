@@ -5,6 +5,7 @@
 
     @if ($trip)
         @include('sections.nexttrip')
+        @include('sections.itinerary')
         @include('sections.peta', [
             'id' => 'rencana',
             'stops' => $rencana,
@@ -19,6 +20,8 @@
             'coretan' => '✏️ rencana, bukan janji (tapi diusahakan!)',
             'kelasLatar' => 'bg-sage-600/10',
         ])
+        <livewire:cuaca-tujuan :trip="$trip" />
+        <livewire:voting :trip-id="$trip->id" />
         @if ($estimasi)
             @include('sections.struk', ['receipt' => $estimasi])
         @endif

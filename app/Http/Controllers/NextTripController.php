@@ -11,7 +11,7 @@ class NextTripController extends Controller
 {
     public function __invoke()
     {
-        $trip = Trip::next();
+        $trip = Trip::next()?->load('itinerary');
         $rencana = $trip?->stops ?? collect();
 
         return view('next-trip', [
