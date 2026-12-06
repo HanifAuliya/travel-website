@@ -9,14 +9,15 @@
         @include('sections.peta', [
             'id' => 'rencana',
             'stops' => $rencana,
-            'jarakKm' => $jarakRencanaKm,
             'rencana' => true,
             'badge' => '📍 RENCANA RUTE • ' . strtoupper($trip->judul),
             'judul' => 'Mau Ke Mana Aja',
             'judulAksen' => 'di ' . $trip->tujuan . '?',
             'deskripsi' => 'Ini rencana kasarnya. Namanya juga geng kita, belokan dadakan pasti ada. Klik pin atau kartu buat lihat rencana tiap tempat.',
-            'labelJarak' => '± jarak rencana',
-            'labelJumlah' => 'tempat dituju',
+            'statistik' => [
+                [number_format($jarakRencanaKm, 0, ',', '.') . ' km', '± jarak rencana'],
+                [$rencana->where('titik_awal', false)->count(), 'tempat dituju'],
+            ],
             'coretan' => '✏️ rencana, bukan janji (tapi diusahakan!)',
             'kelasLatar' => 'bg-sage-600/10',
         ])

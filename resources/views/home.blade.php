@@ -11,15 +11,18 @@
     @include('sections.peta', [
         'id' => 'jejak',
         'stops' => $stops,
-        'jarakKm' => $jarakKm,
         'rencana' => false,
-        'badge' => '🗺️ PETA JEJAK • TEMPAT YANG PERNAH KITA DATANGI',
-        'judul' => 'Ke Mana Aja',
-        'judulAksen' => 'Kita Nyasar?',
-        'deskripsi' => 'Garis putus-putus ini rute asli kita (plus belokan yang nggak direncanakan). Klik pin atau kartu di samping buat lihat cerita tiap tempat.',
-        'labelJarak' => '± jarak ditempuh',
-        'labelJumlah' => 'tempat disinggahi',
-        'coretan' => '✏️ rute versi kita, bukan versi Google Maps',
+        'badge' => '📍 UDAH PERNAH KE SINI SEMUA',
+        'judul' => 'Tempat yang Pernah',
+        'judulAksen' => 'Kita Datangi',
+        'deskripsi' => 'Tiap pin di sini pernah kita injak bareng-bareng, lengkap sama ceritanya. Klik pin atau kartunya buat buka kenangan di tempat itu.',
+        'statistik' => [
+            [$stops->count(), 'tempat didatangi'],
+            [$stops->pluck('daerah')->unique()->count(), 'daerah dijelajahi'],
+        ],
+        'judulDaftar' => 'Pernah Ke Sini',
+        'tombol' => 'Kenang Satu-satu',
+        'coretan' => '✏️ ada saksi & fotonya semua',
         'kelasLatar' => 'bg-mustard-300/25',
     ])
     <livewire:galeri />

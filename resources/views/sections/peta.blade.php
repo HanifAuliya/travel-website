@@ -3,10 +3,13 @@
     Landing page  : tempat yang sudah dikunjungi  (rencana = false)
     Next Trip     : tempat yang akan dikunjungi   (rencana = true)
 
-    Variabel: $id, $stops, $jarakKm, $rencana, $badge, $judul, $judulAksen, $deskripsi,
-              $labelJarak, $labelJumlah, $coretan, $kelasLatar
+    Variabel: $id, $stops, $rencana, $badge, $judul, $judulAksen, $deskripsi, $coretan, $kelasLatar,
+              $statistik ([[nilai, label], [nilai, label]]),
+              opsional: $judulDaftar, $tombol
 --}}
 @php
+    $judulDaftar ??= $rencana ? 'Rencana Rute' : 'Perhentian';
+    $tombol ??= 'Putar Rute';
     $stopsJson = $stops->map(fn ($s) => [
         'nama' => $s->nama, 'daerah' => $s->daerah, 'lat' => $s->lat, 'lng' => $s->lng,
         'tanggal' => $s->tanggal_label, 'catatan' => $s->catatan, 'foto' => $s->foto, 'titikAwal' => $s->titik_awal,
@@ -26,14 +29,12 @@
                 <p class="text-charcoal-800/80 text-sm sm:text-base mt-2 max-w-xl">{{ $deskripsi }}</p>
             </div>
             <div class="flex gap-3 self-start md:self-auto">
-                <div class="bg-white rounded-2xl px-4 py-2.5 border-2 border-charcoal-900 text-center rotate-1">
-                    <div class="font-display font-extrabold text-2xl text-sunset-500">{{ number_format($jarakKm, 0, ',', '.') }} km</div>
-                    <div class="text-[11px] font-bold text-charcoal-800">{{ $labelJarak }}</div>
-                </div>
-                <div class="bg-mustard-300/80 rounded-2xl px-4 py-2.5 border-2 border-charcoal-900 text-center -rotate-1">
-                    <div class="font-display font-extrabold text-2xl text-charcoal-900">{{ $stops->where('titik_awal', false)->count() }}</div>
-                    <div class="text-[11px] font-bold text-charcoal-800">{{ $labelJumlah }}</div>
-                </div>
+                @foreach ($statistik as $k => [$nilai, $label])
+                    <div class="{{ $k ? 'bg-mustard-300/80 -rotate-1' : 'bg-white rotate-1' }} rounded-2xl px-4 py-2.5 border-2 border-charcoal-900 text-center">
+                        <div class="font-display font-extrabold text-2xl {{ $k ? 'text-charcoal-900' : 'text-sunset-500' }}">{{ $nilai }}</div>
+                        <div class="text-[11px] font-bold text-charcoal-800">{{ $label }}</div>
+                    </div>
+                @endforeach
             </div>
         </div>
 
@@ -56,9 +57,9 @@
 
                 <div class="lg:col-span-4 reveal">
                     <div class="flex items-center justify-between mb-3">
-                        <h3 class="font-display text-xl font-extrabold text-charcoal-900">{{ $rencana ? 'Rencana Rute' : 'Perhentian' }}</h3>
+                        <h3 class="font-display text-xl font-extrabold text-charcoal-900">{{ $judulDaftar }}</h3>
                         <button type="button" @click="putarRute" class="px-3 py-1.5 rounded-xl bg-sunset-500 hover:bg-sunset-600 text-white text-xs font-extrabold border-2 border-charcoal-900 flex items-center gap-1.5">
-                            <i data-lucide="play" class="w-3.5 h-3.5"></i> Putar Rute
+                            <i data-lucide="play" class="w-3.5 h-3.5"></i> {{ $tombol }}
                         </button>
                     </div>
                     <ol x-ref="list" class="space-y-3 lg:max-h-[470px] lg:overflow-y-auto lg:pr-2 pb-2">
@@ -66,7 +67,7 @@
                             <li>
                                 <button type="button" @click="fokus({{ $i }})" data-stop="{{ $i }}" :class="{ 'aktif': aktif === {{ $i }} }"
                                         class="stop-card w-full text-left bg-white rounded-2xl p-3 sticker-box flex items-center gap-3 {{ $i % 2 ? 'rotate-1' : '-rotate-1' }}">
-                                    <span class="shrink-0 w-9 h-9 rounded-xl {{ $stop->titik_awal ? 'bg-sage-600' : ($rencana ? 'bg-charcoal-900' : 'bg-sunset-500') }} text-white border-2 border-charcoal-900 flex items-center justify-center font-display font-extrabold">{{ $stop->titik_awal ? '★' : $i }}</span>
+                                    <span class="shrink-0 w-9 h-9 rounded-xl {{ $stop->titik_awal ? 'bg-sage-600' : ($rencana ? 'bg-charcoal-900' : 'bg-sunset-500') }} text-white border-2 border-charcoal-900 flex items-center justify-center font-display font-extrabold">{{ $stop->titik_awal ? '★' : ($rencana ? $i : '✓') }}</span>
                                     <span class="min-w-0">
                                         <span class="block font-display font-extrabold text-charcoal-900 leading-tight">{{ $stop->nama }}</span>
                                         <span class="block text-[11px] font-bold text-stone-500">{{ $stop->daerah }} • {{ $stop->tanggal_label }}</span>

@@ -15,14 +15,14 @@ class HomeController extends Controller
 {
     public function __invoke()
     {
-        $stops = Stop::query()->dikunjungi()->orderBy('urutan')->get();
+        // Landing cuma kumpulan tempat yang pernah didatangi (titik kumpul tidak dihitung)
+        $stops = Stop::query()->dikunjungi()->where('titik_awal', false)->orderBy('urutan')->get();
 
         return view('home', [
             'settings' => Situs::settings(),
             'members' => Member::query()->orderBy('urutan')->get(),
             'awards' => Award::query()->with('member')->orderBy('urutan')->get(),
             'stops' => $stops,
-            'jarakKm' => Situs::jarakKm($stops),
             'momen' => TimelineEntry::query()->with('member')->orderBy('urutan')->get(),
             'receipt' => Receipt::query()->selesai()->with('lines')->latest('id')->first(),
             'trip' => Trip::next(),

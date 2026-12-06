@@ -21,16 +21,17 @@ export default (stops, rencana = false) => ({
             maxZoom: 18,
         }).addTo(this.peta);
 
-        const titik = this.stops.map((s) => [s.lat, s.lng]);
-        L.polyline(titik, { color: '#1E1E1E', weight: 6, opacity: 0.15 }).addTo(this.peta);
-        L.polyline(titik, this.rencana
-            ? { color: '#1E1E1E', weight: 3, lineCap: 'round', className: 'rute-rencana' }
-            : { color: '#FF6B4A', weight: 4, lineCap: 'round', className: 'rute-jejak' }).addTo(this.peta);
+        // Garis rute hanya untuk peta rencana; peta jejak cuma kumpulan tempat yang pernah didatangi
+        if (this.rencana) {
+            const titik = this.stops.map((s) => [s.lat, s.lng]);
+            L.polyline(titik, { color: '#1E1E1E', weight: 6, opacity: 0.15 }).addTo(this.peta);
+            L.polyline(titik, { color: '#1E1E1E', weight: 3, lineCap: 'round', className: 'rute-rencana' }).addTo(this.peta);
+        }
 
         this.markers = this.stops.map((s, i) => {
             const icon = L.divIcon({
                 className: `pin-jejak ${s.titikAwal ? 'start' : ''} ${this.rencana ? 'rencana' : ''}`,
-                html: `<div class="pin"><span>${s.titikAwal ? '★' : i}</span></div>`,
+                html: `<div class="pin"><span>${s.titikAwal ? '★' : (this.rencana ? i : '✓')}</span></div>`,
                 iconSize: [38, 38],
                 iconAnchor: [4, 40],
                 popupAnchor: [16, -38],
