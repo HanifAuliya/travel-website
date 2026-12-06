@@ -13,7 +13,7 @@
                 $pg = $r['info'][2];
                 $aman = $estimasi >= $pg;
             @endphp
-            <div class="relative bg-white rounded-2xl p-4 border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] {{ $loop->even ? 'rotate-1' : '-rotate-1' }}">
+            <div style="--i: {{ $loop->index + 3 }}" class="tempel-masuk relative bg-white rounded-2xl p-4 border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] {{ $loop->even ? 'rotate-1' : '-rotate-1' }}">
                 <div class="font-display font-extrabold text-lg">{{ $r['info'][1] }} {{ $kode }}</div>
                 <div class="text-3xl font-display font-extrabold">{{ $r['skor'] }}<span class="text-base text-stone-400">/{{ $r['maks'] }}</span></div>
                 <div class="text-xs font-bold text-stone-500">{{ $r['benar'] }} dari {{ $r['jumlah'] }} jawaban terbaik</div>

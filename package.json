@@ -16,6 +16,7 @@
     },
     "dependencies": {
         "leaflet": "^1.9.4",
-        "lucide": "^1.88.0"
+        "lucide": "^1.88.0",
+        "sweetalert2": "^11.26.26"
     }
 }

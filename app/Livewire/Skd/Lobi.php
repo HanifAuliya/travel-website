@@ -44,6 +44,15 @@ class Lobi extends Component
         $this->karakter = (string) session('skd.karakter', '');
     }
 
+    /** Jumlah isi soal yang berbeda per subtes (bank boleh berisi soal kembar). */
+    #[Computed]
+    public function jumlahUnik(): array
+    {
+        return SkdSoal::query()->where('aktif', true)
+            ->selectRaw('subtes, count(distinct sidik) as n')->groupBy('subtes')
+            ->pluck('n', 'subtes')->map(fn ($n) => (int) $n)->all();
+    }
+
     #[Computed]
     public function jumlahSoal(): array
     {

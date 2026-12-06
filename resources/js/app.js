@@ -16,8 +16,11 @@ import memberModal from './components/member-modal';
 import itinerary from './components/itinerary';
 import { setupReveal } from './components/reveal';
 import { setupCountdownChip } from './components/countdown-chip';
+import { setupKonfirmasi } from './components/konfirmasi';
+import 'sweetalert2/dist/sweetalert2.min.css';
 
 window.L = L;
+setupKonfirmasi();
 
 Alpine.data('heroVideo', heroVideo);
 Alpine.data('awards', awards);

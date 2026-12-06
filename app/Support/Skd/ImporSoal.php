@@ -9,15 +9,21 @@ use Illuminate\Support\Facades\DB;
  * Impor bank soal dari .xlsx: satu sheet per subtes (TWK, TIU, TKP).
  * Kolom: id_soal, kategori, pertanyaan, opsi_a..opsi_e, kunci_jawaban | opsi_skor_5,
  *        bobot_benar | pemetaan_skor, pembahasan, trik_cepat.
- * Soal yang isinya sama persis (soal + opsi) hanya disimpan sekali.
+ * Room tidak akan mengambil dua soal yang isinya sama (lihat SkdRoom::pilihSoal).
  */
 class ImporSoal
 {
-    /** @return array{baru: int, ganda: int, dilewati: int, per_subtes: array<string, int>} */
+    /**
+     * Semua baris disimpan (termasuk yang isinya kembar), dikenali lewat kode soal.
+     * Kode yang sudah ada diperbarui, jadi aman diimpor ulang. Baris tanpa kode
+     * dikenali lewat isinya (sidik).
+     *
+     * @return array{baru: int, diperbarui: int, dilewati: int, kembar: int, per_subtes: array<string, int>}
+     */
     public static function dariFile(string $path): array
     {
         $sheets = BacaXlsx::baca($path);
-        $hasil = ['baru' => 0, 'ganda' => 0, 'dilewati' => 0, 'per_subtes' => []];
+        $hasil = ['baru' => 0, 'diperbarui' => 0, 'dilewati' => 0, 'kembar' => 0, 'per_subtes' => []];
 
         DB::transaction(function () use ($sheets, &$hasil) {
             foreach ($sheets as $nama => $baris) {
@@ -33,12 +39,18 @@ class ImporSoal
 
                         continue;
                     }
-                    $soal = SkdSoal::query()->firstOrCreate(['sidik' => $data['sidik']], $data);
+                    $kembar = SkdSoal::query()->where('sidik', $data['sidik'])
+                        ->when($data['kode'], fn ($q) => $q->where('kode', '!=', $data['kode']))->exists();
+                    $soal = $data['kode']
+                        ? SkdSoal::query()->updateOrCreate(['kode' => $data['kode']], $data)
+                        : SkdSoal::query()->firstOrCreate(['sidik' => $data['sidik']], $data);
+
                     if ($soal->wasRecentlyCreated) {
                         $hasil['baru']++;
                         $hasil['per_subtes'][$subtes] = ($hasil['per_subtes'][$subtes] ?? 0) + 1;
+                        $hasil['kembar'] += $kembar ? 1 : 0;
                     } else {
-                        $hasil['ganda']++;
+                        $hasil['diperbarui']++;
                     }
                 }
             }

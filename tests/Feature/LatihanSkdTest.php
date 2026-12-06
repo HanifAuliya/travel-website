@@ -198,10 +198,12 @@ class LatihanSkdTest extends TestCase
             ->assertSee('Yang udah masuk (2)');
     }
 
-    public function test_impor_excel_membuang_duplikat_dan_merapikan_kolom_bergeser(): void
+    public function test_impor_excel_simpan_semua_baris_dan_merapikan_kolom_bergeser(): void
     {
         $judul = ['id_soal', 'kategori', 'pertanyaan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'kunci_jawaban', 'bobot_benar', 'pembahasan', 'trik_cepat'];
         $tiu = ['TIU-1', 'Numerik', '1 + 1 = ...', '1', '2', '3', '4', '5', 'B', '5', 'Satu tambah satu.', 'Hitung jari.'];
+        $kembar = $tiu;
+        $kembar[0] = 'TIU-1B';
         $geser = ['TIU-2', 'Verbal - Silogisme', 'Semua A adalah B...', 'p', 'q', 'r', 's', 't', 'C', 'Pembahasan di kolom bobot', 'Trik di kolom pembahasan', ''];
         $tkp = ['TKP-1', 'Pelayanan', 'Ada warga datang...', 'a', 'b', 'c', 'd', 'e', 'C', 'A:2, B:3, C:5, D:1, E:4', 'Bantu warga.', 'Pilih yang solutif.'];
         $judulTkp = $judul;
@@ -209,20 +211,36 @@ class LatihanSkdTest extends TestCase
         $judulTkp[9] = 'pemetaan_skor';
 
         $file = $this->buatXlsx([
-            'TIU' => [$judul, $tiu, $tiu, $geser, ['TIU-3', 'x', '', '', '', '', '', '', 'A', '5', '', '']],
+            'TIU' => [$judul, $tiu, $kembar, $geser, ['TIU-3', 'x', '', '', '', '', '', '', 'A', '5', '', '']],
             'TKP' => [$judulTkp, $tkp],
         ]);
 
         $hasil = ImporSoal::dariFile($file);
 
-        $this->assertSame(['baru' => 3, 'ganda' => 1, 'dilewati' => 1, 'per_subtes' => ['TIU' => 2, 'TKP' => 1]], $hasil);
+        $this->assertSame(['baru' => 4, 'diperbarui' => 0, 'dilewati' => 1, 'kembar' => 1, 'per_subtes' => ['TIU' => 3, 'TKP' => 1]], $hasil);
+        $this->assertSame(4, SkdSoal::query()->count(), 'semua baris valid disimpan, termasuk yang kembar');
         $s = SkdSoal::query()->where('kode', 'TIU-2')->first();
         $this->assertSame('Pembahasan di kolom bobot', $s->pembahasan);
         $this->assertSame('Trik di kolom pembahasan', $s->trik);
         $this->assertSame(5, SkdSoal::query()->where('kode', 'TKP-1')->first()->skorUntuk('C'));
 
-        // impor ulang tidak menggandakan
-        $this->assertSame(0, ImporSoal::dariFile($file)['baru']);
+        // impor ulang memperbarui berdasarkan kode, tidak menggandakan
+        $ulang = ImporSoal::dariFile($file);
+        $this->assertSame([0, 4], [$ulang['baru'], $ulang['diperbarui']]);
+        $this->assertSame(4, SkdSoal::query()->count());
+    }
+
+    public function test_satu_room_tidak_dapat_soal_kembar(): void
+    {
+        $this->soal('TIU', 1, ['kode' => 'TIU-A']);
+        $this->soal('TIU', 1, ['kode' => 'TIU-B']);        // isinya sama persis dengan TIU-A
+        $this->soal('TIU', 1, ['kode' => 'TIU-C', 'pertanyaan' => 'Soal lain']);
+
+        [$room] = $this->room(['jumlah' => 10]);
+        $ids = $room->pilihSoal();
+
+        $this->assertCount(2, $ids);
+        $this->assertCount(2, SkdSoal::query()->whereIn('id', $ids)->distinct()->pluck('sidik'));
     }
 
     public function test_bank_soal_bisa_dicari_dan_ditambah_dari_admin(): void

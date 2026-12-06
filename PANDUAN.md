@@ -60,7 +60,8 @@ Di tabel `stops`: `trip_id` kosong = sudah dikunjungi, `trip_id` terisi = rencan
   ```
   php artisan skd:impor "path/ke/Bank_Soal.xlsx"
   ```
-  Soal yang isinya sama persis otomatis dilewati, jadi aman diimpor ulang. File Excel & isi bank soal **tidak** ikut ke Git — impor di tiap server.
+  Semua baris disimpan (dikenali lewat kode soal, mis. `TIU-0001`), jadi aman diimpor ulang — kode yang sama diperbarui. Soal yang isinya kembar tetap disimpan, tapi satu room tidak akan pernah dapat dua soal yang isinya sama. File Excel & isi bank soal **tidak** ikut ke Git — impor di tiap server.
+- Semua konfirmasi (`wire:confirm`) di situs memakai dialog SweetAlert gaya kolase (`resources/js/components/konfirmasi.js`).
 - Room memakai polling Livewire (±1,5 detik), tidak perlu server websocket.
 
 ## Foto & video

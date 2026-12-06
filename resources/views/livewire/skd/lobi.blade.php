@@ -9,7 +9,7 @@
     <div class="max-w-6xl mx-auto">
         {{-- Judul ala tempelan zine --}}
         <div class="grid lg:grid-cols-12 gap-8 items-center mb-10">
-            <div class="lg:col-span-8">
+            <div class="lg:col-span-8 tempel-masuk">
                 <span class="inline-block px-3 py-1 rounded-lg bg-sage-600 text-white font-display font-extrabold text-xs border-2 border-charcoal-900 -rotate-1 mb-3">
                     📚 LATIHAN SKD CPNS • KHUSUS GENG
                 </span>
@@ -25,7 +25,7 @@
             </div>
             {{-- Struk passing grade --}}
             <div class="lg:col-span-4">
-                <div class="relative bg-white rounded-md p-5 pt-6 rotate-2 shadow-[6px_6px_0_#1E1E1E] border-2 border-charcoal-900 font-mono text-sm max-w-xs mx-auto">
+                <div class="relative bg-white rounded-md p-5 pt-6 rotate-2 jatuh-masuk shadow-[6px_6px_0_#1E1E1E] border-2 border-charcoal-900 font-mono text-sm max-w-xs mx-auto">
                     <div class="washi-tape washi-tape-sage"></div>
                     <div class="text-center font-display font-extrabold tracking-wide">PASSING GRADE SKD</div>
                     <div class="text-center text-[11px] text-stone-500 mb-3">-------- target kita --------</div>
@@ -41,7 +41,7 @@
 
         <div class="grid lg:grid-cols-12 gap-8 items-start">
             {{-- ============ BIKIN ROOM ============ --}}
-            <form wire:submit="buat" class="lg:col-span-8 relative bg-cream-50 rounded-3xl p-5 sm:p-7 sticker-box !transform-none">
+            <form wire:submit="buat" style="--i: 2" class="tempel-masuk lg:col-span-8 relative bg-cream-50 rounded-3xl p-5 sm:p-7 sticker-box !transform-none">
                 <div class="washi-tape"></div>
                 <h2 class="font-display text-2xl sm:text-3xl font-extrabold text-charcoal-900">🎲 Bikin Room</h2>
                 <p class="font-hand text-xl text-sage-700 leading-none mb-5">atur sesukamu, nanti tinggal share kodenya</p>
@@ -73,6 +73,9 @@
                                 <div class="font-display font-extrabold text-xl text-charcoal-900">{{ $kode }}</div>
                                 <div class="text-[11px] font-bold text-charcoal-800 leading-tight">{{ $namaSubtes }}</div>
                                 <div class="font-hand text-lg leading-none mt-1">{{ number_format($n, 0, ',', '.') }} soal</div>
+                                @if (($u = $this->jumlahUnik[$kode] ?? $n) < $n)
+                                    <div class="text-[10px] font-bold text-charcoal-800/60 leading-tight">{{ number_format($u, 0, ',', '.') }} variasi soal</div>
+                                @endif
                             </button>
                         @endforeach
                     </div>
@@ -137,7 +140,7 @@
 
             {{-- ============ GABUNG + CARA MAIN ============ --}}
             <div class="lg:col-span-4 space-y-8">
-                <form wire:submit="gabung" class="relative bg-mustard-300 rounded-3xl p-6 sticker-box !transform-none rotate-1">
+                <form wire:submit="gabung" style="--i: 4" class="tempel-masuk relative bg-mustard-300 rounded-3xl p-6 sticker-box !transform-none rotate-1">
                     <div class="washi-tape washi-tape-sunset"></div>
                     <h2 class="font-display text-2xl font-extrabold text-charcoal-900">🔑 Gabung Room</h2>
                     <p class="text-sm font-bold text-charcoal-800/80 mb-3">Punya kode dari temen? Masukin sini.</p>
@@ -147,7 +150,7 @@
                     <button type="submit" class="w-full mt-3 px-4 py-2.5 rounded-xl bg-charcoal-900 hover:bg-sunset-500 text-white font-display font-bold border-2 border-charcoal-900">Masuk →</button>
                 </form>
 
-                <div class="relative bg-white p-5 pt-7 rounded-md -rotate-1 shadow-[5px_5px_0_rgba(30,30,30,.15)] border border-charcoal-900/10"
+                <div style="--tunda: .5s" class="kibar-masuk relative bg-white p-5 pt-7 rounded-md -rotate-1 shadow-[5px_5px_0_rgba(30,30,30,.15)] border border-charcoal-900/10"
                      style="background-image: repeating-linear-gradient(#fff 0 27px, #E5DDD0 27px 28px);">
                     <div class="washi-tape washi-tape-sage"></div>
                     <h3 class="font-hand text-3xl font-bold text-charcoal-900 leading-none mb-2">Cara mainnya gini…</h3>

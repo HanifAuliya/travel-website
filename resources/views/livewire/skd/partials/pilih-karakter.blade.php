@@ -2,10 +2,10 @@
 <div class="grid grid-cols-4 sm:grid-cols-8 gap-2.5">
     @foreach ($karakterList as $kunci => $k)
         @php $diambil = in_array($kunci, $dipakai, true); $dipilih = $karakter === $kunci; @endphp
-        <button type="button" wire:click="$set('karakter', '{{ $kunci }}')" @disabled($diambil)
+        <button type="button" wire:click="$set('karakter', '{{ $kunci }}')" @disabled($diambil) wire:key="kar-{{ $kunci }}" style="--i: {{ $loop->index }}"
                 title="{{ $k['nama'] }}{{ $diambil ? ' (udah dipakai)' : '' }}"
                 @class([
-                    'relative bg-white p-1.5 pb-1 rounded-md border-2 transition-all text-center',
+                    'relative bg-white p-1.5 pb-1 rounded-md border-2 transition-all text-center tempel-masuk',
                     'border-charcoal-900 shadow-[3px_3px_0_#1E1E1E] -rotate-3 scale-105 bg-mustard-300' => $dipilih,
                     'border-charcoal-900/15 hover:border-charcoal-900 hover:-rotate-2' => ! $dipilih && ! $diambil,
                     'opacity-30 grayscale cursor-not-allowed border-transparent' => $diambil,

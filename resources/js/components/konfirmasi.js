@@ -1,0 +1,58 @@
+// Konfirmasi gaya kolase (SweetAlert2) menggantikan confirm() bawaan browser.
+// Semua tombol ber-atribut wire:confirm otomatis memakai dialog ini.
+import Swal from 'sweetalert2';
+
+const KELAS = {
+    popup: 'swal-kolase',
+    title: 'swal-kolase-judul',
+    htmlContainer: 'swal-kolase-teks',
+    icon: 'swal-kolase-ikon',
+    actions: 'swal-kolase-aksi',
+    confirmButton: 'swal-kolase-oke',
+    cancelButton: 'swal-kolase-batal',
+};
+
+const kolase = Swal.mixin({
+    buttonsStyling: false,
+    reverseButtons: true,
+    focusCancel: true,
+    showCancelButton: true,
+    customClass: KELAS,
+    showClass: { popup: 'swal-kolase-masuk', backdrop: 'swal2-backdrop-show' },
+    hideClass: { popup: 'swal-kolase-keluar', backdrop: 'swal2-backdrop-hide' },
+});
+
+/** @returns {Promise<boolean>} */
+export const tanya = (pesan, opsi = {}) => {
+    const hapus = /hapus/i.test(pesan);
+    return kolase.fire({
+        icon: 'question',
+        iconHtml: opsi.ikon ?? (hapus ? '🗑️' : '🤔'),
+        title: opsi.judul ?? (hapus ? 'Yakin mau dihapus?' : 'Bentar dulu…'),
+        text: pesan,
+        confirmButtonText: opsi.oke ?? (hapus ? 'Iya, hapus' : 'Gas, lanjut!'),
+        cancelButtonText: opsi.batal ?? 'Nggak jadi',
+        customClass: { ...KELAS, popup: `swal-kolase ${hapus ? 'swal-kolase-bahaya' : ''}` },
+    }).then((r) => r.isConfirmed);
+};
+
+export function setupKonfirmasi() {
+    // wire:confirm di Livewire memasang fungsi el.__livewire_confirm(aksi, batal) yang memanggil
+    // confirm() bawaan. Fungsi itu kita ganti saat dipasang: tampilkan dialog kolase dulu,
+    // lalu jalankan aksinya kalau user setuju.
+    Object.defineProperty(HTMLElement.prototype, '__livewire_confirm', {
+        configurable: true,
+        set() {
+            Object.defineProperty(this, '__livewire_confirm', {
+                configurable: true,
+                writable: true,
+                value: (aksi) => {
+                    const pesan = this.getAttribute('wire:confirm') || 'Yakin?';
+                    tanya(pesan).then((ok) => ok && aksi());
+                },
+            });
+        },
+    });
+
+    window.tanya = tanya;
+}

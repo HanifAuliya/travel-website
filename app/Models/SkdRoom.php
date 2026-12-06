@@ -81,7 +81,7 @@ class SkdRoom extends Model
         return $kode;
     }
 
-    /** Ambil soal acak; kalau lebih dari satu subtes, dibagi rata & diurutkan TWK → TIU → TKP seperti SKD. */
+    /** Ambil soal acak (tanpa soal kembar); kalau lebih dari satu subtes, dibagi rata & diurutkan TWK → TIU → TKP seperti SKD. */
     public function pilihSoal(): array
     {
         $subtes = array_values(array_intersect(array_keys(SkdSoal::SUBTES), (array) $this->atur('subtes')));
@@ -91,10 +91,12 @@ class SkdRoom extends Model
 
         foreach ($subtes as $i => $s) {
             $jatah = intdiv($jumlah, count($subtes)) + ($i < $jumlah % count($subtes) ? 1 : 0);
+            // Satu wakil per isi soal (sidik), jadi soal yang kembar di bank nggak keluar dua kali
             $ids = array_merge($ids, SkdSoal::query()
                 ->where('aktif', true)->where('subtes', $s)
                 ->when($kategori, fn ($q) => $q->where('kategori', $kategori))
-                ->inRandomOrder()->limit($jatah)->pluck('id')->all());
+                ->selectRaw('min(id) as id')->groupBy('sidik')
+                ->inRandomOrder()->limit($jatah)->pluck('id')->map(fn ($id) => (int) $id)->all());
         }
 
         return $ids;

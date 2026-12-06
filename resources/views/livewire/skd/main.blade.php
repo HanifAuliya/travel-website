@@ -44,7 +44,7 @@
                 <span class="font-hand text-2xl text-sage-700 font-bold">kode room-nya:</span>
                 <div class="flex justify-center gap-2 sm:gap-3 mt-1" x-data>
                     @foreach (str_split($room->kode) as $i => $h)
-                        <span class="w-14 h-16 sm:w-20 sm:h-24 rounded-xl bg-white border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] font-display font-extrabold text-4xl sm:text-6xl flex items-center justify-center {{ $miring[$i] }}">{{ $h }}</span>
+                        <span class="w-14 h-16 sm:w-20 sm:h-24 rounded-xl bg-white border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] font-display font-extrabold text-4xl sm:text-6xl flex items-center justify-center jatuh-masuk {{ $miring[$i] }}" style="--i: {{ $i }}">{{ $h }}</span>
                     @endforeach
                 </div>
                 <button type="button" x-data="{ disalin: false }"
@@ -62,8 +62,8 @@
                 <div class="grid grid-cols-3 sm:grid-cols-6 gap-4 mt-5">
                     @foreach ($pemain as $p)
                         @php $k = $tokoh($p); @endphp
-                        <div class="polaroid-card !p-2 !pb-3 text-center relative {{ $miring[$loop->index % 5] }}">
-                            @if ($p->id === $room->host_id)<span class="absolute -top-3 -left-2 text-2xl rotate-[-15deg]" title="Host">👑</span>@endif
+                        <div wire:key="lobi-{{ $p->id }}" class="polaroid-card !p-2 !pb-3 text-center relative tempel-masuk {{ $miring[$loop->index % 5] }}" style="--i: {{ $loop->index }}">
+                            @if ($p->id === $room->host_id)<span class="absolute -top-3 -left-2 text-2xl ayun" title="Host">👑</span>@endif
                             @if ($k['foto'])
                                 <img src="{{ $k['foto'] }}" alt="{{ $k['nama'] }}" class="w-full aspect-square object-cover rounded-sm">
                             @else
@@ -80,7 +80,7 @@
                         </button>
                         <p class="font-hand text-xl text-stone-500 mt-2">tunggu semua masuk dulu ya, baru gas</p>
                     @else
-                        <p class="font-hand text-3xl text-charcoal-800 animate-pulse">nunggu {{ $namaHost }} mulai…</p>
+                        <p class="font-hand text-3xl text-charcoal-800 melayang">nunggu {{ $namaHost }} mulai… ⏳</p>
                     @endif
                 </div>
             </div>
@@ -123,22 +123,32 @@
             </div>
 
             {{-- Kartu soal --}}
-            <div class="relative bg-white rounded-2xl p-5 sm:p-7 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] -rotate-[0.4deg] mb-6">
-                <div class="washi-tape {{ $room->nomor % 2 ? 'washi-tape-sunset' : '' }}"></div>
+            <div wire:key="kartu-{{ $room->nomor }}" class="relative bg-white rounded-2xl p-5 sm:p-7 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] -rotate-[0.4deg] mb-6 tempel-masuk">
+                <div class="washi-tape selotip-tempel {{ $room->nomor % 2 ? 'washi-tape-sunset' : '' }}"></div>
                 <p class="text-base sm:text-lg font-semibold text-charcoal-900 leading-relaxed whitespace-pre-line">{{ $soal->pertanyaan }}</p>
             </div>
 
             {{-- Hasil saya (saat pembahasan) --}}
             @if ($bahas)
                 @php $skorSaya = $jawabSaya?->skor ?? 0; @endphp
-                <div class="mb-5 flex justify-center">
+                <div class="mb-5 flex justify-center relative" wire:key="cap-{{ $room->nomor }}">
+                    @if ($skorSaya >= 5)
+                        <span class="serpihan" aria-hidden="true">
+                            @foreach (range(0, 17) as $n)
+                                @php $sudut = $n / 18 * 6.283; $jarak = 90 + ($n * 37) % 70; @endphp
+                                <i style="--x: {{ round(cos($sudut) * $jarak * 1.8) }}px; --y: {{ round(sin($sudut) * $jarak) }}px; --r: {{ ($n * 97) % 540 - 270 }}deg; --d: {{ ($n % 4) * 0.04 }}s; background: {{ ['#FF6B4A', '#F4B942', '#8DB89A', '#9CC5E8', '#FFB4A2'][$n % 5] }}"></i>
+                            @endforeach
+                        </span>
+                    @endif
                     <div @class([
-                        'px-5 py-2.5 rounded-2xl border-2 border-charcoal-900 font-display font-extrabold text-lg sm:text-xl shadow-[4px_4px_0_#1E1E1E] rotate-1',
+                        'px-5 py-2.5 rounded-2xl border-2 border-charcoal-900 font-display font-extrabold text-lg sm:text-xl shadow-[4px_4px_0_#1E1E1E] rotate-1 relative',
+                        'cap-masuk' => $skorSaya > 0,
+                        'goyang-salah' => $skorSaya === 0,
                         'bg-sage-600 text-white' => $skorSaya >= 5,
                         'bg-mustard-300' => $skorSaya > 0 && $skorSaya < 5,
                         'bg-sunset-500 text-white' => $skorSaya === 0,
                     ])>
-                        @if (! $jawabSaya?->pilihan) ⏰ Waktu habis, belum jawab
+                        @if (! $jawabSaya?->pilihan) ⏰ {{ $room->atur('waktu') ? 'Waktu habis, belum jawab' : 'Nggak sempat jawab' }}
                         @elseif ($skorSaya >= 5) 🎉 {{ $tkp ? 'Jawaban terbaik!' : 'BENAR!' }} +5 @if ($saya->beruntun >= 2) · 🔥 {{ $saya->beruntun }} beruntun @endif
                         @elseif ($tkp) 👍 +{{ $skorSaya }} poin (terbaik dapet 5)
                         @else 😅 Belum tepat, +0
@@ -158,11 +168,13 @@
                         $benar = $bahas && ($tkp ? $peta[$asli] === 5 : $asli === $terbaik);
                         $salahSaya = $bahas && $dipilihSaya && ! $benar;
                     @endphp
-                    <button type="button" data-opsi="{{ $i }}"
+                    <button type="button" data-opsi="{{ $i }}" wire:key="opsi-{{ $room->nomor }}-{{ $i }}" style="--i: {{ $i }}"
                             @if (! $bahas && ! $jawabSaya) wire:click="jawab('{{ $asli }}')" @else disabled @endif
                             @class([
-                                'w-full flex items-stretch text-left rounded-2xl border-2 border-charcoal-900 overflow-hidden transition-all bg-white',
+                                'w-full flex items-stretch text-left rounded-2xl border-2 border-charcoal-900 overflow-hidden transition-all bg-white geser-masuk',
                                 $miringOpsi[$i],
+                                'kunci-nyala' => $benar,
+                                'goyang-salah' => $salahSaya,
                                 'hover:-translate-y-0.5 hover:shadow-[5px_5px_0_#1E1E1E] shadow-[3px_3px_0_#1E1E1E]' => ! $bahas && ! $jawabSaya,
                                 'ring-4 ring-sunset-500/60 shadow-[3px_3px_0_#1E1E1E]' => ! $bahas && $dipilihSaya,
                                 'opacity-60' => ! $bahas && $jawabSaya && ! $dipilihSaya,
@@ -207,21 +219,21 @@
                         @endforeach
                     </div>
                     @if ($host && $jawabanSoal->count() < $pemain->count())
-                        <button type="button" wire:click="tutupSoal" wire:confirm="Tutup soal sekarang? Yang belum jawab dapat 0." class="mt-5 px-4 py-2 rounded-xl bg-white hover:bg-mustard-300 text-sm font-extrabold border-2 border-charcoal-900">⏭️ Tutup soal & bahas</button>
+                        <button type="button" wire:click="tutupSoal" wire:confirm="Tutup soal sekarang? Yang belum jawab dapat nilai 0 ya." class="mt-5 px-4 py-2 rounded-xl bg-white hover:bg-mustard-300 text-sm font-extrabold border-2 border-charcoal-900">⏭️ Tutup soal & bahas</button>
                     @endif
                 </div>
             @else
                 {{-- Pembahasan & trik --}}
                 @if ($room->atur('pembahasan'))
                     <div class="grid md:grid-cols-5 gap-5 mt-8">
-                        <div class="md:col-span-3 relative bg-white p-5 pt-7 rounded-md -rotate-[0.6deg] shadow-[5px_5px_0_rgba(30,30,30,.15)] border border-charcoal-900/10"
+                        <div class="md:col-span-3 relative bg-white p-5 pt-7 rounded-md -rotate-[0.6deg] shadow-[5px_5px_0_rgba(30,30,30,.15)] border border-charcoal-900/10 kibar-masuk" style="--tunda: .15s"
                              style="background-image: repeating-linear-gradient(#fff 0 27px, #E5DDD0 27px 28px);">
                             <div class="washi-tape washi-tape-sage"></div>
                             <h3 class="font-display font-extrabold text-lg text-charcoal-900 mb-1">📝 Cara Ngerjain</h3>
                             <p class="text-sm sm:text-base text-charcoal-800 leading-7 whitespace-pre-line">{{ $soal->pembahasan ?: 'Belum ada pembahasan untuk soal ini.' }}</p>
                         </div>
-                        <div class="md:col-span-2 relative bg-mustard-300 p-5 pt-7 rotate-[1.2deg] shadow-[5px_5px_0_rgba(30,30,30,.2)] self-start"
-                             style="clip-path: polygon(0 0, 100% 0, 100% 92%, 92% 100%, 0 100%);">
+                        <div class="md:col-span-2 relative bg-mustard-300 p-5 pt-7 rotate-[1.2deg] shadow-[5px_5px_0_rgba(30,30,30,.2)] self-start kibar-masuk" style="--tunda: .4s; clip-path: polygon(0 0, 100% 0, 100% 92%, 92% 100%, 0 100%);"
+>
                             <span class="absolute top-2 left-1/2 -translate-x-1/2 text-xl">📌</span>
                             <h3 class="font-hand text-3xl font-bold text-charcoal-900 leading-none mb-2">💡 Trik cepat</h3>
                             <p class="font-hand text-xl text-charcoal-900 leading-6">{{ $soal->trik ?: 'Baca pelan-pelan, coret opsi yang jelas salah dulu.' }}</p>
@@ -240,7 +252,7 @@
                         </button>
                         @if ($pemain->count() > 1)<p class="font-hand text-xl text-stone-500 mt-2">kasih waktu temen baca pembahasannya dulu 😉</p>@endif
                     @else
-                        <p class="font-hand text-2xl text-charcoal-800 animate-pulse">baca dulu pembahasannya… nunggu {{ $namaHost }} lanjut</p>
+                        <p class="font-hand text-2xl text-charcoal-800 melayang">baca dulu pembahasannya… nunggu {{ $namaHost }} lanjut ⏳</p>
                     @endif
                 </div>
             @endif
@@ -252,7 +264,7 @@
                 <span class="inline-block px-3 py-1 rounded-lg {{ $selesai ? 'bg-sunset-500' : 'bg-sage-600' }} text-white font-display font-extrabold text-xs border-2 border-charcoal-900 -rotate-1">
                     {{ $selesai ? '🏁 HASIL AKHIR' : '📊 LIVE SCORE' }}
                 </span>
-                <h2 class="font-display text-3xl sm:text-5xl font-extrabold text-charcoal-900 mt-2">
+                <h2 wire:key="judul-klasemen-{{ $room->nomor }}-{{ $room->status }}" class="font-display text-3xl sm:text-5xl font-extrabold text-charcoal-900 mt-2 tempel-masuk">
                     {{ $selesai ? 'Klasemen Akhir' : 'Setelah ' . ($room->nomor + 1) . ' dari ' . $room->jumlahSoal() . ' soal' }}
                 </h2>
             </div>
@@ -265,8 +277,8 @@
                         @continue(! $b)
                         @php $k = $tokoh($b['pemain']); $tinggi = [0 => 'h-28 sm:h-36', 1 => 'h-20 sm:h-24', 2 => 'h-14 sm:h-16'][$idx]; @endphp
                         <div class="flex flex-col items-center w-24 sm:w-32">
-                            <div class="polaroid-card !p-1.5 !pb-2 w-full {{ $miring[$idx] }} relative">
-                                <span class="absolute -top-4 left-1/2 -translate-x-1/2 text-3xl">{{ ['🥇', '🥈', '🥉'][$idx] }}</span>
+                            <div class="polaroid-card !p-1.5 !pb-2 w-full {{ $miring[$idx] }} relative jatuh-masuk" style="--i: {{ [0 => 6, 1 => 4, 2 => 2][$idx] }}">
+                                <span class="absolute -top-4 left-1/2 -translate-x-1/2 text-3xl ayun">{{ ['🥇', '🥈', '🥉'][$idx] }}</span>
                                 @if ($k['foto'])
                                     <img src="{{ $k['foto'] }}" alt="{{ $k['nama'] }}" class="w-full aspect-square object-cover rounded-sm">
                                 @else
@@ -274,7 +286,7 @@
                                 @endif
                                 <div class="font-hand text-lg leading-none mt-1 text-center truncate">{{ $b['pemain']->nama }}</div>
                             </div>
-                            <div class="w-full {{ $tinggi }} mt-2 rounded-t-xl border-2 border-charcoal-900 {{ [$warnaOpsi[1], $warnaOpsi[3], $warnaOpsi[4]][$idx] }} flex items-start justify-center pt-2 font-display font-extrabold text-xl">
+                            <div style="--i: {{ [0 => 2, 1 => 1, 2 => 0][$idx] }}" class="naik-masuk w-full {{ $tinggi }} mt-2 rounded-t-xl border-2 border-charcoal-900 {{ [$warnaOpsi[1], $warnaOpsi[3], $warnaOpsi[4]][$idx] }} flex items-start justify-center pt-2 font-display font-extrabold text-xl">
                                 {{ $b['skor'] }}
                             </div>
                         </div>
@@ -288,8 +300,8 @@
                 <div class="space-y-2.5">
                     @foreach ($klasemen as $b)
                         @php $k = $tokoh($b['pemain']); $gerak = $naikTurun[$b['pemain']->id] ?? 0; $ini = $b['pemain']->id === $saya->id; @endphp
-                        <div @class([
-                            'flex items-center gap-3 rounded-2xl border-2 border-charcoal-900 px-3 py-2.5 bg-white',
+                        <div wire:key="baris-{{ $room->nomor }}-{{ $b['pemain']->id }}" style="--i: {{ $loop->index }}" @class([
+                            'flex items-center gap-3 rounded-2xl border-2 border-charcoal-900 px-3 py-2.5 bg-white geser-masuk',
                             '!bg-mustard-300 shadow-[3px_3px_0_#1E1E1E] -rotate-[0.4deg]' => $ini,
                         ])>
                             <span class="w-8 text-center font-display font-extrabold text-xl">{{ $b['posisi'] }}</span>
@@ -311,7 +323,7 @@
                     @if ($host)
                         <button type="button" wire:click="lanjut" class="px-7 py-3 rounded-2xl bg-sunset-500 hover:bg-sunset-600 text-white font-display font-extrabold sticker-box">Lanjut Soal Berikutnya →</button>
                     @else
-                        <p class="font-hand text-2xl text-charcoal-800 animate-pulse">nunggu {{ $namaHost }} lanjut…</p>
+                        <p class="font-hand text-2xl text-charcoal-800 melayang">nunggu {{ $namaHost }} lanjut… ⏳</p>
                     @endif
                 </div>
             @elseif (isset($rekap))
