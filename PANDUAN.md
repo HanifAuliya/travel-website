@@ -54,7 +54,9 @@ Di tabel `stops`: `trip_id` kosong = sudah dikunjungi, `trip_id` terisi = rencan
 
 - **Buat room**: pilih karakter (salah satu dari kita berdelapan — nama ikut otomatis, maks. 8 orang per room), pilih subtes (TWK/TIU/TKP, boleh campur) & kategori, jumlah soal, waktu per soal (atau santai), live score tiap 5/10 soal, dan pembahasan nyala/mati. **Latihan Sendiri** = room satu orang yang langsung mulai.
 - **Gabung**: masukkan kode 4 huruf atau buka link `/skd/KODE`. Pemain baru boleh nyusul saat soal sudah jalan.
-- **Alur**: soal → (semua jawab / waktu habis / host tutup) → kunci + **cara ngerjain** + **trik cepat** → host pencet lanjut → tiap N soal **live score** (naik/turun posisi) → hasil akhir: podium, nilai per subtes + perkiraan nilai SKD vs passing grade, kategori terlemah, dan daftar soal yang belum tepat beserta pembahasannya.
+- **Keluar & masuk lagi**: tombol **🚪 Keluar** ada di atas room. Yang keluar nggak ditunggu jawab/siap, skornya tetap; kalau host yang keluar, mahkota pindah ke pemain lain. Putus jaringan / ganti HP / habis keluar → buka link room, pilih karakter yang sama (tanda 🔁 lanjut) dan lanjut dengan skor yang sama.
+- **Alur**: soal → (semua jawab / waktu habis / host tutup) → kunci + **cara ngerjain** + **trik cepat** → tiap anggota pencet **✋ Siap lanjut** (semua siap = otomatis lanjut; host punya **⏩ Lanjut duluan** kalau ada yang kendala) → tiap N soal **live score** (naik/turun posisi) → hasil akhir: podium, nilai per subtes + perkiraan nilai SKD vs passing grade, kategori terlemah, dan daftar soal yang belum tepat beserta pembahasannya.
+- **Suara**: efek suara disintesis di browser (`resources/js/components/suara-skd.js`, tanpa file audio): soal baru, jawab, benar/salah, detak 5 detik terakhir, siap, live score, hasil akhir. Tombol **🔊 Suara** di atas room untuk mematikan (tersimpan di browser).
 - **Nilai**: TWK & TIU benar 5, salah 0; TKP sesuai bobot tiap opsi (1–5). Urutan opsi diacak per room supaya kunci nggak selalu di huruf yang sama.
 - **Bank soal**: `/admin/skd-soal` (bisa dicari, tambah, ubah, nonaktifkan). Impor massal dari Excel (sheet TWK, TIU, TKP):
   ```

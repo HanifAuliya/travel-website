@@ -13,30 +13,49 @@
         {{-- Tiap ganti soal / fase, gulung ke atas biar langsung lihat soalnya --}}
         <span wire:key="gulung-{{ $room->status }}-{{ $room->nomor }}-{{ $room->fase }}" x-data x-init="window.scrollY > 200 && window.scrollTo({ top: 0, behavior: 'smooth' })"></span>
 
+        @if ($saya)
+            <div class="flex justify-end gap-2 mb-3">
+                <button type="button" x-data="suaraSkd()" @click="ganti()" :title="nyala ? 'Matikan suara' : 'Nyalakan suara'"
+                        class="px-3 py-1.5 rounded-xl bg-white hover:bg-mustard-300 text-xs font-extrabold border-2 border-charcoal-900 shadow-[2px_2px_0_#1E1E1E] -rotate-1">
+                    <span x-text="nyala ? '🔊 Suara' : '🔇 Suara'">🔊 Suara</span>
+                </button>
+                <button type="button" wire:click="keluar"
+                        wire:confirm="{{ $room->status === 'main' ? 'Keluar dari room? Skormu tetap disimpan, nanti bisa masuk lagi pakai karakter yang sama.' : ($room->status === 'lobi' ? 'Keluar dari room ini?' : 'Keluar dari room? Hasilnya masih bisa dilihat lagi nanti.') }}"
+                        class="px-3 py-1.5 rounded-xl bg-white hover:bg-[#FFE3DC] text-xs font-extrabold border-2 border-charcoal-900 shadow-[2px_2px_0_#1E1E1E] rotate-1">
+                    🚪 Keluar
+                </button>
+            </div>
+        @endif
+
         {{-- ================= BELUM MASUK ================= --}}
         @if (! $saya)
             <div class="relative bg-cream-50 rounded-3xl p-6 sm:p-8 sticker-box !transform-none max-w-2xl mx-auto">
                 <div class="washi-tape"></div>
-                @if ($room->status === 'selesai')
+                @if ($room->status === 'selesai' && ! $diRoom)
                     <h1 class="font-display text-3xl font-extrabold">Room {{ $room->kode }} udah selesai 🏁</h1>
                     <p class="text-charcoal-800/80 mt-2">Bikin room baru aja yuk.</p>
                     <a href="{{ route('skd') }}" class="inline-block mt-5 px-5 py-2.5 rounded-xl bg-sunset-500 text-white font-display font-bold sticker-box">📚 Ke Latihan SKD</a>
                 @else
-                    <span class="font-hand text-2xl text-sage-700 font-bold">kamu diajak ke room…</span>
+                    <span class="font-hand text-2xl text-sage-700 font-bold">{{ $room->status === 'selesai' ? 'room ini udah selesai…' : 'kamu diajak ke room…' }}</span>
                     <h1 class="font-display text-4xl font-extrabold text-charcoal-900 tracking-widest">{{ $room->kode }}</h1>
                     <p class="text-sm text-charcoal-800/75 mt-1 mb-5">
-                        {{ $pemain->count() }} orang udah di sini{{ $room->status === 'main' ? ' & lagi ngerjain soal — kamu nyusul dari soal sekarang' : '' }}.
+                        @if ($room->status === 'selesai')
+                            Tadi ikut main? Pilih karakter yang sama buat lihat hasilmu.
+                        @else
+                            {{ $aktif->count() }} orang udah di sini{{ $room->status === 'main' ? ' & lagi ngerjain soal — kamu nyusul dari soal sekarang' : '' }}.
+                        @endif
+                        @if ($diRoom)
+                            <br><b>Keluar atau putus jaringan?</b> Pilih karakter yang ada tanda <span class="px-1 rounded bg-sage-600 text-white text-[10px] font-extrabold">🔁 lanjut</span> — skor & jawabanmu masih aman.
+                        @endif
                     </p>
-                    @if (count($dipakai) >= count($karakterList))
-                        <p class="font-hand text-3xl text-sunset-600">Room-nya udah penuh — kita berdelapan udah masuk semua 🙌</p>
-                    @else
                     <form wire:submit="masuk" class="space-y-4">
                         <div class="text-xs font-bold text-charcoal-800/70">Kamu yang mana?</div>
                         @include('livewire.skd.partials.pilih-karakter')
                         @error('karakter') <p class="text-xs font-bold text-sunset-600">{{ $message }}</p> @enderror
-                        <button type="submit" class="px-6 py-3 rounded-2xl bg-sunset-500 hover:bg-sunset-600 text-white font-display font-extrabold sticker-box">Masuk Room →</button>
+                        <button type="submit" class="px-6 py-3 rounded-2xl bg-sunset-500 hover:bg-sunset-600 text-white font-display font-extrabold sticker-box">
+                            {{ $karakter && in_array($karakter, $diRoom, true) ? '🔁 Masuk Lagi →' : 'Masuk Room →' }}
+                        </button>
                     </form>
-                    @endif
                 @endif
             </div>
 
@@ -60,11 +79,11 @@
 
             <div class="relative bg-cream-50 rounded-3xl p-6 sticker-box !transform-none mt-8">
                 <div class="washi-tape washi-tape-sage"></div>
-                <h2 class="font-display text-2xl font-extrabold">👋 Yang udah masuk ({{ $pemain->count() }})</h2>
+                <h2 class="font-display text-2xl font-extrabold">👋 Yang udah masuk ({{ $aktif->count() }})</h2>
                 <div class="grid grid-cols-3 sm:grid-cols-6 gap-4 mt-5">
-                    @foreach ($pemain as $p)
+                    @foreach ($aktif as $p)
                         @php $k = $tokoh($p); @endphp
-                        <div wire:key="lobi-{{ $p->id }}" class="polaroid-card !p-2 !pb-3 text-center relative tempel-masuk {{ $miring[$loop->index % 5] }}" style="--i: {{ $loop->index }}">
+                        <div wire:key="lobi-{{ $p->id }}" x-data x-init="suara('masuk')" class="polaroid-card !p-2 !pb-3 text-center relative tempel-masuk {{ $miring[$loop->index % 5] }}" style="--i: {{ $loop->index }}">
                             @if ($p->id === $room->host_id)<span class="absolute -top-3 -left-2 text-2xl ayun" title="Host">👑</span>@endif
                             @if ($k['foto'])
                                 <img src="{{ $k['foto'] }}" alt="{{ $k['nama'] }}" class="w-full aspect-square object-cover rounded-sm">
@@ -110,14 +129,14 @@
                     @if ($batas && ! $bahas)
                         <span wire:key="timer-{{ $room->nomor }}"
                               x-data="{ sisa: {{ max(0, (int) now()->diffInMilliseconds($batas)) }}, t: null,
-                                        init() { const akhir = Date.now() + this.sisa; this.t = setInterval(() => { this.sisa = Math.max(0, akhir - Date.now()); if (! this.sisa) { clearInterval(this.t); $wire.segarkan(); } }, 250); },
+                                        init() { const akhir = Date.now() + this.sisa; this.t = setInterval(() => { const lama = Math.ceil(this.sisa / 1000); this.sisa = Math.max(0, akhir - Date.now()); const kini = Math.ceil(this.sisa / 1000); if (kini < lama && kini > 0 && kini <= 5) suara('detak'); if (! this.sisa) { clearInterval(this.t); $wire.segarkan(); } }, 250); },
                                         destroy() { clearInterval(this.t); } }"
                               :class="sisa < 10000 ? 'bg-sunset-500 text-white animate-pulse' : 'bg-mustard-300'"
                               class="px-3 py-1 rounded-lg border-2 border-charcoal-900 font-mono font-extrabold text-sm">
                             ⏱️ <span x-text="Math.ceil(sisa / 1000) + ' dtk'"></span>
                         </span>
                     @endif
-                    <span class="px-3 py-1 rounded-lg bg-white border-2 border-charcoal-900 text-xs font-extrabold">✍️ {{ $jawabanSoal->whereNotNull('pilihan')->count() }}/{{ $pemain->count() }} jawab</span>
+                    <span class="px-3 py-1 rounded-lg bg-white border-2 border-charcoal-900 text-xs font-extrabold">✍️ {{ $jawabanSoal->whereNotNull('pilihan')->whereIn('pemain_id', $aktif->pluck('id'))->count() }}/{{ $aktif->count() }} jawab</span>
                 </div>
             </div>
             <div class="h-3 rounded-full bg-white border-2 border-charcoal-900 overflow-hidden mb-6">
@@ -125,7 +144,7 @@
             </div>
 
             {{-- Kartu soal --}}
-            <div wire:key="kartu-{{ $room->nomor }}" class="relative bg-white rounded-2xl p-5 sm:p-7 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] -rotate-[0.4deg] mb-6 tempel-masuk">
+            <div wire:key="kartu-{{ $room->nomor }}" x-data x-init="suara('soal')" class="relative bg-white rounded-2xl p-5 sm:p-7 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] -rotate-[0.4deg] mb-6 tempel-masuk">
                 <div class="washi-tape selotip-tempel {{ $room->nomor % 2 ? 'washi-tape-sunset' : '' }}"></div>
                 <p class="text-base sm:text-lg font-semibold text-charcoal-900 leading-relaxed whitespace-pre-line">{{ Matematika::rapi($soal->pertanyaan) }}</p>
             </div>
@@ -133,7 +152,8 @@
             {{-- Hasil saya (saat pembahasan) --}}
             @if ($bahas)
                 @php $skorSaya = $jawabSaya?->skor ?? 0; @endphp
-                <div class="mb-5 flex justify-center relative" wire:key="cap-{{ $room->nomor }}">
+                <div class="mb-5 flex justify-center relative" wire:key="cap-{{ $room->nomor }}"
+                     x-data x-init="suara('{{ ! $jawabSaya?->pilihan ? 'habis' : ($skorSaya >= 5 ? 'benar' : ($skorSaya > 0 ? 'lumayan' : 'salah')) }}')">
                     @if ($skorSaya >= 5)
                         <span class="serpihan" aria-hidden="true">
                             @foreach (range(0, 17) as $n)
@@ -171,7 +191,7 @@
                         $salahSaya = $bahas && $dipilihSaya && ! $benar;
                     @endphp
                     <button type="button" data-opsi="{{ $i }}" wire:key="opsi-{{ $room->nomor }}-{{ $i }}" style="--i: {{ $i }}"
-                            @if (! $bahas && ! $jawabSaya) wire:click="jawab('{{ $asli }}')" @else disabled @endif
+                            @if (! $bahas && ! $jawabSaya) wire:click="jawab('{{ $asli }}')" x-data @click="suara('klik')" @else disabled @endif
                             @class([
                                 'w-full flex items-stretch text-left rounded-2xl border-2 border-charcoal-900 overflow-hidden transition-all bg-white geser-masuk',
                                 $miringOpsi[$i],
@@ -213,14 +233,14 @@
                         <p class="text-xs font-bold text-stone-500 hidden sm:block">Tips: bisa pencet tombol A–E di keyboard</p>
                     @endif
                     <div class="flex justify-center flex-wrap gap-2 mt-3">
-                        @foreach ($pemain as $p)
+                        @foreach ($aktif as $p)
                             <span @class(['relative transition', 'opacity-30 grayscale' => ! $jawabanSoal->has($p->id)])>
                                 @include('livewire.skd.partials.avatar', ['k' => $tokoh($p), 'ukuran' => 'w-9 h-9 text-lg'])
                                 @if ($jawabanSoal->has($p->id))<span class="absolute -bottom-1 -right-1 w-4 h-4 rounded-full bg-sage-600 text-white text-[9px] flex items-center justify-center border border-charcoal-900">✓</span>@endif
                             </span>
                         @endforeach
                     </div>
-                    @if ($host && $jawabanSoal->count() < $pemain->count())
+                    @if ($host && $jawabanSoal->whereIn('pemain_id', $aktif->pluck('id'))->count() < $aktif->count())
                         <button type="button" wire:click="tutupSoal" wire:confirm="Tutup soal sekarang? Yang belum jawab dapat nilai 0 ya." class="mt-5 px-4 py-2 rounded-xl bg-white hover:bg-mustard-300 text-sm font-extrabold border-2 border-charcoal-900">⏭️ Tutup soal & bahas</button>
                     @endif
                 </div>
@@ -248,14 +268,7 @@
                         $terakhir = $room->nomor >= $total - 1;
                         $keKlasemen = ! $terakhir && $tiap > 0 && ($room->nomor + 1) % $tiap === 0;
                     @endphp
-                    @if ($host)
-                        <button type="button" wire:click="lanjut" wire:loading.attr="disabled" class="px-7 py-3 rounded-2xl bg-sunset-500 hover:bg-sunset-600 text-white font-display font-extrabold sticker-box">
-                            {{ $terakhir ? '🏁 Lihat Hasil Akhir' : ($keKlasemen ? '📊 Lihat Live Score' : 'Soal Berikutnya →') }}
-                        </button>
-                        @if ($pemain->count() > 1)<p class="font-hand text-xl text-stone-500 mt-2">kasih waktu temen baca pembahasannya dulu 😉</p>@endif
-                    @else
-                        <p class="font-hand text-2xl text-charcoal-800 melayang">baca dulu pembahasannya… nunggu {{ $namaHost }} lanjut ⏳</p>
-                    @endif
+                    @include('livewire.skd.partials.jeda', ['label' => $terakhir ? '🏁 Lihat Hasil Akhir' : ($keKlasemen ? '📊 Lihat Live Score' : 'Soal Berikutnya →')])
                 </div>
             @endif
 
@@ -266,7 +279,7 @@
                 <span class="inline-block px-3 py-1 rounded-lg {{ $selesai ? 'bg-sunset-500' : 'bg-sage-600' }} text-white font-display font-extrabold text-xs border-2 border-charcoal-900 -rotate-1">
                     {{ $selesai ? '🏁 HASIL AKHIR' : '📊 LIVE SCORE' }}
                 </span>
-                <h2 wire:key="judul-klasemen-{{ $room->nomor }}-{{ $room->status }}" class="font-display text-3xl sm:text-5xl font-extrabold text-charcoal-900 mt-2 tempel-masuk">
+                <h2 wire:key="judul-klasemen-{{ $room->nomor }}-{{ $room->status }}" x-data x-init="suara('{{ $selesai ? 'menang' : 'klasemen' }}')" class="font-display text-3xl sm:text-5xl font-extrabold text-charcoal-900 mt-2 tempel-masuk">
                     {{ $selesai ? 'Klasemen Akhir' : 'Setelah ' . ($room->nomor + 1) . ' dari ' . $room->jumlahSoal() . ' soal' }}
                 </h2>
             </div>
@@ -309,7 +322,7 @@
                             <span class="w-8 text-center font-display font-extrabold text-xl">{{ $b['posisi'] }}</span>
                             @include('livewire.skd.partials.avatar', ['k' => $k, 'ukuran' => 'w-10 h-10 text-xl'])
                             <div class="flex-1 min-w-0">
-                                <div class="font-bold text-charcoal-900 truncate">{{ $b['pemain']->nama }} @if ($ini)<span class="font-hand text-lg text-sunset-600">(kamu)</span>@endif</div>
+                                <div class="font-bold text-charcoal-900 truncate">{{ $b['pemain']->nama }} @if ($ini)<span class="font-hand text-lg text-sunset-600">(kamu)</span>@endif @if ($b['pemain']->keluar)<span class="text-[11px] font-bold text-stone-500">🚪 keluar</span>@endif</div>
                                 <div class="text-[11px] font-bold text-stone-500">{{ $b['benar'] }} jawaban terbaik · {{ number_format($b['waktu'] / 1000, 0) }} dtk</div>
                             </div>
                             @if ($gerak > 0)<span class="text-sage-700 font-extrabold text-sm">▲{{ $gerak }}</span>
@@ -322,11 +335,7 @@
 
             @if (! $selesai)
                 <div class="mt-8 text-center">
-                    @if ($host)
-                        <button type="button" wire:click="lanjut" class="px-7 py-3 rounded-2xl bg-sunset-500 hover:bg-sunset-600 text-white font-display font-extrabold sticker-box">Lanjut Soal Berikutnya →</button>
-                    @else
-                        <p class="font-hand text-2xl text-charcoal-800 melayang">nunggu {{ $namaHost }} lanjut… ⏳</p>
-                    @endif
+                    @include('livewire.skd.partials.jeda', ['label' => 'Lanjut Soal Berikutnya →'])
                 </div>
             @elseif (isset($rekap))
                 @include('livewire.skd.partials.rekap')

@@ -38,20 +38,19 @@ export const tanya = (pesan, opsi = {}) => {
 
 export function setupKonfirmasi() {
     // wire:confirm di Livewire memasang fungsi el.__livewire_confirm(aksi, batal) yang memanggil
-    // confirm() bawaan. Fungsi itu kita ganti saat dipasang: tampilkan dialog kolase dulu,
-    // lalu jalankan aksinya kalau user setuju.
+    // confirm() bawaan — dan memasangnya ulang tiap komponen di-render (mis. tiap polling).
+    // Jadi properti itu kita kunci di prototype: pemasangan dari Livewire diabaikan, dan yang
+    // terbaca selalu versi kita (dialog kolase dulu, aksi jalan kalau user setuju).
     Object.defineProperty(HTMLElement.prototype, '__livewire_confirm', {
         configurable: true,
-        set() {
-            Object.defineProperty(this, '__livewire_confirm', {
-                configurable: true,
-                writable: true,
-                value: (aksi) => {
-                    const pesan = this.getAttribute('wire:confirm') || 'Yakin?';
-                    tanya(pesan).then((ok) => ok && aksi());
-                },
-            });
+        get() {
+            if (! this.hasAttribute('wire:confirm')) return undefined;
+            return (aksi) => {
+                const pesan = this.getAttribute('wire:confirm') || 'Yakin?';
+                tanya(pesan).then((ok) => ok && aksi());
+            };
         },
+        set() {},
     });
 
     window.tanya = tanya;

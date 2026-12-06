@@ -154,9 +154,10 @@
                     <ol class="font-hand text-xl leading-[28px] text-charcoal-800 list-decimal pl-5">
                         <li>Host bikin room, share kode 4 huruf ke grup.</li>
                         <li>Semua masuk, pilih diri sendiri (kita berdelapan), host pencet mulai.</li>
-                        <li>Jawab soal. Habis itu muncul <b>kunci + cara + trik</b>.</li>
+                        <li>Jawab soal. Habis itu muncul <b>kunci + cara + trik</b>, lalu pencet <b>✋ Siap</b> — semua siap, langsung lanjut.</li>
                         <li>Tiap beberapa soal: <b>live score</b>! 📊</li>
                         <li>Akhir: rekap nilai & daftar soal yang masih salah.</li>
+                        <li>Putus jaringan? Buka lagi link room-nya, pilih karakter yang sama 🔁</li>
                     </ol>
                     <p class="text-[11px] font-bold text-stone-500 mt-3">Nilai ala SKD: TWK & TIU benar = 5, salah = 0. TKP tiap pilihan bernilai 1–5.</p>
                 </div>

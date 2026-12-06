@@ -43,6 +43,12 @@ class SkdRoom extends Model
         return $this->hasMany(SkdPemain::class, 'room_id');
     }
 
+    /** Pemain yang masih di room (belum pencet "Keluar"). */
+    public function aktif(): HasMany
+    {
+        return $this->pemain()->where('keluar', false);
+    }
+
     public function jawaban(): HasMany
     {
         return $this->hasMany(SkdJawaban::class, 'room_id');
@@ -182,19 +188,83 @@ class SkdRoom extends Model
         return $jawaban;
     }
 
-    /** Dipanggil tiap polling: tutup soal kalau semua sudah jawab atau waktunya habis. */
+    /**
+     * Dipanggil tiap polling.
+     *  - Fase soal: tutup kalau waktu habis atau semua yang masih di room sudah jawab.
+     *  - Jeda (pembahasan / live score): lanjut sendiri kalau semua yang masih di room sudah pencet "Siap".
+     */
     public function periksa(): void
     {
-        if ($this->status !== 'main' || $this->fase !== 'soal') {
+        if ($this->status !== 'main') {
             return;
         }
-        $semua = $this->pemain()->count();
-        $sudah = $this->jawaban()->where('nomor', $this->nomor)->count();
-        $habis = ($batas = $this->batasWaktu()) && now()->greaterThanOrEqualTo($batas);
+        $aktif = $this->aktif()->pluck('id');
 
-        if ($habis || ($semua > 0 && $sudah >= $semua)) {
-            $this->tutupSoal();
+        if ($this->fase === 'soal') {
+            $sudah = $this->jawaban()->where('nomor', $this->nomor)->whereIn('pemain_id', $aktif)->count();
+            $habis = ($batas = $this->batasWaktu()) && now()->greaterThanOrEqualTo($batas);
+            if ($habis || ($aktif->isNotEmpty() && $sudah >= $aktif->count())) {
+                $this->tutupSoal();
+            }
+
+            return;
         }
+
+        $siap = $this->aktif()->where('siap_di', $this->tandaJeda())->count();
+        if ($aktif->isNotEmpty() && $siap >= $aktif->count()) {
+            $this->lanjut($this->tandaJeda());
+        }
+    }
+
+    /** Penanda jeda yang sedang berlangsung, mis. "3-bahas". Ganti soal/fase = penanda baru, jadi "siap" otomatis ter-reset. */
+    public function tandaJeda(): string
+    {
+        return $this->nomor . '-' . $this->fase;
+    }
+
+    /** Pemain pencet "Siap lanjut" di pembahasan / live score. */
+    public function siap(SkdPemain $pemain): void
+    {
+        if ($pemain->room_id !== $this->id || $this->status !== 'main' || $this->fase === 'soal') {
+            return;
+        }
+        $pemain->update(['siap_di' => $this->tandaJeda(), 'keluar' => false]);
+        $this->periksa();
+    }
+
+    /**
+     * Pemain pencet "Keluar". Di lobi datanya dihapus (karakternya bebas lagi);
+     * kalau sudah main, ditandai keluar saja supaya skornya tetap & bisa masuk lagi pakai karakter yang sama.
+     * Kalau host yang keluar, mahkotanya pindah ke pemain lain yang masih di room.
+     */
+    public function keluar(SkdPemain $pemain): void
+    {
+        if ($pemain->room_id !== $this->id) {
+            return;
+        }
+        $this->kunci(function (self $room) use ($pemain) {
+            if ($room->status === 'lobi') {
+                $pemain->delete();
+            } else {
+                $pemain->update(['keluar' => true, 'siap_di' => null]);
+            }
+            if ($room->host_id === $pemain->id) {
+                $penerus = $room->aktif()->where('id', '!=', $pemain->id)->orderBy('id')->value('id');
+                $room->update(['host_id' => $penerus ?? ($room->status === 'lobi' ? null : $pemain->id)]);
+            }
+        });
+        $this->periksa();
+    }
+
+    /** Masuk lagi (mis. habis putus jaringan / ganti HP) pakai karakter yang sama. */
+    public function masukLagi(SkdPemain $pemain): void
+    {
+        $this->kunci(function (self $room) use ($pemain) {
+            $pemain->update(['keluar' => false]);
+            if (! $room->host_id || ! $room->aktif()->whereKey($room->host_id)->exists()) {
+                $room->update(['host_id' => $pemain->id]);
+            }
+        });
     }
 
     /** Pindah ke pembahasan. Yang belum jawab dapat 0 (dicatat kosong). */
@@ -218,11 +288,14 @@ class SkdRoom extends Model
         });
     }
 
-    /** Tombol "lanjut" milik host. */
-    public function lanjut(): void
+    /**
+     * Pindah dari jeda ke langkah berikutnya: tombol "Lanjut duluan" milik host, atau otomatis saat semua siap.
+     * $dariJeda: kalau diisi, hanya lanjut bila room masih di jeda itu (biar dua polling barengan nggak loncat dua kali).
+     */
+    public function lanjut(?string $dariJeda = null): void
     {
-        $this->kunci(function (self $room) {
-            if ($room->status !== 'main' || $room->fase === 'soal') {
+        $this->kunci(function (self $room) use ($dariJeda) {
+            if ($room->status !== 'main' || $room->fase === 'soal' || ($dariJeda && $room->tandaJeda() !== $dariJeda)) {
                 return;
             }
             $terakhir = $room->nomor >= $room->jumlahSoal() - 1;

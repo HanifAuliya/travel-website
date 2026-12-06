@@ -47,28 +47,58 @@ class Main extends Component
         return $saya && $room->host_id === $saya->id;
     }
 
+    /**
+     * Masuk room pakai karakter. Kalau karakter itu sudah ada di room (habis putus jaringan, ganti HP,
+     * atau tadi pencet Keluar), kita sambungkan lagi ke pemain yang sama — skor & jawabannya tetap.
+     */
     public function masuk(): void
     {
         $room = $this->room();
-        if ($this->saya() || $room->status === 'selesai') {
+        if ($this->saya()) {
             return;
         }
-        $dipakai = $room->pemain()->pluck('karakter')->all();
         $this->validate([
-            'karakter' => ['required', Rule::in(array_diff(array_keys(Karakter::semua()), $dipakai))],
-        ], ['karakter.in' => 'Karakter itu udah dipakai, pilih yang lain ya.', 'karakter.required' => 'Pilih karakter dulu ya.']);
+            'karakter' => ['required', Rule::in(array_keys(Karakter::semua()))],
+        ], ['karakter.required' => 'Pilih karakter dulu ya.', 'karakter.in' => 'Pilih karakter dulu ya.']);
 
-        if ($room->pemain()->count() >= SkdRoom::MAKS_PEMAIN) {
+        $pemain = $room->pemain()->where('karakter', $this->karakter)->first();
+        if ($pemain) {
+            $room->masukLagi($pemain);
+        } elseif ($room->status === 'selesai') {
+            $this->addError('karakter', 'Room-nya udah selesai, dan kamu nggak ikut main di sini.');
+
+            return;
+        } elseif ($room->pemain()->count() >= SkdRoom::MAKS_PEMAIN) {
             $this->addError('karakter', 'Room-nya udah penuh, kita berdelapan udah masuk semua.');
 
             return;
+        } else {
+            $pemain = SkdPemain::create(['room_id' => $room->id, 'nama' => Karakter::cari($this->karakter)['nama'], 'karakter' => $this->karakter]);
+            if (! $room->host_id) {
+                $room->update(['host_id' => $pemain->id]);
+            }
         }
 
-        $pemain = SkdPemain::create(['room_id' => $room->id, 'nama' => Karakter::cari($this->karakter)['nama'], 'karakter' => $this->karakter]);
         session([
             'skd.karakter' => $this->karakter,
             "skd.pemain.{$room->id}" => $pemain->id,
         ]);
+    }
+
+    public function keluar(): void
+    {
+        if ($saya = $this->saya()) {
+            $this->room()->keluar($saya);
+        }
+        session()->forget("skd.pemain.{$this->roomId}");
+        $this->redirectRoute('skd', navigate: false);
+    }
+
+    public function siap(): void
+    {
+        if ($saya = $this->saya()) {
+            $this->room()->siap($saya);
+        }
     }
 
     public function mulai(): void
@@ -95,11 +125,12 @@ class Main extends Component
         $room->tutupSoal();
     }
 
-    public function lanjut(): void
+    /** "Lanjut duluan" milik host, kalau ada yang kelamaan / kendala jaringan. */
+    public function lanjut(?string $dariJeda = null): void
     {
         $room = $this->room();
         abort_unless($this->sayaHost($room), 403);
-        $room->lanjut();
+        $room->lanjut($dariJeda);
     }
 
     /** Dipanggil wire:poll — cukup cek apakah soal perlu ditutup (waktu habis / semua sudah jawab). */
@@ -114,7 +145,13 @@ class Main extends Component
         $room->periksa();
         $room->refresh();
         $saya = $this->saya();
+        if ($saya?->keluar) {
+            // Sesi ini masih nyimpen pemain yang sudah pencet Keluar (mis. dari HP lain) → tampilkan form masuk lagi
+            session()->forget("skd.pemain.{$this->roomId}");
+            $saya = null;
+        }
         $pemain = $room->pemain()->orderBy('id')->get();
+        $aktif = $pemain->where('keluar', false)->values();
         $soal = $room->status === 'main' ? $room->soalSekarang() : null;
 
         $data = [
@@ -122,8 +159,11 @@ class Main extends Component
             'saya' => $saya,
             'host' => $saya && $room->host_id === $saya->id,
             'pemain' => $pemain,
+            'aktif' => $aktif,
+            'tandaJeda' => $room->tandaJeda(),
             'karakterList' => Karakter::semua(),
-            'dipakai' => $pemain->pluck('karakter')->all(),
+            'dipakai' => [],
+            'diRoom' => $pemain->pluck('karakter')->all(),
             'soal' => $soal,
             'urutan' => $soal ? $soal->urutanOpsi($room->kode) : [],
             'jawabanSoal' => $soal ? $room->jawaban()->where('nomor', $room->nomor)->get()->keyBy('pemain_id') : collect(),

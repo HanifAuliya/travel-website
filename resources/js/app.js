@@ -17,10 +17,12 @@ import itinerary from './components/itinerary';
 import { setupReveal } from './components/reveal';
 import { setupCountdownChip } from './components/countdown-chip';
 import { setupKonfirmasi } from './components/konfirmasi';
+import { setupSuaraSkd } from './components/suara-skd';
 import 'sweetalert2/dist/sweetalert2.min.css';
 
 window.L = L;
 setupKonfirmasi();
+setupSuaraSkd();
 
 Alpine.data('heroVideo', heroVideo);
 Alpine.data('awards', awards);

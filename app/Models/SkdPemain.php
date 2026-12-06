@@ -13,6 +13,8 @@ class SkdPemain extends Model
 
     protected $guarded = [];
 
+    protected $casts = ['keluar' => 'boolean'];
+
     public function room(): BelongsTo
     {
         return $this->belongsTo(SkdRoom::class, 'room_id');
