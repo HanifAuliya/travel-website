@@ -68,11 +68,18 @@
                         <span class="w-14 h-16 sm:w-20 sm:h-24 rounded-xl bg-white border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] font-display font-extrabold text-4xl sm:text-6xl flex items-center justify-center jatuh-masuk {{ $miring[$i] }}" style="--i: {{ $i }}">{{ $h }}</span>
                     @endforeach
                 </div>
-                <button type="button" x-data="{ disalin: false }"
-                        @click="navigator.clipboard?.writeText(location.href); disalin = true; setTimeout(() => disalin = false, 1800)"
-                        class="mt-4 px-4 py-2 rounded-xl bg-mustard-400 hover:bg-mustard-300 text-sm font-extrabold border-2 border-charcoal-900">
-                    <span x-text="disalin ? '✅ Link disalin, tempel di grup!' : '🔗 Salin link buat diajak'">🔗 Salin link buat diajak</span>
-                </button>
+                <div x-data="{ status: '', link: location.href }" class="mt-4">
+                    <button type="button"
+                            @click="salinTeks(link).then(ok => { status = ok ? 'ok' : 'gagal'; if (ok) setTimeout(() => status = '', 2000); if (! ok) $nextTick(() => $refs.link.select()) })"
+                            class="px-4 py-2 rounded-xl bg-mustard-400 hover:bg-mustard-300 text-sm font-extrabold border-2 border-charcoal-900">
+                        <span x-text="status === 'ok' ? '✅ Link disalin, tempel di grup!' : '🔗 Salin link buat diajak'">🔗 Salin link buat diajak</span>
+                    </button>
+                    <div x-show="status === 'gagal'" x-cloak class="mt-3 max-w-md mx-auto">
+                        <p class="text-xs font-bold text-sunset-600 mb-1">HP-nya nggak ngizinin salin otomatis — tahan & salin link ini ya:</p>
+                        <input x-ref="link" :value="link" readonly @focus="$el.select()"
+                               class="w-full rounded-xl bg-white border-2 border-charcoal-900 px-3 py-2 text-sm font-bold text-center">
+                    </div>
+                </div>
             </div>
 
             @include('livewire.skd.partials.ringkasan-aturan')

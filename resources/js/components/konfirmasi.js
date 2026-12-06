@@ -55,3 +55,32 @@ export function setupKonfirmasi() {
 
     window.tanya = tanya;
 }
+
+/**
+ * Salin teks ke clipboard. navigator.clipboard cuma ada di HTTPS/localhost, jadi kalau situs
+ * dibuka lewat http biasa / alamat IP, pakai cara lama (textarea + execCommand).
+ * @returns {Promise<boolean>} berhasil atau tidak
+ */
+export async function salinTeks(teks) {
+    try {
+        if (navigator.clipboard && window.isSecureContext) {
+            await navigator.clipboard.writeText(teks);
+            return true;
+        }
+    } catch (e) { /* lanjut ke cara lama */ }
+
+    const ta = document.createElement('textarea');
+    ta.value = teks;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:0;left:0;opacity:0;pointer-events:none';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    ta.setSelectionRange(0, teks.length); // iOS
+    let ok = false;
+    try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+    ta.remove();
+    return ok;
+}
+
+window.salinTeks = salinTeks;

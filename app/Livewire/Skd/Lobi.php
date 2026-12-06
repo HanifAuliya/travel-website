@@ -117,7 +117,10 @@ class Lobi extends Component
         }
 
         // Nama pemain = nama karakter (kita berdelapan), nggak perlu ngetik
-        $pemain = SkdPemain::create(['room_id' => $room->id, 'nama' => Karakter::cari($this->karakter)['nama'], 'karakter' => $this->karakter]);
+        $pemain = SkdPemain::create([
+            'room_id' => $room->id, 'nama' => Karakter::cari($this->karakter)['nama'], 'karakter' => $this->karakter,
+            'sesi' => SkdPemain::tokenSesi(), 'terlihat_at' => now(),
+        ]);
         $room->update(['host_id' => $pemain->id]);
         session([
             'skd.karakter' => $this->karakter,

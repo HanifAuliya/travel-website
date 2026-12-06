@@ -225,6 +225,38 @@ class LatihanSkdTest extends TestCase
         $this->assertSame(5, $layali->fresh()->skor);
     }
 
+    public function test_karakter_yang_lagi_dipakai_nggak_bisa_dipilih_dua_kali(): void
+    {
+        $this->soal('TIU', 3);
+        [$room, [$hanif, $layali]] = $this->room();
+        $layali->update(['sesi' => 'hp-layali', 'terlihat_at' => now()]); // HP Layali masih nyambung
+
+        Livewire::test(Main::class, ['room' => $room])
+            ->assertSee('🔒 dipakai')
+            ->set('karakter', $this->karakter('Layali'))
+            ->call('masuk')
+            ->assertHasErrors('karakter');
+        $this->assertSame('hp-layali', $layali->fresh()->sesi, 'Layali tetap dipegang HP-nya sendiri');
+
+        // HP Layali putus (nggak ada detak > 15 detik) → boleh masuk lagi, HP lama lepas
+        $this->travel(SkdPemain::BATAS_ONLINE + 1)->seconds();
+        Livewire::test(Main::class, ['room' => $room])
+            ->set('karakter', $this->karakter('Layali'))
+            ->call('masuk')
+            ->assertHasNoErrors();
+        $this->assertSame(SkdPemain::tokenSesi(), $layali->fresh()->sesi);
+        $this->assertFalse($layali->fresh()->milik('hp-layali'));
+        $this->assertSame(2, $room->pemain()->count());
+    }
+
+    public function test_database_menolak_karakter_kembar_di_satu_room(): void
+    {
+        [$room] = $this->room([], 1);
+
+        $this->expectException(\Illuminate\Database\UniqueConstraintViolationException::class);
+        SkdPemain::create(['room_id' => $room->id, 'nama' => 'Hanif lagi', 'karakter' => $this->karakter('Hanif')]);
+    }
+
     public function test_tiap_jeda_semua_siap_langsung_lanjut_dan_host_bisa_lanjut_duluan(): void
     {
         $this->soal('TIU', 10);
