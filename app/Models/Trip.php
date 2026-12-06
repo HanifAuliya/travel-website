@@ -26,6 +26,12 @@ class Trip extends Model
         return $this->hasMany(Stop::class)->orderBy('urutan');
     }
 
+    /** Setoran kas anggota untuk trip ini. */
+    public function setoran(): HasMany
+    {
+        return $this->hasMany(Setoran::class);
+    }
+
     /** Struk estimasi biaya trip ini. */
     public function receipt(): HasOne
     {

@@ -57,9 +57,17 @@ class Receipt extends Model
         return $this->total() / max(1, $this->jumlah_orang);
     }
 
+    /** Struk estimasi: jumlah semua setoran trip. Struk lama: angka yang tercatat. */
+    public function kasTerkumpul(): int
+    {
+        return $this->trip
+            ? (int) $this->trip->setoran()->sum('jumlah')
+            : (int) $this->kas_terkumpul;
+    }
+
     public function sisaKas(): int
     {
-        return (int) $this->kas_terkumpul - $this->total();
+        return $this->kasTerkumpul() - $this->total();
     }
 
     /** Kekurangan kas per orang dibagi sisa bulan sebelum berangkat (khusus estimasi). */

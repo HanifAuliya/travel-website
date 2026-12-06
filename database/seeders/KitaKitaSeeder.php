@@ -29,7 +29,7 @@ class KitaKitaSeeder extends Seeder
         $this->stops();
         $this->awards($members);
         $this->trip();
-        $this->call(EstimasiTripSeeder::class);
+        $this->call([EstimasiTripSeeder::class, SetoranSeeder::class]);
         $this->receipt();
         $this->guestbook();
     }

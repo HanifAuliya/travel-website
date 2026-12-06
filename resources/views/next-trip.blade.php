@@ -22,6 +22,7 @@
         @if ($estimasi)
             @include('sections.struk', ['receipt' => $estimasi])
         @endif
+        <livewire:tracker-kas :trip="$trip" />
     @else
         <section class="py-24 px-4 text-center">
             <div class="text-6xl mb-3">🗓️</div>

@@ -29,7 +29,7 @@ class EstimasiTripSeeder extends Seeder
             'periode' => 'Rencana 5H4M',
             'kasir' => 'Nadia (makin galak)',
             'jumlah_orang' => 8,
-            'kas_terkumpul' => 4845000, // termasuk sisa kas Jilid 1 Rp45.000
+            'kas_terkumpul' => 0, // dihitung otomatis dari tabel setoran (tracker kas)
             'pesan' => "Ini baru estimasi, harga bisa berubah.\nYang telat transfer jadi seksi angkat koper.",
             // baris: "statistik-N" / "pengeluaran-N" (N mulai dari 1), atau "total" / "sisa"
             'anotasi' => [

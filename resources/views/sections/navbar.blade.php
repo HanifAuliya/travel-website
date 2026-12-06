@@ -17,7 +17,8 @@
             ['#boarding', 'Boarding Pass', '✈️ Boarding Pass & Hitung Mundur'],
             ['#checklist', 'Checklist', '✅ Checklist Persiapan'],
             ['#rencana', 'Rencana Rute', '🗺️ Peta Rencana Rute'],
-            ['#biaya', 'Estimasi Biaya', '🧾 Struk Estimasi Biaya'],
+            ['#biaya', 'Biaya', '🧾 Struk Estimasi Biaya'],
+            ['#kas', 'Kas', '💸 Tracker Setoran Kas'],
         ];
 @endphp
 <header class="sticky top-3 z-40 px-3 sm:px-6" x-data="{ open: false }" @keydown.escape.window="open = false">

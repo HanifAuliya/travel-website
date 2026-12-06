@@ -33,7 +33,7 @@
             <div class="struk-garis"></div>
             <div class="struk-baris font-bold text-[15px]" data-baris="total"><span>{{ $estimasi ? 'TOTAL ESTIMASI' : 'TOTAL' }}</span><span>{{ $rp($receipt->total()) }}</span></div>
             <div class="struk-baris"><span>Patungan / orang (÷{{ $receipt->jumlah_orang }})</span><span>{{ $rp($receipt->perOrang()) }}</span></div>
-            <div class="struk-baris"><span>Kas terkumpul</span><span>{{ $rp($receipt->kas_terkumpul) }}</span></div>
+            <div class="struk-baris"><span>Kas terkumpul</span><span>{{ $rp($receipt->kasTerkumpul()) }}</span></div>
             @php($sisa = $receipt->sisaKas())
             <div class="struk-baris font-bold" data-baris="sisa"><span>{{ $sisa < 0 ? 'KAS KURANG' : 'SISA KAS' }}</span><span>{{ $rp(abs($sisa)) }}</span></div>
             @if ($nabung = $receipt->nabungPerBulan())

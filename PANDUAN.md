@@ -55,6 +55,10 @@ Di tabel `stops`: `trip_id` kosong = sudah dikunjungi, `trip_id` terisi = rencan
 
 - **Buku tamu**: pesan tersimpan di database dan dilihat semua orang (maks. 3 pesan/menit per pengunjung). Menghapus pesan lewat database (mis. HeidiSQL di Laragon, tabel `guestbook_notes`).
 - **Checklist persiapan**: dicentang bersama, ikut ter-update otomatis tiap 30 detik.
+- **Tracker kas** (`/next-trip#kas`): progres setoran tiap anggota terhadap target patungan dari struk estimasi. Kas terkumpul di struk estimasi = jumlah semua setoran.
+  - Semua orang bisa lihat; **mencatat & menghapus setoran hanya bisa dengan PIN bendahara**.
+  - PIN diatur di `.env`: `BENDAHARA_PIN=...` (kosongkan untuk mematikan pencatatan dari website). Setelah mengubah `.env`, jalankan `php artisan config:clear`.
+  - Contoh setoran ada di `database/seeders/SetoranSeeder.php`. ⚠️ Menjalankan seeder itu menghapus semua setoran trip tersebut.
 - **Galeri**: tab tersimpan di URL (`?tab=...`) jadi bisa dibagikan.
 
 ## Struktur singkat
