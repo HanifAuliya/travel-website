@@ -1,7 +1,7 @@
 {{-- ==================== HITUNG MUNDUR TRIP BERIKUTNYA ==================== --}}
 @if ($trip)
 @php($b = $trip->berangkat_at)
-<section id="nexttrip" class="py-16 sm:py-24 px-4 sm:px-8 border-b-2 border-charcoal-900 bg-sunset-400/15"
+<section id="boarding" class="pt-10 pb-16 sm:pt-14 sm:pb-24 scroll-mt-24 px-4 sm:px-8 border-b-2 border-charcoal-900 bg-sunset-400/15"
          x-data="hitungMundur({ berangkat: @js($b->toIso8601String()), mulai: @js($trip->hitung_dari->toIso8601String()), judul: @js($trip->judul) })">
     <div class="max-w-6xl mx-auto">
         <div class="text-center mb-10 reveal">
@@ -70,7 +70,7 @@
             </div>
 
             {{-- Sobekan tiket: hitung mundur + checklist --}}
-            <div class="tiket-sobekan lg:col-span-5 p-6 sm:p-8 bg-white/60 rounded-b-3xl lg:rounded-b-none lg:rounded-r-3xl">
+            <div id="checklist" class="scroll-mt-24 tiket-sobekan lg:col-span-5 p-6 sm:p-8 bg-white/60 rounded-b-3xl lg:rounded-b-none lg:rounded-r-3xl">
                 <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-3" x-text="selesai ? 'STATUS' : 'BERANGKAT DALAM'">BERANGKAT DALAM</div>
                 <div class="grid grid-cols-4 gap-2.5" x-show="!selesai">
                     <template x-for="unit in units" :key="unit.key">

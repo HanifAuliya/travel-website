@@ -1,0 +1,42 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Trip;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class HalamanTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected bool $seed = true;
+
+    public function test_landing_page_menampilkan_jejak_dan_teaser_trip(): void
+    {
+        $this->get('/')
+            ->assertOk()
+            ->assertSee('Ke Mana Aja')                 // peta jejak (sudah dikunjungi)
+            ->assertSee('Puncak Bromo')
+            ->assertDontSee('Gili Trawangan')          // rencana trip tidak ikut di peta jejak
+            ->assertSee(route('next-trip'), false);    // teaser menuju halaman next trip
+    }
+
+    public function test_halaman_next_trip_menampilkan_boarding_pass_dan_rencana(): void
+    {
+        $this->get('/next-trip')
+            ->assertOk()
+            ->assertSee('Hitung Mundur')
+            ->assertSee('Checklist Persiapan')
+            ->assertSee('Mau Ke Mana Aja')
+            ->assertSee('Gili Trawangan')
+            ->assertDontSee('Puncak Bromo');
+    }
+
+    public function test_halaman_next_trip_tetap_jalan_tanpa_trip(): void
+    {
+        Trip::query()->delete();
+
+        $this->get('/next-trip')->assertOk()->assertSee('Belum ada trip berikutnya');
+    }
+}

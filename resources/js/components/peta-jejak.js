@@ -1,8 +1,9 @@
-// Peta Jejak Perjalanan (Leaflet + OpenStreetMap)
+// Peta jejak (sudah dikunjungi) & peta rencana next trip (Leaflet + OpenStreetMap)
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-export default (stops) => ({
+export default (stops, rencana = false) => ({
     stops,
+    rencana,
     aktif: -1,
     peta: null,
     markers: [],
@@ -21,11 +22,13 @@ export default (stops) => ({
 
         const titik = this.stops.map((s) => [s.lat, s.lng]);
         L.polyline(titik, { color: '#1E1E1E', weight: 6, opacity: 0.15 }).addTo(this.peta);
-        L.polyline(titik, { color: '#FF6B4A', weight: 4, lineCap: 'round', className: 'rute-jejak' }).addTo(this.peta);
+        L.polyline(titik, this.rencana
+            ? { color: '#1E1E1E', weight: 3, lineCap: 'round', className: 'rute-rencana' }
+            : { color: '#FF6B4A', weight: 4, lineCap: 'round', className: 'rute-jejak' }).addTo(this.peta);
 
         this.markers = this.stops.map((s, i) => {
             const icon = L.divIcon({
-                className: `pin-jejak ${s.titikAwal ? 'start' : ''}`,
+                className: `pin-jejak ${s.titikAwal ? 'start' : ''} ${this.rencana ? 'rencana' : ''}`,
                 html: `<div class="pin"><span>${s.titikAwal ? '★' : i}</span></div>`,
                 iconSize: [38, 38],
                 iconAnchor: [4, 40],
@@ -49,8 +52,15 @@ export default (stops) => ({
             return m;
         });
 
-        this.peta.fitBounds(L.latLngBounds(titik), { padding: [50, 50] });
+        this.peta.fitBounds(this.batas(), { padding: [50, 50] });
         setTimeout(() => this.peta.invalidateSize(), 800);
+    },
+
+    // Peta rencana fokus ke daerah tujuan (titik kumpul yang jauh tetap tergambar)
+    batas() {
+        const tujuan = this.stops.filter((s) => !s.titikAwal);
+        const dipakai = this.rencana && tujuan.length >= 2 ? tujuan : this.stops;
+        return window.L.latLngBounds(dipakai.map((s) => [s.lat, s.lng]));
     },
 
     tandai(i) {
@@ -83,7 +93,7 @@ export default (stops) => ({
             } else {
                 this.timer = setTimeout(() => {
                     this.peta.closePopup();
-                    this.peta.flyToBounds(window.L.latLngBounds(this.stops.map((s) => [s.lat, s.lng])), { padding: [50, 50], duration: 1.6 });
+                    this.peta.flyToBounds(this.batas(), { padding: [50, 50], duration: 1.6 });
                     this.tandai(-1);
                 }, 3800);
             }

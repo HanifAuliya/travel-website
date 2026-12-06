@@ -205,6 +205,23 @@ class KitaKitaSeeder extends Seeder
         foreach ($items as $i => $label) {
             $trip->checklistItems()->create(['urutan' => $i + 1, 'label' => $label]);
         }
+
+        // Rencana tujuan trip (peta di halaman Next Trip)
+        $u = fn (string $id) => "https://images.unsplash.com/photo-{$id}?auto=format&fit=crop&w=600&q=80";
+        $rencana = [
+            ['Titik Kumpul Bandara', 'Soekarno-Hatta, Tangerang', -6.1256, 106.6559, 'Hari 1 • 05:00', 'Kumpul di Terminal 3. Yang telat bayarin kopi semua orang.', '1436491865332-7a61a109cc05', true],
+            ['Pantai Kuta Mandalika', 'Lombok Tengah', -8.8955, 116.2900, 'Hari 1 • Sore', 'Check-in, lempar koper, langsung nyebur. Pasir merica katanya.', '1507525428034-b723cf961d3e', false],
+            ['Bukit Merese', 'Lombok Tengah', -8.9010, 116.3260, 'Hari 1 • Sunset', 'Wajib foto formasi 8 orang lompat bareng. Latihan dari sekarang.', '1469474968028-56623f02e42e', false],
+            ['Sate Rembiga', 'Mataram', -8.5650, 116.1080, 'Hari 2 • Siang', 'Misi kuliner utama Salsa. Pedasnya katanya level dendam.', '1529563021893-cc83c992d75d', false],
+            ['Gili Trawangan', 'Lombok Utara', -8.3500, 116.0410, 'Hari 2–3', 'Sepedaan keliling pulau, snorkeling bareng penyu, nggak ada motor!', '1544551763-46a013bb70d5', false],
+            ['Sembalun & Bukit Pergasingan', 'Kaki Rinjani, Lombok Timur', -8.3570, 116.5300, 'Hari 4 • Subuh', 'Opsi "kalau kuat". Dimas sudah dicatat sebagai yang paling mungkin menyerah.', '1464822759023-fed622ff2c3b', false],
+        ];
+        foreach ($rencana as $i => [$nama, $daerah, $lat, $lng, $tgl, $catatan, $foto, $awal]) {
+            $trip->stops()->create([
+                'urutan' => $i + 1, 'nama' => $nama, 'daerah' => $daerah, 'lat' => $lat, 'lng' => $lng,
+                'tanggal_label' => $tgl, 'catatan' => $catatan, 'foto' => $u($foto), 'titik_awal' => $awal,
+            ]);
+        }
     }
 
     private function receipt(): void

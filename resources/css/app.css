@@ -140,11 +140,11 @@
         opacity: 1;
         transform: translateY(0);
     }
-    /* ===== Peta Jejak ===== */
-    #peta-jejak { height: 520px; border-radius: 14px; background: #EFE6D6; z-index: 0; }
-    @media (max-width: 640px) { #peta-jejak { height: 380px; } }
+    /* ===== Peta (jejak & rencana) ===== */
+    .peta-leaflet { height: 520px; border-radius: 14px; background: #EFE6D6; z-index: 0; }
+    @media (max-width: 640px) { .peta-leaflet { height: 380px; } }
     /* Ubin peta dibuat hangat & pudar ala kertas lama */
-    #peta-jejak .leaflet-tile-pane { filter: sepia(.55) saturate(.7) brightness(1.04) contrast(.92) hue-rotate(-8deg); }
+    .peta-leaflet .leaflet-tile-pane { filter: sepia(.55) saturate(.7) brightness(1.04) contrast(.92) hue-rotate(-8deg); }
     .leaflet-container { font-family: "Plus Jakarta Sans", sans-serif; }
     .rute-jejak { stroke-dasharray: 2 12; animation: jalanRute 1.2s linear infinite; }
     @keyframes jalanRute { to { stroke-dashoffset: -14; } }
@@ -156,6 +156,10 @@
         transition: transform .2s ease, background .2s ease;
     }
     .pin-jejak .pin span { transform: rotate(45deg); font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; color: #fff; font-size: 15px; }
+    /* Peta rencana (next trip): pin gelap & rute putus-putus panjang */
+    .pin-jejak.rencana .pin { background: #1E1E1E; }
+    .rute-rencana { stroke-dasharray: 12 10; animation: jalanRencana 1.6s linear infinite; }
+    @keyframes jalanRencana { to { stroke-dashoffset: -22; } }
     .pin-jejak.start .pin { background: #4A7C59; }
     .pin-jejak.aktif .pin, .pin-jejak:hover .pin { background: #F4B942; transform: rotate(-45deg) scale(1.15); }
     .pin-jejak.aktif .pin span, .pin-jejak:hover .pin span { color: #1E1E1E; }

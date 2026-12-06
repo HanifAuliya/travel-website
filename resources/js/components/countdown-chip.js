@@ -1,7 +1,9 @@
-// Stiker "✈️ N hari lagi" di navbar
+// Stiker "✈️ N hari lagi" (navbar & teaser di landing page)
 export function setupCountdownChip() {
-    const el = document.querySelector('[data-countdown-chip]');
-    if (!el) return;
+    document.querySelectorAll('[data-countdown-chip]').forEach(pasang);
+}
+
+function pasang(el) {
     const berangkat = new Date(el.dataset.berangkat).getTime();
     const update = () => {
         const sisa = berangkat - Date.now();

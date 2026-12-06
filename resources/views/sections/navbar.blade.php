@@ -1,19 +1,27 @@
 {{-- ==================== NAVBAR SANTAI ALA ZINE ==================== --}}
 @php
-    $menu = [
-        ['#squad', 'Squad', '👋 Kenalan Sama Squad (8)'],
-        ['#award', 'Award', '🏆 Malam Penghargaan Geng'],
-        ['#jejak', 'Peta', '🗺️ Peta Jejak Perjalanan'],
-        ['#recap', 'Galeri', '📸 Recap Trip & Polaroid'],
-        ['#drama', 'Momen', '🤣 Timeline & Momen Receh'],
-        ['#struk', 'Struk', '🧾 Struk Trip (Statistik & Patungan)'],
-        ['#nexttrip', null, '✈️ Hitung Mundur Trip Berikutnya'],
-        ['#bukutamu', 'Kenangan', '✍️ Buku Tamu / Drop Kenangan'],
-    ];
+    $diHome = request()->routeIs('home');
+    $menu = $diHome
+        ? [
+            ['#squad', 'Squad', '👋 Kenalan Sama Squad (8)'],
+            ['#award', 'Award', '🏆 Malam Penghargaan Geng'],
+            ['#jejak', 'Peta', '🗺️ Peta Jejak Perjalanan'],
+            ['#recap', 'Galeri', '📸 Recap Trip & Polaroid'],
+            ['#drama', 'Momen', '🤣 Timeline & Momen Receh'],
+            ['#struk', 'Struk', '🧾 Struk Trip (Statistik & Patungan)'],
+            ['#bukutamu', 'Kenangan', '✍️ Buku Tamu / Drop Kenangan'],
+            [route('next-trip'), null, '✈️ Next Trip: Hitung Mundur & Rute'],
+        ]
+        : [
+            [route('home'), '← Scrapbook', '📒 Balik ke Scrapbook Geng'],
+            ['#boarding', 'Boarding Pass', '✈️ Boarding Pass & Hitung Mundur'],
+            ['#checklist', 'Checklist', '✅ Checklist Persiapan'],
+            ['#rencana', 'Rencana Rute', '🗺️ Peta Rencana Rute'],
+        ];
 @endphp
 <header class="sticky top-3 z-40 px-3 sm:px-6" x-data="{ open: false }" @keydown.escape.window="open = false">
     <div class="max-w-6xl mx-auto bg-cream-50/95 backdrop-blur-md rounded-2xl px-4 sm:px-6 py-3 sticker-box flex items-center justify-between">
-        <a href="#top" class="flex items-center gap-2.5 group">
+        <a href="{{ $diHome ? '#top' : route('home') }}" class="flex items-center gap-2.5 group">
             <div class="w-9 h-9 rounded-xl bg-sunset-500 text-white border-2 border-charcoal-900 flex items-center justify-center font-display font-extrabold text-lg -rotate-3 group-hover:rotate-3 transition-transform">8</div>
             <div>
                 <span class="whitespace-nowrap font-display font-extrabold text-base sm:text-lg tracking-tight text-charcoal-900 block leading-none">{{ $settings['gang_name'] }}</span>
@@ -31,7 +39,7 @@
 
         <div class="flex items-center gap-2">
             @if ($trip)
-                <a href="#nexttrip" class="hidden sm:flex whitespace-nowrap items-center gap-1.5 px-3 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-extrabold border-2 border-charcoal-900 rotate-1 hover:rotate-0 transition-transform" title="Hitung mundur trip berikutnya">
+                <a href="{{ $diHome ? route('next-trip') : '#boarding' }}" class="hidden sm:flex whitespace-nowrap items-center gap-1.5 px-3 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-extrabold border-2 border-charcoal-900 rotate-1 hover:rotate-0 transition-transform" title="Hitung mundur trip berikutnya">
                     <span>✈️</span><span data-countdown-chip data-berangkat="{{ $trip->berangkat_at->toIso8601String() }}">Next trip</span>
                 </a>
             @endif

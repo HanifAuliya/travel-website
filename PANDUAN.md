@@ -30,13 +30,20 @@ Semua data ada di database, isinya diisi dari **`database/seeders/KitaKitaSeeder
 | 8 anggota squad | `members` |
 | Galeri polaroid (tab: Puncak, Pantai, Jajan, Candid) | `photos` |
 | Timeline & momen receh | `timeline_entries` |
-| Peta jejak (lat/lng) | `stops` |
+| Peta jejak / tempat yang sudah dikunjungi (lat/lng) | `stops()` |
 | Malam penghargaan | `awards` |
-| Trip berikutnya + checklist | `trips`, `checklist_items` |
+| Trip berikutnya + checklist + **rencana tujuan** (peta di `/next-trip`) | `trip()` |
 | Struk trip | `receipts`, `receipt_lines` |
 
 Setelah mengubah seeder: `php artisan migrate:fresh --seed`
 ⚠️ Perintah ini **menghapus** pesan buku tamu & status checklist yang sudah ada.
+
+## Dua halaman
+
+- **`/`** — landing page tentang geng kita: squad, award, peta jejak (tempat yang **sudah** dikunjungi), galeri, momen, struk, buku tamu, plus kartu teaser trip berikutnya.
+- **`/next-trip`** — boarding pass + hitung mundur, checklist persiapan, dan peta rencana (tempat yang **akan** dikunjungi).
+
+Di tabel `stops`: `trip_id` kosong = sudah dikunjungi, `trip_id` terisi = rencana trip itu.
 
 ## Foto & video
 
