@@ -27,17 +27,17 @@ class EstimasiTripSeeder extends Seeder
             'alamat' => 'Jl. Wacana No. 8, Grup WA',
             'nomor' => 'EST-002',
             'periode' => 'Rencana 5H4M',
-            'kasir' => 'Nadia (makin galak)',
+            'kasir' => 'Yuli (makin galak)',
             'jumlah_orang' => 8,
             'kas_terkumpul' => 0, // dihitung otomatis dari tabel setoran (tracker kas)
             'pesan' => "Ini baru estimasi, harga bisa berubah.\nYang telat transfer jadi seksi angkat koper.",
             // baris: "statistik-N" / "pengeluaran-N" (N mulai dari 1), atau "total" / "sisa"
             'anotasi' => [
-                ['teks' => 'Dimas udah ditandain', 'sisi' => 'kiri', 'baris' => 'statistik-5'],
+                ['teks' => 'Imah udah ditandain', 'sisi' => 'kiri', 'baris' => 'statistik-5'],
                 ['teks' => 'harga bisa naik, cepetan beli!', 'sisi' => 'kanan', 'baris' => 'pengeluaran-1'],
-                ['teks' => 'Salsa yang ngitung, wajar gede', 'sisi' => 'kiri', 'baris' => 'pengeluaran-6'],
+                ['teks' => 'Rahmi yang ngitung, wajar gede', 'sisi' => 'kiri', 'baris' => 'pengeluaran-6'],
                 ['teks' => 'belajar dari kasus spion', 'sisi' => 'kanan', 'baris' => 'pengeluaran-7'],
-                ['teks' => 'Nadia: "transfer sekarang!"', 'sisi' => 'kiri', 'baris' => 'sisa'],
+                ['teks' => 'Yuli: "transfer sekarang!"', 'sisi' => 'kiri', 'baris' => 'sisa'],
             ],
         ]);
 
@@ -46,7 +46,7 @@ class EstimasiTripSeeder extends Seeder
             ['Tempat dituju', '5', 'spot'],
             ['Penerbangan', '2', 'kali'],
             ['Target foto', '2.000', 'file'],
-            ['Peluang Dimas nyerah di Rinjani', '87', '%'],
+            ['Peluang Imah nyerah di Rinjani', '87', '%'],
             ['Tusuk sate rembiga', '80', 'tusuk'],
         ];
         foreach ($statistik as $i => [$item, $qty, $satuan]) {

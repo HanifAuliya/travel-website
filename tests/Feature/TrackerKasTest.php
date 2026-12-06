@@ -19,7 +19,7 @@ class TrackerKasTest extends TestCase
         Livewire::test(TrackerKas::class, ['trip' => Trip::next()])
             ->assertSee('Siapa Udah')
             ->assertSee('Rp4.845.000')          // total kas = jumlah semua setoran
-            ->assertSee('BELUM SETOR 👀')      // Dimas & Bima belum setor
+            ->assertSee('BELUM SETOR 👀')      // Imah & Ica belum setor
             ->assertSee('NYICIL 🐢')
             ->assertDontSee('Khusus Bendahara') // pencatatan pindah ke halaman admin
             ->assertDontSee('Catat Setoran');

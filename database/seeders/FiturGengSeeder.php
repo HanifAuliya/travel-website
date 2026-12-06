@@ -30,7 +30,7 @@ class FiturGengSeeder extends Seeder
         $hari = [
             '2027-03-20' => [
                 ['06:00', '07:00', '🧳', 'Kumpul di bandara', 'Soekarno-Hatta T3', '05.00 WIB. Yang telat bayarin kopi semua.'],
-                ['08:00', '11:00', '✈️', 'Terbang ke Lombok', 'JKT → LOP', 'Dimas pasti tidur sebelum take off.'],
+                ['08:00', '11:00', '✈️', 'Terbang ke Lombok', 'JKT → LOP', 'Imah pasti tidur sebelum take off.'],
                 ['11:30', '13:00', '🍛', 'Ambil mobil sewaan & makan siang', 'Praya', null],
                 ['13:30', '15:00', '🏠', 'Check-in penginapan', 'Kuta Mandalika', null],
                 ['15:30', '17:30', '🏖️', 'Main air di pantai', 'Pantai Kuta Mandalika', 'Pasir merica, bawa sandal.'],
@@ -75,21 +75,21 @@ class FiturGengSeeder extends Seeder
         $id = Member::query()->pluck('id', 'name');
 
         $daftar = [
-            [$trip->id, 'Nginep di mana pas di Kuta Mandalika?', 'Pilih satu, nanti DP-nya Nadia yang urus.', [
-                ['Villa Sasak', 'Ada kolam, ± Rp1,6 jt/malam', ['Hanif', 'Raka', 'Salsa']],
-                ['Homestay Bu Ani', 'Sarapan gratis, ± Rp900 rb/malam', ['Nadia']],
-                ['Hostel dekat pantai', 'Paling murah, ± Rp650 rb/malam', ['Tari']],
+            [$trip->id, 'Nginep di mana pas di Kuta Mandalika?', 'Pilih satu, nanti DP-nya Yuli yang urus.', [
+                ['Villa Sasak', 'Ada kolam, ± Rp1,6 jt/malam', ['Hanif', 'Layali', 'Rahmi']],
+                ['Homestay Bu Ani', 'Sarapan gratis, ± Rp900 rb/malam', ['Yuli']],
+                ['Hostel dekat pantai', 'Paling murah, ± Rp650 rb/malam', ['Dita']],
             ]],
             [$trip->id, 'Naik Bukit Pergasingan jadi nggak?', 'Treking ± 2 jam, start sore biar dapat sunset.', [
-                ['Gas!', null, ['Raka', 'Bima']],
-                ['Lihat kondisi', null, ['Fajar']],
-                ['Nggak, aku jaga barang', null, ['Dimas']],
+                ['Gas!', null, ['Layali', 'Ica']],
+                ['Lihat kondisi', null, ['Haqin']],
+                ['Nggak, aku jaga barang', null, ['Imah']],
             ]],
             [null, 'Tujuan trip Jilid 3?', 'Mulai dipikirin dari sekarang biar nggak wacana.', [
-                ['Labuan Bajo', null, ['Hanif', 'Tari']],
+                ['Labuan Bajo', null, ['Hanif', 'Dita']],
                 ['Toraja', null, []],
-                ['Belitung', null, ['Salsa']],
-                ['Dieng', null, ['Dimas']],
+                ['Belitung', null, ['Rahmi']],
+                ['Dieng', null, ['Imah']],
             ]],
         ];
 

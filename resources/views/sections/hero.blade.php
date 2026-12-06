@@ -1,3 +1,7 @@
+@php
+    // Foto hero: file di public/ / storage / URL; kalau file belum ada pakai foto cadangan
+    $fotoHero = fn (?string $path, string $cadangan) => \App\Models\Member::resolveImage($path, $cadangan, 'Kita');
+@endphp
 {{-- ==================== HERO: KOLASE SCRAPBOOK & VIDEO LANDING ==================== --}}
     <section id="top" class="pt-10 pb-20 sm:pt-16 sm:pb-24 px-4 sm:px-8 overflow-hidden">
         <div class="max-w-6xl mx-auto">
@@ -71,9 +75,9 @@
                         <!-- Polaroid Video Landing (lebar, paling atas) -->
                         <div class="col-span-2 polaroid-card -rotate-1 relative mx-auto w-full" style="transform-origin:center">
                             <div class="washi-tape washi-tape-sunset"></div>
-                            @php($heroVideo = $settings['hero_video'] ?? null)
+                            @php $heroVideo = $settings['hero_video'] ?? null; @endphp
                             <div class="relative rounded overflow-hidden bg-charcoal-900 aspect-video" x-data="heroVideo">
-                                <img src="https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=80" onerror="this.onerror=null;this.src='https://placehold.co/1200x675/FF6B4A/FFFFFF?text=Video+Trip+Kita'" alt="Video trip geng kita" class="absolute inset-0 w-full h-full object-cover">
+                                <img src="{{ $fotoHero($settings['hero_foto_kanan'], 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=80') }}" alt="Video trip geng kita" class="absolute inset-0 w-full h-full object-cover">
                                 @if ($heroVideo && is_file(public_path($heroVideo)))
                                     <video x-ref="video" src="{{ asset($heroVideo) }}" autoplay muted loop playsinline preload="auto"
                                            @playing="ready = true" @timeupdate.once="ready = true" x-on:error="ready = false; $el.remove()"
@@ -104,18 +108,18 @@
                         <!-- Polaroid Utama Kiri -->
                         <div class="polaroid-card -rotate-2 relative mt-4">
                             <div class="washi-tape"></div>
-                            <img src="https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=700&q=80" onerror="this.onerror=null;this.src='https://placehold.co/600x700/F4B942/1E1E1E?text=Roadtrip+Ber8'" alt="Jalan bareng teman" class="w-full h-48 sm:h-60 object-cover rounded">
+                            <img src="{{ $fotoHero($settings['hero_foto_kiri'], 'https://images.unsplash.com/photo-1527631746610-bca00a040d60?auto=format&fit=crop&w=700&q=80') }}" alt="{{ $settings['hero_foto_kiri_teks'] }}" class="w-full h-48 sm:h-60 object-cover rounded">
                             <p class="font-hand text-xl sm:text-2xl text-charcoal-900 text-center mt-2.5 leading-none">
-                                Formasi lengkap sebelum tepar!
+                                {{ $settings['hero_foto_kiri_teks'] }}
                             </p>
                         </div>
 
                         <!-- Polaroid Kanan Atas -->
                         <div class="polaroid-card rotate-2 relative">
                             <div class="washi-tape washi-tape-sage"></div>
-                            <img src="https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=700&q=80" onerror="this.onerror=null;this.src='https://placehold.co/600x600/4A7C59/FFFFFF?text=Sunset+Vibes'" alt="Tertawa bersama" class="w-full h-44 sm:h-52 object-cover rounded">
+                            <img src="{{ $fotoHero($settings['hero_foto_kanan'], 'https://images.unsplash.com/photo-1511632765486-a01980e01a18?auto=format&fit=crop&w=700&q=80') }}" alt="{{ $settings['hero_foto_kanan_teks'] }}" class="w-full h-44 sm:h-52 object-cover rounded">
                             <p class="font-hand text-xl sm:text-2xl text-charcoal-900 text-center mt-2.5 leading-none">
-                                Ketawa ngakak di pinggir jalan
+                                {{ $settings['hero_foto_kanan_teks'] }}
                             </p>
                         </div>
 

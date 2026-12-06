@@ -23,3 +23,10 @@ Homestead.json
 Homestead.yaml
 Thumbs.db
 /.claude
+
+# Foto & video asli geng (repo publik): simpan lokal saja
+/public/images/anggota/*
+!/public/images/anggota/.gitkeep
+/public/images/kenangan/
+/public/video/*
+!/public/video/.gitkeep

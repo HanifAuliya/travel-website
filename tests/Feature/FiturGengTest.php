@@ -44,7 +44,7 @@ class FiturGengTest extends TestCase
     {
         $poll = Poll::query()->whereNotNull('trip_id')->first();
         [$a, $b] = $poll->options->take(2)->all();
-        $dimas = Member::query()->where('name', 'Dimas')->first();
+        $dimas = Member::query()->where('name', 'Imah')->first();
 
         Livewire::test(Voting::class, ['tripId' => Trip::next()->id])
             ->call('pilihAnggota', $dimas->id)
@@ -158,11 +158,11 @@ class FiturGengTest extends TestCase
 
         $kuis->assertSet('fase', 'selesai')
             ->assertSet('skor', Kuis::JUMLAH_SOAL)
-            ->set('nama', 'Raka')
+            ->set('nama', 'Layali')
             ->call('simpanSkor')
-            ->assertSee('Raka');
+            ->assertSee('Layali');
 
-        $this->assertDatabaseHas('quiz_scores', ['nama' => 'Raka', 'skor' => Kuis::JUMLAH_SOAL]);
+        $this->assertDatabaseHas('quiz_scores', ['nama' => 'Layali', 'skor' => Kuis::JUMLAH_SOAL]);
     }
 
     public function test_kuis_tidak_bisa_menjawab_dua_kali(): void

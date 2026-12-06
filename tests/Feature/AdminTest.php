@@ -64,7 +64,7 @@ class AdminTest extends TestCase
     public function test_admin_bisa_catat_ubah_hapus_setoran(): void
     {
         $this->actingAs($this->admin());
-        $dimas = Member::query()->where('name', 'Dimas')->first();
+        $dimas = Member::query()->where('name', 'Imah')->first();
         $trip = Trip::next();
 
         $kelola = Livewire::test(Kelola::class, ['resource' => 'setoran'])
@@ -232,7 +232,7 @@ class AdminTest extends TestCase
     {
         Storage::fake('public');
         $this->actingAs($this->admin());
-        $raka = Member::query()->where('name', 'Raka')->first();
+        $raka = Member::query()->where('name', 'Layali')->first();
 
         Livewire::test(Kelola::class, ['resource' => 'anggota'])
             ->call('ubah', $raka->id)

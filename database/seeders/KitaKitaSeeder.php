@@ -41,7 +41,7 @@ class KitaKitaSeeder extends Seeder
             'gang_tagline' => 'bukan wacana lagi!',
             'hero_desc' => 'Berawal dari "yuk gas kapan-kapan" di grup chat, akhirnya beneran berangkat berdelapan! Ini tempat nyimpen foto aib, cerita nyasar gara-gara salah baca maps, dan tawa paling lepas tahun ini.',
             'hero_quote' => 'Yang penting jalan dulu, urusan capek dipikir pas pulang~',
-            'hero_video' => 'video/landing.mp4',
+            'hero_video' => 'video/landing.mov',
             'footer_quote' => 'Bukan soal seberapa jauh perginya, tapi sama siapa perginya.',
         ];
         foreach ($data as $key => $value) {
@@ -52,49 +52,11 @@ class KitaKitaSeeder extends Seeder
     /** @return array<int, Member> keyed by urutan (1-8) */
     private function members(): array
     {
-        $u = fn (string $id) => "https://images.unsplash.com/photo-{$id}?auto=format&fit=crop&w=500&q=80";
-        $rows = [
-            ['Hanif', 'Si Tukang Foto & Arsip', 'Selalu bawa kamera & rekam momen candid', '1507003211169-0a1dd7228f2d',
-                'Pawang kamera geng kita! Rela jongkok, manjat batu, atau lari duluan demi dapetin angle foto terbaik buat 7 temannya.',
-                '“Tahan gaya dulu woy, jangan merem!”', 'Galeri HP-nya penuh foto aib anak-anak pas tidur di mobil.'],
-            ['Raka', 'Tukang Nyetir & Maps', 'Nyetir santai asal kopi hitam aman', '1500648767791-00dcc994a43e',
-                'Kapten jalanan andalan yang jago ngelewatin tanjakan curam maupun gang sempit gara-gara salah belok.',
-                '“Percaya sama gue, jalan tikus ini motong 20 menit!”', 'Pernah muter balik 3 kali gara-gara kelewatan plang warung.'],
-            ['Nadia', 'Bendahara Galak', 'Catat pengeluaran sampai ke parkir Rp2.000', '1494790108377-be9c29b29330',
-                'Menteri keuangan super teliti. Tanpa Nadia, uang kas pasti udah ludes di hari pertama buat jajan random.',
-                '“Struknya mana?! Jangan lupa transfer patungan ya!”', 'Bisa ngitung split bill berdelapan lebih cepat dari kalkulator.'],
-            ['Dimas', 'Tukang Tidur di Mobil', 'Baru jalan 5 menit langsung merem', '1519085360753-af0119f7cbe7',
-                'Spesialis tidur di segala medan dan posisi. Ajaibnya, begitu nyampe tempat makan langsung melek 100%.',
-                '“Udah nyampe mana nih? Kok cepet banget?”', 'Punya 50 foto tidur mangap yang diabadikan Hanif.'],
-            ['Salsa', 'Radar Kuliner & Jajan', 'Save puluhan tempat makan viral sejak H-30', '1438761681033-6461ffad8d80',
-                'Penyelamat perut keroncongan. Semua rekomendasi warung kaki lima sampai kafe hidden gem ada di tangannya.',
-                '“Katanya bakso di pengkolan depan enak banget, mampir yuk!”', "Selalu bilang 'aku kenyang' tapi ngabisin sisa makanan teman."],
-            ['Fajar', 'DJ Mobil & Badut Geng', 'Putar lagu galau 2000-an pas lagi macet', '1506794778202-cad84cf45f1d',
-                'Pencair suasana paling ampuh. Garing atau receh, jokes-nya selalu bikin satu mobil ketawa ngakak.',
-                '“Volume gedein dong, bagian reff-nya nih!”', 'Suaranya paling kencang pas karaokean di jalan, tapi paling fals.'],
-            ['Tari', 'Alarm Berjalan & Planner', 'Gedor pintu kamar pas subuh', '1534528741775-53994a69daeb',
-                'Orang paling disiplin soal waktu biar itinerary nggak cuma jadi wacana di atas kertas.',
-                '“Woy bangun! Katanya mau ngejar sunrise?!”', 'Dia yang paling rajin bangunin, tapi mandi dan dandan-nya paling lama.'],
-            ['Bima', 'Ahli Bagasi & Logistik', 'Main Tetris nyusun 8 koper di bagasi', '1522075469751-3a6694fb2f61',
-                'Manusia serba siap sedia. Dari kabel roll, jas hujan plastik, sampai obat masuk angin semua ada di tasnya.',
-                '“Sini tasnya gue yang atur, pasti muat!”', 'Tas punggungnya lebih berat dari koper dua orang digabung.'],
-        ];
-
         $members = [];
-        foreach ($rows as $i => [$name, $nick, $habit, $photo, $bio, $quote, $fun]) {
-            $no = $i + 1;
-            $members[$no] = Member::create([
-                'urutan' => $no,
-                'name' => $name,
-                'nickname' => $nick,
-                'habit' => $habit,
-                'bio' => $bio,
-                'quote' => $quote,
-                'fun_fact' => $fun,
-                'avatar' => "images/anggota/anggota{$no}.jpg",
-                'avatar_fallback' => $u($photo),
-            ]);
+        foreach (require __DIR__ . '/data/anggota.php' as $slot => $data) {
+            $members[$slot] = Member::create($data + ['avatar_fallback' => null]);
         }
+        ksort($members);
 
         return $members;
     }
@@ -105,13 +67,13 @@ class KitaKitaSeeder extends Seeder
         $rows = [
             ['Lautan Awan Puncak', 'Puncak & Alam', '1464822759023-fed622ff2c3b', 'Menggigil bareng jam 5 pagi!', 'Hanif', 'Hari 1 • 05:15',
                 'Berangkat jam 3 pagi dari penginapan sambil setengah merem. Begitu nyampe puncak dan lihat kabut pelan-pelan kebuka, semuanya langsung teriak kegirangan!'],
-            ['Warung Mie Pinggir Jalan', 'Jajan & Nongkrong', '1555396273-367ea4eb4db5', 'Mie rebus terenak sedunia', 'Salsa', 'Hari 1 • 08:30',
+            ['Warung Mie Pinggir Jalan', 'Jajan & Nongkrong', '1555396273-367ea4eb4db5', 'Mie rebus terenak sedunia', 'Rahmi', 'Hari 1 • 08:30',
                 'Turun dari gunung perut bunyi semua. Ketemu warung kayu sederhana, pesan 8 mie rebus telur + 2 piring gorengan panas. Ludes dalam 7 menit!'],
             ['Debat Maps di Simpang Tiga', 'Candid & Aib', '1539635278303-d4002c07eae3', 'Kiri atau kanan nih bos?!', 'Hanif', 'Hari 2 • 11:20',
-                'Momen legendaris pas sinyal hilang total. Raka dan Dimas adu argumen baca arah mata angin sementara yang lain sibuk ngemil keripik di belakang.'],
-            ['Golden Hour Pantai Selatan', 'Pantai & Sunset', '1507525428034-b723cf961d3e', 'Langitnya kayak lukisan~', 'Nadia', 'Hari 3 • 17:40',
+                'Momen legendaris pas sinyal hilang total. Layali dan Imah adu argumen baca arah mata angin sementara yang lain sibuk ngemil keripik di belakang.'],
+            ['Golden Hour Pantai Selatan', 'Pantai & Sunset', '1507525428034-b723cf961d3e', 'Langitnya kayak lukisan~', 'Yuli', 'Hari 3 • 17:40',
                 'Duduk berjejer di pasir pantai nungguin matahari tenggelam. Nggak ada yang main HP, semuanya ngobrol santai soal rencana masa depan.'],
-            ['Karaoke Dadakan di Mobil', 'Candid & Aib', '1527631746610-bca00a040d60', 'Suara pas-pasan, semangat 100%', 'Fajar', 'Hari 3 • 20:15',
+            ['Karaoke Dadakan di Mobil', 'Candid & Aib', '1527631746610-bca00a040d60', 'Suara pas-pasan, semangat 100%', 'Haqin', 'Hari 3 • 20:15',
                 'Perjalanan pulang dari pantai ke kota ditemani playlist lagu nostalgia. Semua ikut teriak nyanyi sampai suara serak.'],
             ['Ngopi Sore Hutan Pinus', 'Puncak & Alam', '1476514525535-07fb3b4ae5f1', 'Adem banget parah!', 'Hanif', 'Hari 4 • 15:00',
                 'Nemu spot ngopi di tengah hutan pinus yang sepi. Duduk melingkar di kursi lipat sambil main kartu UNO sampai sore.'],
@@ -128,10 +90,10 @@ class KitaKitaSeeder extends Seeder
     {
         $u = fn (string $id) => "https://images.unsplash.com/photo-{$id}?auto=format&fit=crop&w=600&q=80";
         $rows = [
-            ['Titik Kumpul', 'Jakarta', -6.1754, 106.8272, 'Hari 1 • 03:30', 'Jemput 8 orang di 8 titik beda. Bima main Tetris di bagasi.', '1555899434-94d1368aa7af', true],
+            ['Titik Kumpul', 'Jakarta', -6.1754, 106.8272, 'Hari 1 • 03:30', 'Jemput 8 orang di 8 titik beda. Ica main Tetris di bagasi.', '1555899434-94d1368aa7af', true],
             ['Hutan Pinus Mangunan', 'Bantul, Yogyakarta', -7.9265, 110.4310, 'Hari 1 • 15:00', 'Ngopi sore di kursi lipat sambil main UNO sampai gelap.', '1476514525535-07fb3b4ae5f1', false],
-            ['Nyasar Jalan Tikus', 'Perkebunan, Jawa Timur', -7.8700, 112.5200, 'Hari 2 • 11:20', "Rute 'motong 20 menit' versi Raka. Nyasar 15 km tapi view-nya juara.", '1539635278303-d4002c07eae3', false],
-            ['Puncak Bromo', 'Probolinggo, Jawa Timur', -7.9425, 112.9530, 'Hari 3 • 05:15', 'Lautan awan jam 5 pagi. Dimas akhirnya melek tanpa disuruh.', '1464822759023-fed622ff2c3b', false],
+            ['Nyasar Jalan Tikus', 'Perkebunan, Jawa Timur', -7.8700, 112.5200, 'Hari 2 • 11:20', "Rute 'motong 20 menit' versi Layali. Nyasar 15 km tapi view-nya juara.", '1539635278303-d4002c07eae3', false],
+            ['Puncak Bromo', 'Probolinggo, Jawa Timur', -7.9425, 112.9530, 'Hari 3 • 05:15', 'Lautan awan jam 5 pagi. Imah akhirnya melek tanpa disuruh.', '1464822759023-fed622ff2c3b', false],
             ['Pantai Balekambang', 'Malang Selatan', -8.4040, 112.5340, 'Hari 3 • 17:40', 'Golden hour, nggak ada yang main HP. Malam terakhir paling hangat.', '1507525428034-b723cf961d3e', false],
         ];
         foreach ($rows as $i => [$nama, $daerah, $lat, $lng, $tgl, $catatan, $foto, $awal]) {
@@ -146,14 +108,14 @@ class KitaKitaSeeder extends Seeder
     private function awards(array $members): void
     {
         $rows = [
-            ['📸', 'Paparazzi Abadi', 1, '1.200+ jepretan dalam 4 hari. Kira-kira 900 di antaranya aib.'],
-            ['🧭', 'Jalan Tikus Terbaik', 2, 'Janjinya motong 20 menit, kenyataannya nyasar 15 km. Tapi view-nya juara.'],
-            ['💰', 'Menteri Keuangan Tergalak', 3, 'Satu-satunya orang yang minta struk parkir Rp2.000.'],
-            ['😴', 'Raja Tidur Segala Medan', 4, 'Rekor: merem di menit ke-4 perjalanan. 50 foto tidur mangap terdokumentasi.'],
-            ['🍜', 'Radar Kuliner Terakurat', 5, '12 warung dalam 3 hari, dan semuanya enak. Katanya kenyang, tapi ngabisin punya orang.'],
-            ['🎤', 'Suara Fals, Semangat Juara', 6, 'Paling kencang di setiap reff, paling jauh dari nada aslinya.'],
-            ['⏰', 'Alarm Paling Berisik', 7, 'Gedor pintu jam 3 pagi, tapi tetap jadi yang terakhir selesai dandan.'],
-            ['🎒', 'Master Tetris Bagasi', 8, '8 koper, 3 kardus oleh-oleh, 1 galon. Semua muat. Fisika pun menyerah.'],
+            ['🤖', 'Duta Besar AI', 1, 'Semua pertanyaan dijawab cepat. Bukan sama dia sih, sama AI-nya.'],
+            ['🧭', 'Kapten Paling Dipatuhi', 2, 'Sekali bilang "ayo jalan", semua langsung nurut. Bahkan Haqin.'],
+            ['📸', 'Paparazzi Abadi', 7, '1.200+ jepretan dalam 4 hari, dan dia sendiri cuma muncul di 3 foto.'],
+            ['📢', 'Toa Berjalan', 6, 'Desibel tertinggi di setiap perjalanan. Mobil jadi nggak butuh speaker.'],
+            ['🤫', 'Hemat Kata Terbaik', 4, 'Ngomong paling sedikit, tapi sekali nyeletuk paling bikin ngakak.'],
+            ['😤', 'Pawang Terbaik Tahun Ini', 3, 'Sukses bikin Rahmi berangkat tepat waktu… sekali.'],
+            ['💄', 'Ratu Glowing Anti Buru-Buru', 5, 'Rekor dandan 40 menit. Hasilnya? Paling cakep di semua foto.'],
+            ['⏳', 'Anggota Paling Dinanti', 8, 'Fotonya belum nyampe, tapi tempatnya selalu disisain.'],
         ];
         foreach ($rows as $i => [$ikon, $kategori, $no, $alasan]) {
             Award::create([
@@ -181,9 +143,9 @@ class KitaKitaSeeder extends Seeder
             'DP penginapan lunas',
             'Tiket pesawat dibeli',
             'Cuti kantor/kampus di-ACC',
-            'Itinerary final dari Tari',
-            'Uang kas terkumpul (cek Nadia)',
-            'Playlist mobil siap (Fajar)',
+            'Itinerary final dari Dita',
+            'Uang kas terkumpul (cek Yuli)',
+            'Playlist mobil siap (Haqin)',
             'Packing list dibagi ke grup',
         ];
         foreach ($items as $i => $label) {
@@ -196,9 +158,9 @@ class KitaKitaSeeder extends Seeder
             ['Titik Kumpul Bandara', 'Soekarno-Hatta, Tangerang', -6.1256, 106.6559, 'Hari 1 • 05:00', 'Kumpul di Terminal 3. Yang telat bayarin kopi semua orang.', '1436491865332-7a61a109cc05', true],
             ['Pantai Kuta Mandalika', 'Lombok Tengah', -8.8955, 116.2900, 'Hari 1 • Sore', 'Check-in, lempar koper, langsung nyebur. Pasir merica katanya.', '1507525428034-b723cf961d3e', false],
             ['Bukit Merese', 'Lombok Tengah', -8.9010, 116.3260, 'Hari 1 • Sunset', 'Wajib foto formasi 8 orang lompat bareng. Latihan dari sekarang.', '1469474968028-56623f02e42e', false],
-            ['Sate Rembiga', 'Mataram', -8.5650, 116.1080, 'Hari 2 • Siang', 'Misi kuliner utama Salsa. Pedasnya katanya level dendam.', '1529563021893-cc83c992d75d', false],
+            ['Sate Rembiga', 'Mataram', -8.5650, 116.1080, 'Hari 2 • Siang', 'Misi kuliner utama Rahmi. Pedasnya katanya level dendam.', '1529563021893-cc83c992d75d', false],
             ['Gili Trawangan', 'Lombok Utara', -8.3500, 116.0410, 'Hari 2–3', 'Sepedaan keliling pulau, snorkeling bareng penyu, nggak ada motor!', '1544551763-46a013bb70d5', false],
-            ['Sembalun & Bukit Pergasingan', 'Kaki Rinjani, Lombok Timur', -8.3570, 116.5300, 'Hari 4 • Subuh', 'Opsi "kalau kuat". Dimas sudah dicatat sebagai yang paling mungkin menyerah.', '1464822759023-fed622ff2c3b', false],
+            ['Sembalun & Bukit Pergasingan', 'Kaki Rinjani, Lombok Timur', -8.3570, 116.5300, 'Hari 4 • Subuh', 'Opsi "kalau kuat". Imah sudah dicatat sebagai yang paling mungkin menyerah.', '1464822759023-fed622ff2c3b', false],
         ];
         foreach ($rencana as $i => [$nama, $daerah, $lat, $lng, $tgl, $catatan, $foto, $awal]) {
             $trip->stops()->create([
@@ -216,16 +178,16 @@ class KitaKitaSeeder extends Seeder
             'alamat' => 'Jl. Wacana No. 8, Grup WA',
             'nomor' => 'TRIP-001',
             'periode' => '26–29 Mei 2026',
-            'kasir' => 'Nadia (galak)',
+            'kasir' => 'Yuli (galak)',
             'jumlah_orang' => 8,
             'kas_terkumpul' => 9906000,
             'pesan' => "Terima kasih sudah jalan bareng!\nBarang yang sudah dimakan tidak dapat dikembalikan.",
             // baris: "statistik-N" / "pengeluaran-N" (N mulai dari 1), atau "total" / "sisa"
             'anotasi' => [
-                ['teks' => 'gara-gara Salsa nambah terus', 'sisi' => 'kiri', 'baris' => 'statistik-2'],
-                ['teks' => 'Dimas: "cuma merem bentar"', 'sisi' => 'kanan', 'baris' => 'statistik-4'],
+                ['teks' => 'gara-gara Rahmi nambah terus', 'sisi' => 'kiri', 'baris' => 'statistik-2'],
+                ['teks' => 'Imah: "cuma merem bentar"', 'sisi' => 'kanan', 'baris' => 'statistik-4'],
                 ['teks' => 'yang ini jangan dibahas lagi', 'sisi' => 'kiri', 'baris' => 'pengeluaran-7'],
-                ['teks' => 'Nadia bangga banget sama angka ini', 'sisi' => 'kanan', 'baris' => 'sisa'],
+                ['teks' => 'Yuli bangga banget sama angka ini', 'sisi' => 'kanan', 'baris' => 'sisa'],
             ],
         ]);
 
@@ -233,9 +195,9 @@ class KitaKitaSeeder extends Seeder
             ['Jarak ditempuh', '1.027', 'km'],
             ['Mie rebus telur', '16', 'porsi'],
             ['Foto diambil', '1.284', 'file'],
-            ['Jam tidur Dimas di mobil', '11', 'jam'],
+            ['Jam tidur Imah di mobil', '11', 'jam'],
             ['Nyasar', '3', 'kali'],
-            ['Putar balik (Raka)', '7', 'kali'],
+            ['Putar balik (Layali)', '7', 'kali'],
             ['Lagu galau diputar', '42', 'lagu'],
             ['Gelas kopi', '37', 'gelas'],
         ];
@@ -260,8 +222,8 @@ class KitaKitaSeeder extends Seeder
     private function guestbook(): void
     {
         $rows = [
-            ['Raka', 'Tim Kursi Depan Terbaik', 'Thanks Fajar & Dimas yang udah nemenin nyetir (walau Dimas lebih banyak tidurnya). Kapan kita gas lagi?', 'bg-sunset-400/25'],
-            ['Nadia', 'Sisa Kas Aman Sentosa', 'Bangga sama kalian semua yang bayar patungan tepat waktu. Sisa kas Rp45.000 kita simpen buat dana awal trip berikutnya!', 'bg-white'],
+            ['Layali', 'Tim Kursi Depan Terbaik', 'Thanks Haqin & Imah yang udah nemenin nyetir (walau Imah lebih banyak tidurnya). Kapan kita gas lagi?', 'bg-sunset-400/25'],
+            ['Yuli', 'Sisa Kas Aman Sentosa', 'Bangga sama kalian semua yang bayar patungan tepat waktu. Sisa kas Rp45.000 kita simpen buat dana awal trip berikutnya!', 'bg-white'],
             ['Hanif', 'Capek Ngedit Foto Tapi Puas!', 'Total jepretan ada 1.200 lebih guys! Makasih udah mau nurut disuruh gaya aneh-aneh. Next trip wajib lebih lama!', 'bg-mustard-300/80'],
         ];
         foreach ($rows as $i => [$author, $title, $message, $color]) {
