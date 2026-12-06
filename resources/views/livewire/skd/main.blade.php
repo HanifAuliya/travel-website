@@ -110,6 +110,7 @@
                     @else
                         <p class="font-hand text-3xl text-charcoal-800 melayang">nunggu {{ $namaHost }} mulai… ⏳</p>
                     @endif
+                    @include('livewire.skd.partials.putus')
                 </div>
             </div>
 
@@ -250,6 +251,7 @@
                     @if ($host && $jawabanSoal->whereIn('pemain_id', $aktif->pluck('id'))->count() < $aktif->count())
                         <button type="button" wire:click="tutupSoal" wire:confirm="Tutup soal sekarang? Yang belum jawab dapat nilai 0 ya." class="mt-5 px-4 py-2 rounded-xl bg-white hover:bg-mustard-300 text-sm font-extrabold border-2 border-charcoal-900">⏭️ Tutup soal & bahas</button>
                     @endif
+                    @include('livewire.skd.partials.putus')
                 </div>
             @else
                 {{-- Pembahasan & trik --}}
@@ -329,7 +331,7 @@
                             <span class="w-8 text-center font-display font-extrabold text-xl">{{ $b['posisi'] }}</span>
                             @include('livewire.skd.partials.avatar', ['k' => $k, 'ukuran' => 'w-10 h-10 text-xl'])
                             <div class="flex-1 min-w-0">
-                                <div class="font-bold text-charcoal-900 truncate">{{ $b['pemain']->nama }} @if ($ini)<span class="font-hand text-lg text-sunset-600">(kamu)</span>@endif @if ($b['pemain']->keluar)<span class="text-[11px] font-bold text-stone-500">🚪 keluar</span>@endif</div>
+                                <div class="font-bold text-charcoal-900 truncate">{{ $b['pemain']->nama }} @if ($ini)<span class="font-hand text-lg text-sunset-600">(kamu)</span>@endif @if ($b['pemain']->keluar)<span class="text-[11px] font-bold text-stone-500">🚪 keluar</span>@endif @if ($b['pemain']->mulai_nomor > 0)<span class="text-[11px] font-bold text-stone-500">⏱️ nyusul dari soal {{ $b['pemain']->mulai_nomor + 1 }}</span>@endif</div>
                                 <div class="text-[11px] font-bold text-stone-500">{{ $b['benar'] }} jawaban terbaik · {{ number_format($b['waktu'] / 1000, 0) }} dtk</div>
                             </div>
                             @if ($gerak > 0)<span class="text-sage-700 font-extrabold text-sm">▲{{ $gerak }}</span>

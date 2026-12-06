@@ -23,6 +23,9 @@ class Main extends Component
 
     public string $karakter = '';
 
+    /** Status tiap pemain di render sebelumnya [id => [status, nama]] — buat kabar "X keluar / masuk / putus". */
+    public array $jejak = [];
+
     public function mount(SkdRoom $room): void
     {
         $this->roomId = $room->id;
@@ -57,9 +60,10 @@ class Main extends Component
 
     /**
      * Masuk room pakai karakter. Satu karakter cuma bisa dipegang satu orang:
-     *  - karakter yang pemainnya masih online di room → ditolak;
-     *  - karakter yang pemainnya sudah keluar / putus jaringan (nggak ada detak > 15 dtk) → masuk lagi
-     *    sebagai pemain yang sama, skor & jawabannya tetap.
+     *  - karakter yang masih dipegang pemain di room (belum Keluar) → ditolak, kecuali dari HP/browser yang sama
+     *    (putus jaringan lalu buka lagi = masuk lagi, skor tetap);
+     *  - karakter yang pemainnya sudah pencet Keluar / dilepas host → bisa dipakai masuk lagi.
+     * Room yang sudah jalan tetap bisa dimasuki: pemain baru nyusul mulai soal yang sedang berjalan.
      */
     public function masuk(): void
     {
@@ -73,8 +77,11 @@ class Main extends Component
 
         $sesi = SkdPemain::tokenSesi();
         $pemain = $room->pemain()->where('karakter', $this->karakter)->first();
-        if ($pemain && $pemain->online() && ! $pemain->milik($sesi)) {
-            $this->addError('karakter', Karakter::cari($this->karakter)['nama'] . ' lagi dipakai di room ini. Pilih karakter lain ya.');
+        if ($pemain && ! $pemain->keluar && ! $pemain->milik($sesi)) {
+            $nama = Karakter::cari($this->karakter)['nama'];
+            $this->addError('karakter', $pemain->online()
+                ? "$nama lagi dipakai di room ini. Pilih karakter lain ya."
+                : "$nama masih kecatat di room ini. Kalau itu kamu dari HP lain, minta host pencet 🔓 Lepas dulu ya.");
 
             return;
         }
@@ -94,6 +101,7 @@ class Main extends Component
                 $pemain = SkdPemain::create([
                     'room_id' => $room->id, 'nama' => Karakter::cari($this->karakter)['nama'], 'karakter' => $this->karakter,
                     'sesi' => $sesi, 'terlihat_at' => now(),
+                    'mulai_nomor' => $room->status === 'main' ? $room->nomor : 0,
                 ]);
             } catch (UniqueConstraintViolationException) {
                 // ada yang pencet masuk pakai karakter yang sama barengan
@@ -103,6 +111,9 @@ class Main extends Component
             }
             if (! $room->host_id) {
                 $room->update(['host_id' => $pemain->id]);
+            }
+            if ($pemain->mulai_nomor > 0 || ($room->status === 'main' && $room->fase !== 'soal')) {
+                $this->kabar(['teks' => "⏱️ Kamu nyusul mulai soal " . ($room->nomor + 1) . ". Soal sebelumnya nggak dihitung, santai aja!", 'jenis' => 'info']);
             }
         }
 
@@ -119,6 +130,66 @@ class Main extends Component
         }
         session()->forget("skd.pemain.{$this->roomId}");
         $this->redirectRoute('skd', navigate: false);
+    }
+
+    /** Host melepas karakter pemain yang putus (mis. dia ganti HP/browser), biar bisa dipilih lagi. */
+    public function lepas(int $pemainId): void
+    {
+        $room = $this->room();
+        abort_unless($this->sayaHost($room), 403);
+        $pemain = $room->pemain()->find($pemainId);
+        if (! $pemain || $pemain->id === $this->saya()?->id || $pemain->online()) {
+            return;
+        }
+        $room->keluar($pemain);
+        $this->kabar(['teks' => "🔓 {$pemain->nama} dilepas, karakternya bisa dipakai masuk lagi.", 'jenis' => 'info']);
+    }
+
+    private function kabar(array ...$daftar): void
+    {
+        $this->dispatch('kabar-skd', daftar: $daftar);
+    }
+
+    /** Bandingkan status pemain dengan render sebelumnya → kabar ke layar (selain diri sendiri). */
+    private function kabarPerubahan($pemain, ?SkdPemain $saya, SkdRoom $room): void
+    {
+        $sekarang = $pemain->mapWithKeys(fn (SkdPemain $p) => [
+            $p->id => [$p->keluar ? 'keluar' : ($p->online() ? 'on' : 'off'), $p->nama, $p->mulai_nomor],
+        ])->all();
+        $lama = $this->jejak;
+        $this->jejak = $sekarang;
+        if (! $lama) {
+            return; // render pertama: cuma ambil patokan
+        }
+
+        $kabar = [];
+        foreach ($sekarang as $id => [$status, $nama, $mulai]) {
+            if ($id === $saya?->id) {
+                continue;
+            }
+            $dulu = $lama[$id][0] ?? null;
+            $teks = match (true) {
+                $dulu === null && $status !== 'keluar' => $mulai > 0
+                    ? "👋 $nama nyusul masuk di soal " . ($mulai + 1) . '!'
+                    : "👋 $nama masuk room!",
+                $dulu !== 'keluar' && $status === 'keluar' => "🚪 $nama keluar dari room",
+                $dulu === 'keluar' && $status !== 'keluar' => "🔁 $nama masuk lagi!",
+                $dulu === 'on' && $status === 'off' => "📵 $nama putus koneksi…",
+                $dulu === 'off' && $status === 'on' => "🔌 $nama udah nyambung lagi!",
+                default => null,
+            };
+            if ($teks) {
+                $kabar[] = ['teks' => $teks, 'jenis' => in_array($status, ['keluar', 'off'], true) ? 'pergi' : 'datang'];
+            }
+        }
+        foreach (array_diff_key($lama, $sekarang) as $id => [, $nama]) {
+            if ($id !== $saya?->id) {
+                $kabar[] = ['teks' => "🚪 $nama keluar dari room", 'jenis' => 'pergi'];
+            }
+        }
+        if ($kabar) {
+            $this->kabar(...$kabar);
+        }
     }
 
     public function siap(): void
@@ -182,7 +253,10 @@ class Main extends Component
         }
         $pemain = $room->pemain()->orderBy('id')->get();
         $aktif = $pemain->where('keluar', false)->values();
-        $dipakai = $pemain->filter(fn (SkdPemain $p) => $p->online())->pluck('karakter')->all();
+        $token = SkdPemain::tokenSesi();
+        // Masih dipegang orang (belum Keluar) → nggak bisa dipilih; kecuali punya browser ini sendiri
+        $dipakai = $pemain->filter(fn (SkdPemain $p) => ! $p->keluar && ! $p->milik($token))->pluck('karakter')->all();
+        $this->kabarPerubahan($pemain, $saya, $room);
         $soal = $room->status === 'main' ? $room->soalSekarang() : null;
 
         $data = [
@@ -194,7 +268,8 @@ class Main extends Component
             'tandaJeda' => $room->tandaJeda(),
             'karakterList' => Karakter::semua(),
             'dipakai' => $dipakai, // lagi dipegang orang yang online → nggak bisa dipilih
-            'diRoom' => array_values(array_diff($pemain->pluck('karakter')->all(), $dipakai)), // keluar / putus → bisa masuk lagi
+            'diRoom' => array_values(array_diff($pemain->pluck('karakter')->all(), $dipakai)), // sudah keluar / punya sendiri → masuk lagi
+            'putus' => $aktif->filter(fn (SkdPemain $p) => ! $p->online() && $p->id !== $saya?->id)->values(),
             'soal' => $soal,
             'urutan' => $soal ? $soal->urutanOpsi($room->kode) : [],
             'jawabanSoal' => $soal ? $room->jawaban()->where('nomor', $room->nomor)->get()->keyBy('pemain_id') : collect(),

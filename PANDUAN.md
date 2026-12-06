@@ -29,6 +29,7 @@ Semua isi website diedit lewat **`/admin`** (ada link "🛠️ Admin" di footer)
 - **Scrapbook**: anggota, award, peta jejak, foto galeri, momen receh, **struk trip** (editor khusus), buku tamu, skor kuis, teks situs (nama geng, hero + statistiknya, kata pengantar struk, footer).
 - **Editor struk**: kepala struk, baris pengeluaran & statistik, dan coretan tangan diisi di satu halaman, dengan pratinjau struk di sebelah kanan yang ikut berubah. Semua tersimpan otomatis.
 - Field foto (anggota, foto galeri, peta) bisa **upload langsung** dari admin, atau tempel URL/path.
+- Tiap **Ubah / Tambah** data muncul **🧾 struk perubahan** di samping form: nilai lama dicoret → nilai baru disorot, ikut berubah selagi mengetik, plus jumlah perubahannya. Cek dulu di struk itu sebelum pencet Simpan.
 
 Akun admin:
 - Diambil dari `.env`: `ADMIN_EMAIL` & `ADMIN_PASSWORD` (dibuat saat `php artisan migrate:fresh --seed`).
@@ -55,7 +56,9 @@ Di tabel `stops`: `trip_id` kosong = sudah dikunjungi, `trip_id` terisi = rencan
 - **Buat room**: pilih karakter (salah satu dari kita berdelapan — nama ikut otomatis, maks. 8 orang per room), pilih subtes (TWK/TIU/TKP, boleh campur) & kategori, jumlah soal, waktu per soal (atau santai), live score tiap 5/10 soal, dan pembahasan nyala/mati. **Latihan Sendiri** = room satu orang yang langsung mulai.
 - **Gabung**: masukkan kode 4 huruf atau buka link `/skd/KODE`. Pemain baru boleh nyusul saat soal sudah jalan.
 - **Keluar & masuk lagi**: tombol **🚪 Keluar** ada di atas room. Yang keluar nggak ditunggu jawab/siap, skornya tetap; kalau host yang keluar, mahkota pindah ke pemain lain. Putus jaringan / ganti HP / habis keluar → buka link room, pilih karakter yang sama (tanda 🔁 lanjut) dan lanjut dengan skor yang sama.
-- **Satu karakter satu orang**: karakter yang pemainnya masih online (HP-nya masih ngirim detak tiap polling) dikunci 🔒 dan nggak bisa dipilih lagi. Kalau HP-nya putus > 15 detik atau pencet Keluar, karakter itu bisa diambil lagi untuk masuk lagi — HP lama otomatis lepas. Database juga menolak karakter kembar dalam satu room.
+- **Satu karakter satu orang**: karakter yang masih dipegang pemain di room (belum pencet Keluar) dikunci 🔒 — walau HP-nya lagi putus, orang lain nggak bisa nyerobot. HP/browser yang sama tetap bisa masuk lagi. Kalau orangnya ganti HP/browser, **host** pencet **🔓 Lepas** di kotak "📵 Lagi putus koneksi", lalu dia bisa pilih karakternya lagi (skor tetap). Database juga menolak karakter kembar dalam satu room.
+- **Kabar room**: pojok kanan atas muncul kabar kalau ada yang masuk, keluar, putus koneksi, atau nyambung lagi. Kalau koneksi HP sendiri putus muncul pita merah, dan begitu nyambung lagi ada kabar "✅ udah nyambung lagi".
+- **Telat masuk**: room yang sudah jalan tetap bisa dimasuki lewat link/kode. Yang telat nyusul mulai soal yang sedang berjalan (soal sebelumnya nggak dihitung), di klasemen ada tanda "⏱️ nyusul dari soal N".
 - **Alur**: soal → (semua jawab / waktu habis / host tutup) → kunci + **cara ngerjain** + **trik cepat** → tiap anggota pencet **✋ Siap lanjut** (semua siap = otomatis lanjut; host punya **⏩ Lanjut duluan** kalau ada yang kendala) → tiap N soal **live score** (naik/turun posisi) → hasil akhir: podium, nilai per subtes + perkiraan nilai SKD vs passing grade, kategori terlemah, dan daftar soal yang belum tepat beserta pembahasannya.
 - **Suara**: efek suara disintesis di browser (`resources/js/components/suara-skd.js`, tanpa file audio): soal baru, jawab, benar/salah, detak 5 detik terakhir, siap, live score, hasil akhir. Tombol **🔊 Suara** di atas room untuk mematikan (tersimpan di browser).
 - **Nilai**: TWK & TIU benar 5, salah 0; TKP sesuai bobot tiap opsi (1–5). Urutan opsi diacak per room supaya kunci nggak selalu di huruf yang sama.

@@ -29,6 +29,10 @@ class Kelola extends Component
 
     public array $data = [];
 
+    /** Nilai sebelum diubah (bentuk form), buat pratinjau "struk perubahan". Kosong = data baru. */
+    #[Locked]
+    public array $asli = [];
+
     /** Kata kunci pencarian (untuk resource yang punya daftar kolom 'cari'). */
     public string $cari = '';
 
@@ -79,6 +83,7 @@ class Kelola extends Component
 
             return $f['tipe'] === 'checkbox' ? (bool) $bawaan : (string) ($bawaan ?? '');
         })->all();
+        $this->asli = [];
     }
 
     public function ubah(string|int $id): void
@@ -90,12 +95,14 @@ class Kelola extends Component
         $this->unggah = [];
         $this->editId = $model->getKey();
         $this->data = collect($this->def()['field'])->map(fn ($f, $k) => $this->keForm($model, $k, $f['tipe']))->all();
+        $this->asli = $this->data;
     }
 
     public function batal(): void
     {
         $this->editId = null;
         $this->data = [];
+        $this->asli = [];
         $this->unggah = [];
         $this->resetValidation();
     }

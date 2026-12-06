@@ -49,4 +49,5 @@
             <p class="text-[11px] font-bold text-stone-500 mt-3">{{ $namaHost }} (host) bisa lanjut duluan kalau ada yang kendala</p>
         @endif
     @endif
+    @include('livewire.skd.partials.putus')
 </div>

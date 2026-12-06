@@ -3,4 +3,5 @@
     @include('sections.navbar')
     <livewire:skd.main :room="$room" />
     @include('sections.toast')
+    @include('skd.partials.kabar')
 </x-layouts.app>

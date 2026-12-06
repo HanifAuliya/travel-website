@@ -238,15 +238,120 @@ class LatihanSkdTest extends TestCase
             ->assertHasErrors('karakter');
         $this->assertSame('hp-layali', $layali->fresh()->sesi, 'Layali tetap dipegang HP-nya sendiri');
 
-        // HP Layali putus (nggak ada detak > 15 detik) → boleh masuk lagi, HP lama lepas
+        // HP Layali putus pun karakternya tetap terkunci (orang lain nggak bisa nyerobot)
         $this->travel(SkdPemain::BATAS_ONLINE + 1)->seconds();
+        Livewire::test(Main::class, ['room' => $room])
+            ->assertSee('🔒 dipakai')
+            ->set('karakter', $this->karakter('Layali'))
+            ->call('masuk')
+            ->assertHasErrors('karakter');
+        $this->assertSame('hp-layali', $layali->fresh()->sesi);
+
+        // HP Layali sendiri (sesi sama) tetap bisa masuk lagi
+        session(['skd.token' => 'hp-layali']);
         Livewire::test(Main::class, ['room' => $room])
             ->set('karakter', $this->karakter('Layali'))
             ->call('masuk')
             ->assertHasNoErrors();
-        $this->assertSame(SkdPemain::tokenSesi(), $layali->fresh()->sesi);
-        $this->assertFalse($layali->fresh()->milik('hp-layali'));
+        $this->assertSame($layali->id, session("skd.pemain.{$room->id}"));
         $this->assertSame(2, $room->pemain()->count());
+    }
+
+    public function test_host_bisa_melepas_karakter_yang_putus_supaya_bisa_dipakai_masuk_lagi(): void
+    {
+        $this->soal('TIU', 3);
+        [$room, [$hanif, $layali]] = $this->room();
+        $hanif->update(['sesi' => 'hp-hanif', 'terlihat_at' => now()]);
+        $layali->update(['sesi' => 'hp-layali-lama', 'terlihat_at' => now()]);
+        $room->mulai();
+
+        // Layali masih online → belum bisa dilepas
+        session(['skd.token' => 'hp-hanif', "skd.pemain.{$room->id}" => $hanif->id]);
+        Livewire::test(Main::class, ['room' => $room->fresh()])->call('lepas', $layali->id);
+        $this->assertFalse($layali->fresh()->keluar);
+
+        // Layali putus lama → host lepas
+        $this->travel(SkdPemain::BATAS_ONLINE + 1)->seconds();
+        Livewire::test(Main::class, ['room' => $room->fresh()])
+            ->assertSee('Lagi putus koneksi')
+            ->call('lepas', $layali->id)
+            ->assertDispatched('kabar-skd');
+        $this->assertTrue($layali->fresh()->keluar);
+
+        // Layali dari HP baru bisa masuk lagi sebagai pemain yang sama
+        session()->forget("skd.pemain.{$room->id}");
+        session(['skd.token' => 'hp-layali-baru']);
+        Livewire::test(Main::class, ['room' => $room->fresh()])
+            ->set('karakter', $this->karakter('Layali'))
+            ->call('masuk')
+            ->assertHasNoErrors();
+        $this->assertSame($layali->id, session("skd.pemain.{$room->id}"));
+        $this->assertFalse($layali->fresh()->keluar);
+        $this->assertSame(2, $room->pemain()->count());
+    }
+
+    public function test_bukan_host_nggak_bisa_melepas_karakter(): void
+    {
+        $this->soal('TIU', 3);
+        [$room, [$hanif, $layali]] = $this->room();
+        session(["skd.pemain.{$room->id}" => $layali->id]);
+        Livewire::test(Main::class, ['room' => $room])->call('lepas', $hanif->id)->assertForbidden();
+    }
+
+    public function test_pemain_telat_tetap_bisa_ikut_mulai_soal_yang_berjalan(): void
+    {
+        $this->soal('TIU', 5);
+        [$room, [$hanif, $layali]] = $this->room(['jumlah' => 5, 'klasemen_tiap' => 0]);
+        $room->mulai();
+        foreach ([$hanif, $layali] as $p) {
+            $room->jawab($p, $room->soalSekarang()->kunci);
+        }
+        $room->lanjut($room->tandaJeda()); // ke soal 2
+
+        Livewire::test(Main::class, ['room' => $room->fresh()])
+            ->assertSee('nyusul')
+            ->set('karakter', $this->karakter('Dita'))
+            ->call('masuk')
+            ->assertHasNoErrors()
+            ->assertDispatched('kabar-skd')
+            ->assertSee('SOAL 2/5');
+
+        $dita = $room->pemain()->where('nama', 'Dita')->firstOrFail();
+        $this->assertSame(1, $dita->mulai_nomor);
+
+        // Soal ditunggu sampai Dita juga jawab, lalu skornya ikut klasemen
+        $room->refresh()->jawab($hanif, 'A');
+        $room->refresh()->jawab($layali, 'A');
+        $this->assertSame('soal', $room->fresh()->fase, 'masih nunggu Dita');
+        $room->refresh()->jawab($dita, 'A');
+        $this->assertSame('bahas', $room->fresh()->fase);
+        $this->assertSame(5, $room->fresh()->klasemen()->firstWhere('pemain.id', $dita->id)['skor']);
+    }
+
+    public function test_kabar_muncul_waktu_pemain_lain_keluar_putus_dan_nyambung_lagi(): void
+    {
+        $this->soal('TIU', 3);
+        [$room, [$hanif, $layali]] = $this->room();
+        $layali->update(['sesi' => 'hp-layali', 'terlihat_at' => now()]);
+        $room->mulai();
+        session(["skd.pemain.{$room->id}" => $hanif->id]);
+
+        $lw = Livewire::test(Main::class, ['room' => $room->fresh()]);
+        $lw->call('segarkan')->assertNotDispatched('kabar-skd');
+
+        $this->travel(SkdPemain::BATAS_ONLINE + 1)->seconds();
+        $hanif->update(['terlihat_at' => now()]);
+        $lw->call('segarkan')->assertDispatched('kabar-skd', fn ($e, $data) => str_contains($data['daftar'][0]['teks'], 'Layali putus'));
+
+        $layali->update(['terlihat_at' => now()]);
+        $lw->call('segarkan')->assertDispatched('kabar-skd', fn ($e, $data) => str_contains($data['daftar'][0]['teks'], 'Layali udah nyambung'));
+
+        $room->fresh()->keluar($layali->fresh());
+        $lw->call('segarkan')->assertDispatched('kabar-skd', fn ($e, $data) => str_contains($data['daftar'][0]['teks'], 'Layali keluar'));
+
+        $layali->update(['sesi' => 'hp-layali', 'terlihat_at' => now()]);
+        $room->fresh()->masukLagi($layali->fresh());
+        $lw->call('segarkan')->assertDispatched('kabar-skd', fn ($e, $data) => str_contains($data['daftar'][0]['teks'], 'Layali masuk lagi'));
     }
 
     public function test_database_menolak_karakter_kembar_di_satu_room(): void
@@ -429,6 +534,26 @@ class LatihanSkdTest extends TestCase
         $this->assertSame('E', $baru->jawabanTerbaik());
         $this->assertNull($baru->kunci);
         $this->assertSame(40, strlen($baru->sidik));
+    }
+
+    public function test_form_admin_punya_pratinjau_struk_perubahan(): void
+    {
+        $this->soal('TIU', 1);
+        $this->actingAs(User::factory()->create());
+        $soal = SkdSoal::query()->firstOrFail();
+
+        Livewire::test(Kelola::class, ['resource' => 'skd-soal'])
+            ->call('ubah', $soal->id)
+            ->assertSet('asli.pertanyaan', $soal->pertanyaan)
+            ->assertSee('PRATINJAU PERUBAHAN')
+            ->assertSee('UBAH DATA')
+            ->assertSee('#' . $soal->id)
+            ->set('data.pertanyaan', 'Soal yang sudah dibetulkan')
+            ->assertSet('asli.pertanyaan', $soal->pertanyaan, 'nilai lama tetap buat dibandingkan')
+            ->call('batal')
+            ->assertSet('asli', [])
+            ->call('tambah')
+            ->assertSee('DATA BARU');
     }
 
     /** Bikin .xlsx minimal (inline string) untuk diuji importer. */
