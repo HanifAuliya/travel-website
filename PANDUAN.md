@@ -26,7 +26,7 @@ Saat mengubah tampilan/CSS/JS, jalankan `npm run dev` biar otomatis ter-update.
 Semua isi website diedit lewat **`/admin`** (ada link "🛠️ Admin" di footer), tanpa perlu ubah seeder atau reset database:
 
 - **Next Trip**: trip, itinerary, rencana tujuan, checklist, voting + pilihan voting, struk estimasi, biaya estimasi, baris rencana struk, **setoran kas**.
-- **Scrapbook**: anggota, award, peta jejak, foto galeri, timeline, buku tamu, skor kuis, teks situs.
+- **Scrapbook**: anggota, award, peta jejak, foto galeri, momen receh, buku tamu, skor kuis, teks situs.
 
 Akun admin:
 - Diambil dari `.env`: `ADMIN_EMAIL` & `ADMIN_PASSWORD` (dibuat saat `php artisan migrate:fresh --seed`).

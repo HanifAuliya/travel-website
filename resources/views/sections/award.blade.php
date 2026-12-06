@@ -3,24 +3,24 @@
     $rot = ['-rotate-1', 'rotate-1', 'rotate-2', '-rotate-2'];
     $warnaBelakang = ['bg-mustard-300', 'bg-white', 'bg-sunset-400', 'bg-sage-500'];
 @endphp
-<section id="award" class="panggung py-16 sm:py-24 px-4 sm:px-8 border-b-2 border-charcoal-900 text-cream-100 overflow-hidden"
+<section id="award" class="panggung py-16 sm:py-24 px-4 sm:px-8 border-b-2 border-charcoal-900 text-charcoal-900 overflow-hidden"
          x-data="awards({{ $awards->count() }})">
     <div class="max-w-6xl mx-auto">
         <div class="flex flex-col md:flex-row md:items-end justify-between gap-5 mb-12 reveal">
             <div>
-                <span class="inline-block px-3.5 py-1 rounded-full bg-mustard-400 text-charcoal-900 font-display font-extrabold text-xs border-2 border-charcoal-900 mb-3 rotate-1">
+                <span class="inline-block px-3.5 py-1 rounded-full bg-charcoal-900 text-white font-display font-extrabold text-xs border-2 border-charcoal-900 mb-3 rotate-1">
                     🏆 8 KEPALA AWARDS • EDISI PERDANA
                 </span>
-                <h2 class="font-display text-3xl sm:text-5xl font-extrabold text-white">
-                    Malam Penghargaan <span class="text-mustard-400">Geng</span>
+                <h2 class="font-display text-3xl sm:text-5xl font-extrabold text-charcoal-900">
+                    Malam Penghargaan <span class="text-sunset-500">Geng</span>
                 </h2>
-                <p class="text-cream-100/75 text-sm sm:text-base mt-2 max-w-xl">
+                <p class="text-charcoal-800/80 text-sm sm:text-base mt-2 max-w-xl">
                     Dinilai secara sangat tidak objektif oleh dewan juri (kita sendiri). Klik amplopnya buat buka pemenangnya!
                 </p>
             </div>
             <div class="flex items-center gap-2.5 self-start md:self-auto">
-                <span class="font-hand text-2xl text-mustard-300 font-bold -rotate-2 hidden sm:inline">and the winner is...</span>
-                <button type="button" @click="toggleAll" class="px-4 py-2.5 rounded-xl bg-sunset-500 hover:bg-sunset-600 text-white text-sm font-display font-extrabold border-2 border-charcoal-900 shadow-[3px_3px_0_#F4B942] flex items-center gap-2">
+                <span class="font-hand text-2xl text-sage-700 font-bold -rotate-2 hidden sm:inline">and the winner is...</span>
+                <button type="button" @click="toggleAll" class="px-4 py-2.5 rounded-xl bg-sunset-500 hover:bg-sunset-600 text-white text-sm font-display font-extrabold border-2 border-charcoal-900 shadow-[3px_3px_0_#1E1E1E] flex items-center gap-2">
                     <i data-lucide="mail-open" class="w-4 h-4"></i><span x-text="allOpen ? 'Tutup Lagi' : 'Buka Semua'">Buka Semua</span>
                 </button>
             </div>
@@ -58,7 +58,7 @@
             @endforeach
         </div>
 
-        <p class="text-center font-hand text-2xl text-cream-100/70 mt-12 -rotate-1"
+        <p class="text-center font-hand text-2xl text-charcoal-800/75 mt-12 -rotate-1"
            x-text="allOpen ? '🎉 Semua pemenang sudah diumumkan! Selamat (dan maaf) buat semuanya~' : `${openCount} dari {{ $awards->count() }} amplop sudah dibuka`">0 dari {{ $awards->count() }} amplop sudah dibuka</p>
     </div>
 </section>

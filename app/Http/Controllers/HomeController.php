@@ -23,7 +23,7 @@ class HomeController extends Controller
             'awards' => Award::query()->with('member')->orderBy('urutan')->get(),
             'stops' => $stops,
             'jarakKm' => Situs::jarakKm($stops),
-            'timeline' => TimelineEntry::query()->orderBy('urutan')->get(),
+            'momen' => TimelineEntry::query()->with('member')->orderBy('urutan')->get(),
             'receipt' => Receipt::query()->selesai()->with('lines')->latest('id')->first(),
             'trip' => Trip::next(),
         ]);

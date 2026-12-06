@@ -1,8 +1,9 @@
 <x-layouts.app :title="$settings['gang_name'] . ' — Scrapbook & Recap Trip Geng Kita'" :description="$settings['hero_desc']">
     {{--
         Urutan landing page (scrapbook kenangan):
-        kenalan → ke mana aja → foto-foto → cerita hari per hari → struk → catatan geng
-        → malam penghargaan (penutup) → kuis (main-main) → teaser trip berikutnya
+        kenalan → ke mana aja → foto-foto → momen receh → malam penghargaan (yang ngelakuin
+        momen receh dapat award) → struk (tutup buku) → papan catatan (pesan penutup)
+        → kuis (main-main) → teaser trip berikutnya
     --}}
     @include('sections.navbar')
     @include('sections.hero')
@@ -22,12 +23,12 @@
         'kelasLatar' => 'bg-mustard-300/25',
     ])
     <livewire:galeri />
-    @include('sections.timeline')
+    @include('sections.momen')
+    @include('sections.award')
     @if ($receipt)
         @include('sections.struk')
     @endif
     <livewire:buku-tamu />
-    @include('sections.award')
     <livewire:kuis />
     @include('sections.teaser-trip')
     @include('sections.footer')

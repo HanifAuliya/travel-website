@@ -299,15 +299,20 @@ class Resources
                     'urutan' => self::f('Urutan (kecil = di depan)', 'number', ['required', 'integer', 'min:0']),
                 ],
             ],
-            'timeline' => [
-                'label' => 'Timeline', 'ikon' => '🗓️', 'grup' => 'Scrapbook',
+            'momen' => [
+                'label' => 'Momen Receh', 'ikon' => '🤣', 'grup' => 'Scrapbook',
+                'catatan' => 'Kejadian konyol selama trip. Kosongkan tersangka kalau belum ada yang ngaku.',
                 'query' => fn () => TimelineEntry::query()->orderBy('urutan'),
-                'kolom' => ['urutan', 'day_label', 'title'],
+                'kolom' => ['urutan', 'ikon', 'title', 'member_id'],
                 'field' => [
                     'urutan' => self::f('Urutan', 'number', ['required', 'integer', 'min:0']),
-                    'day_label' => self::f('Label hari', 'text', ['required', 'string', 'max:40']),
-                    'title' => self::f('Judul', 'text', ['required', 'string', 'max:120']),
-                    'description' => self::f('Cerita', 'textarea', ['required', 'string', 'max:600']),
+                    'ikon' => self::f('Ikon (emoji)', 'text', ['required', 'string', 'max:16'], ['default' => '🤣']),
+                    'day_label' => self::f('Label waktu', 'text', ['required', 'string', 'max:40'], ['bantuan' => 'mis. HARI 2 • SIANG BOLONG']),
+                    'title' => self::f('Judul momen', 'text', ['required', 'string', 'max:120']),
+                    'description' => self::f('Ceritanya', 'textarea', ['required', 'string', 'max:600']),
+                    'member_id' => self::f('Tersangka', 'select', ['nullable', Rule::exists('members', 'id')], [
+                        'opsi' => fn () => ['' => '— Belum ada yang ngaku —'] + Member::query()->orderBy('urutan')->pluck('name', 'id')->all(),
+                    ]),
                 ],
             ],
             'buku-tamu' => [

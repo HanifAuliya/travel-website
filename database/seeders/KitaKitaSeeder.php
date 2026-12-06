@@ -25,7 +25,7 @@ class KitaKitaSeeder extends Seeder
         $this->settings();
         $members = $this->members();
         $this->photos();
-        $this->timeline();
+        $this->call(MomenRecehSeeder::class);
         $this->stops();
         $this->awards($members);
         $this->trip();
@@ -121,23 +121,6 @@ class KitaKitaSeeder extends Seeder
                 'urutan' => $i + 1, 'title' => $title, 'tab' => $tab, 'image' => $u($img),
                 'handnote' => $hand, 'credit' => $credit, 'date_label' => $date, 'story' => $story,
             ]);
-        }
-    }
-
-    private function timeline(): void
-    {
-        $rows = [
-            ['H-7 • GRUP CHAT', 'Dari Wacana Abadi Jadi Fix Berangkat!',
-                'Setelah 4 bulan cuma kirim-kirim reels tempat wisata tanpa eksekusi, akhirnya Nadia todong transfer DP penginapan. Nggak ada yang bisa mundur lagi!'],
-            ['HARI 1 • 03:30 PAGI', 'Drama Jemputan & Bagasi Penuh Sesak',
-                'Muter jemput 8 orang di titik berbeda. Bima sukses masukin 8 tas ke bagasi dengan teknik Tetris tingkat dewa, sementara Dimas langsung tidur di menit ke-4.'],
-            ['HARI 2 • SIANG BOLONG', 'Nyasar 15 KM Gara-Gara Jalan Tikus',
-                'Ngikutin rute alternatif biar cepet, eh malah masuk jalan perkebunan sepi. Untung pemandangannya cakep banget jadi sekalian berhenti buat foto-foto!'],
-            ['HARI 3 • MALAM TERAKHIR', 'Deep Talk & Bakar-Bakar Sampai Subuh',
-                'Malam penutupan di teras penginapan. Ketawa ngebahas kejadian konyol selama 3 hari, evaluasi kas sama bendahara, dan janji bakal bikin trip jilid 2.'],
-        ];
-        foreach ($rows as $i => [$day, $title, $desc]) {
-            TimelineEntry::create(['urutan' => $i + 1, 'day_label' => $day, 'title' => $title, 'description' => $desc]);
         }
     }
 

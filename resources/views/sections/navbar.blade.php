@@ -6,10 +6,10 @@
             ['#squad', 'Squad', '👋 Kenalan Sama Squad (8)'],
             ['#jejak', 'Peta', '🗺️ Peta Jejak Perjalanan'],
             ['#recap', 'Galeri', '📸 Recap Trip & Polaroid'],
-            ['#timeline', 'Timeline', '🗓️ Timeline Perjalanan'],
+            ['#momen', 'Momen', '🤣 Momen Receh'],
+            ['#award', 'Award', '🏆 Malam Penghargaan Geng'],
             ['#struk', 'Struk', '🧾 Struk Trip (Statistik & Patungan)'],
             ['#bukutamu', 'Catatan', '✍️ Papan Catatan Geng'],
-            ['#award', 'Award', '🏆 Malam Penghargaan Geng'],
             ['#kuis', 'Kuis', '🧠 Kuis: Seberapa Kenal Sama Squad?'],
             [route('next-trip'), null, '✈️ Next Trip: Hitung Mundur & Rute'],
         ]

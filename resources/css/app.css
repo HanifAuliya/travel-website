@@ -201,12 +201,18 @@
     .cek-item input { accent-color: #4A7C59; width: 18px; height: 18px; }
     .cek-item input:checked + span { text-decoration: line-through; text-decoration-color: #FF6B4A; text-decoration-thickness: 2px; opacity: .6; }
     /* ===== Malam Penghargaan ===== */
+    /* Kertas pesta: kuning muda + taburan konfeti, senada dengan bagian scrapbook lain */
     .panggung {
-        background-color: #1E1E1E;
+        background-color: #FBEBC4;
         background-image:
-            radial-gradient(ellipse 60% 45% at 50% 0%, rgba(244,185,66,.22), transparent 70%),
-            radial-gradient(rgba(255,255,255,.06) 1.15px, transparent 1.15px);
-        background-size: 100% 100%, 22px 22px;
+            radial-gradient(circle at 12% 18%, #FF6B4A 0 4px, transparent 5px),
+            radial-gradient(circle at 78% 12%, #4A7C59 0 3.5px, transparent 4.5px),
+            radial-gradient(circle at 42% 74%, #FF856A 0 3px, transparent 4px),
+            radial-gradient(circle at 90% 62%, #F4B942 0 5px, transparent 6px),
+            radial-gradient(circle at 24% 88%, #4A7C59 0 3px, transparent 4px),
+            radial-gradient(circle at 60% 38%, #1E1E1E 0 1.6px, transparent 2.4px),
+            radial-gradient(rgba(30,30,30,.07) 1.1px, transparent 1.1px);
+        background-size: 260px 220px, 300px 260px, 240px 200px, 320px 280px, 280px 240px, 180px 160px, 22px 22px;
     }
     .amplop { perspective: 1200px; cursor: pointer; }
     .amplop-inner {
@@ -216,7 +222,7 @@
     .amplop.terbuka .amplop-inner { transform: rotateY(180deg); }
     .amplop-depan, .amplop-belakang {
         position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-        border-radius: 18px; border: 2px solid #1E1E1E; box-shadow: 5px 5px 0 #F4B942;
+        border-radius: 18px; border: 2px solid #1E1E1E; box-shadow: 5px 5px 0 #1E1E1E;
     }
     .amplop-belakang { transform: rotateY(180deg); }
     .amplop:not(.terbuka):hover .amplop-inner { transform: rotate(-1.5deg) translateY(-4px); }

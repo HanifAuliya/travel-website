@@ -8,7 +8,7 @@
     };
     $menitDetik = fn ($d) => $d >= 60 ? intdiv($d, 60) . 'm ' . ($d % 60) . 'd' : $d . ' dtk';
 @endphp
-<section id="kuis" class="py-16 sm:py-24 px-4 sm:px-8 border-b-2 border-charcoal-900 bg-sunset-400/10 scroll-mt-24">
+<section id="kuis" class="py-16 sm:py-24 px-4 sm:px-8 border-y-2 border-charcoal-900 bg-sunset-400/10 scroll-mt-24">
     <div class="max-w-6xl mx-auto grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         <div class="lg:col-span-7">
             <span class="inline-block px-3 py-1 rounded-lg bg-charcoal-900 text-white font-display font-extrabold text-xs border-2 border-charcoal-900 mb-2 -rotate-1">
