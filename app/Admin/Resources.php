@@ -12,7 +12,6 @@ use App\Models\Poll;
 use App\Models\PollOption;
 use App\Models\QuizScore;
 use App\Models\Receipt;
-use App\Models\ReceiptLine;
 use App\Models\Setoran;
 use App\Models\Setting;
 use App\Models\Stop;
@@ -25,6 +24,7 @@ use Illuminate\Validation\Rule;
  *
  * Tiap resource: label, ikon, grup, query (closure), baru (atribut tetap saat membuat),
  * kolom (yang tampil di tabel), field (form), plus opsi bisa_tambah / bisa_ubah / bisa_hapus.
+ * Resource dengan 'komponen' memakai editor khusus (struk) alih-alih tabel umum.
  * Tipe field: text, textarea, number, rupiah, date, datetime, select, checkbox, gambar.
  * Field gambar bisa diisi URL/path atau upload file; opsi 'folder' & 'awalan' mengatur lokasi simpannya.
  */
@@ -41,7 +41,7 @@ class Resources
 
         return $r ? $r + [
             'key' => $key, 'bisa_tambah' => true, 'bisa_ubah' => true, 'bisa_hapus' => true,
-            'butuh_trip' => false, 'catatan' => null, 'label_kolom' => [], 'baru' => null, 'setelah_simpan' => null,
+            'butuh_trip' => false, 'komponen' => null, 'catatan' => null, 'label_kolom' => [], 'baru' => null, 'setelah_simpan' => null,
         ] : null;
     }
 
@@ -188,44 +188,7 @@ class Resources
                 ],
             ],
             'struk-estimasi' => [
-                'label' => 'Struk Estimasi', 'ikon' => '🧾', 'grup' => 'Next Trip', 'butuh_trip' => true,
-                'bisa_tambah' => false, 'bisa_hapus' => false,
-                'catatan' => 'Kepala & penutup struk. Rincian biaya diatur di menu "Biaya Estimasi".',
-                'query' => fn () => Receipt::query()->whereKey(self::receiptId()),
-                'kolom' => ['nomor', 'periode', 'kasir', 'jumlah_orang'],
-                'field' => [
-                    'judul' => self::f('Judul', 'text', ['required', 'string', 'max:60']),
-                    'toko' => self::f('Nama "toko"', 'text', ['required', 'string', 'max:60']),
-                    'alamat' => self::f('Alamat', 'text', ['required', 'string', 'max:120']),
-                    'nomor' => self::f('No. struk', 'text', ['required', 'string', 'max:30']),
-                    'periode' => self::f('Periode', 'text', ['required', 'string', 'max:60']),
-                    'kasir' => self::f('Kasir', 'text', ['required', 'string', 'max:60']),
-                    'jumlah_orang' => self::f('Jumlah orang (pembagi patungan)', 'number', ['required', 'integer', 'min:1', 'max:50']),
-                    'pesan' => self::f('Pesan penutup', 'textarea', ['nullable', 'string', 'max:300']),
-                ],
-            ],
-            'biaya' => [
-                'label' => 'Biaya Estimasi', 'ikon' => '💰', 'grup' => 'Next Trip', 'butuh_trip' => true,
-                'query' => fn () => ReceiptLine::query()->where('receipt_id', self::receiptId())->where('jenis', 'pengeluaran')->orderBy('urutan'),
-                'baru' => fn () => ['receipt_id' => self::receiptId(), 'jenis' => 'pengeluaran'],
-                'kolom' => ['urutan', 'item', 'harga'],
-                'field' => [
-                    'urutan' => self::f('Urutan', 'number', ['required', 'integer', 'min:0']),
-                    'item' => self::f('Pos biaya', 'text', ['required', 'string', 'max:60']),
-                    'harga' => self::f('Perkiraan (Rp)', 'rupiah', ['required', 'integer', 'min:0', 'max:1000000000']),
-                ],
-            ],
-            'statistik-estimasi' => [
-                'label' => 'Baris Rencana (Struk)', 'ikon' => '📊', 'grup' => 'Next Trip', 'butuh_trip' => true,
-                'query' => fn () => ReceiptLine::query()->where('receipt_id', self::receiptId())->where('jenis', 'statistik')->orderBy('urutan'),
-                'baru' => fn () => ['receipt_id' => self::receiptId(), 'jenis' => 'statistik'],
-                'kolom' => ['urutan', 'item', 'qty', 'satuan'],
-                'field' => [
-                    'urutan' => self::f('Urutan', 'number', ['required', 'integer', 'min:0']),
-                    'item' => self::f('Baris', 'text', ['required', 'string', 'max:60']),
-                    'qty' => self::f('Angka', 'text', ['required', 'string', 'max:20']),
-                    'satuan' => self::f('Satuan', 'text', ['nullable', 'string', 'max:20']),
-                ],
+                'label' => 'Struk Estimasi', 'ikon' => '🧾', 'grup' => 'Next Trip', 'komponen' => 'estimasi',
             ],
             'setoran' => [
                 'label' => 'Setoran Kas', 'ikon' => '💸', 'grup' => 'Next Trip', 'butuh_trip' => true,
@@ -318,46 +281,7 @@ class Resources
                 ],
             ],
             'struk-trip' => [
-                'label' => 'Struk Trip', 'ikon' => '🧾', 'grup' => 'Scrapbook',
-                'catatan' => 'Struk trip yang sudah lewat. Landing page menampilkan struk paling baru. Rincian diatur di menu "Rincian Struk Trip".',
-                'query' => fn () => Receipt::query()->selesai()->latest('id'),
-                'kolom' => ['judul', 'nomor', 'periode', 'kas_terkumpul'],
-                'field' => [
-                    'judul' => self::f('Judul', 'text', ['required', 'string', 'max:60'], ['bantuan' => 'mis. Jilid 1']),
-                    'toko' => self::f('Nama "toko"', 'text', ['required', 'string', 'max:60'], ['default' => '8 KEPALA, 1 ARAH']),
-                    'alamat' => self::f('Alamat', 'text', ['required', 'string', 'max:120']),
-                    'nomor' => self::f('No. struk', 'text', ['required', 'string', 'max:30']),
-                    'periode' => self::f('Periode', 'text', ['required', 'string', 'max:60'], ['bantuan' => 'mis. 12–15 Agu 2026']),
-                    'kasir' => self::f('Kasir', 'text', ['required', 'string', 'max:60'], ['default' => 'Bendahara']),
-                    'jumlah_orang' => self::f('Jumlah orang (pembagi patungan)', 'number', ['required', 'integer', 'min:1', 'max:50'], ['default' => fn () => Member::query()->count() ?: 8]),
-                    'kas_terkumpul' => self::f('Kas terkumpul (Rp)', 'rupiah', ['required', 'integer', 'min:0', 'max:1000000000'], ['default' => 0]),
-                    'pesan' => self::f('Pesan penutup', 'textarea', ['nullable', 'string', 'max:300']),
-                    'anotasi_teks' => self::f('Coretan tangan di samping struk', 'textarea', ['nullable', 'string', 'max:2000'], [
-                        'bantuan' => 'Satu coretan per baris: sisi | baris | teks. Sisi = kiri/kanan. Baris = statistik-1, pengeluaran-3, total, atau sisa. Contoh: kanan | pengeluaran-2 | mahal banget',
-                    ]),
-                ],
-            ],
-            'rincian-struk' => [
-                'label' => 'Rincian Struk Trip', 'ikon' => '📊', 'grup' => 'Scrapbook',
-                'catatan' => 'Statistik = baris angka seru (qty + satuan). Pengeluaran = biaya (dijumlah jadi total & patungan).',
-                'query' => fn () => ReceiptLine::query()->whereHas('receipt', fn ($q) => $q->selesai())
-                    ->orderByDesc('receipt_id')->orderBy('jenis')->orderBy('urutan'),
-                'kolom' => ['receipt_id', 'jenis', 'urutan', 'item', 'qty', 'harga'],
-                'field' => [
-                    'receipt_id' => self::f('Struk', 'select', ['required', Rule::exists('receipts', 'id')->whereNull('trip_id')], [
-                        'opsi' => fn () => Receipt::query()->selesai()->latest('id')->pluck('judul', 'id')->all(),
-                        'default' => fn () => Receipt::query()->selesai()->latest('id')->value('id'),
-                    ]),
-                    'jenis' => self::f('Jenis', 'select', ['required', Rule::in(['statistik', 'pengeluaran'])], [
-                        'opsi' => fn () => ['pengeluaran' => 'Pengeluaran (Rp)', 'statistik' => 'Statistik (angka seru)'],
-                        'default' => 'pengeluaran',
-                    ]),
-                    'urutan' => self::f('Urutan', 'number', ['required', 'integer', 'min:0'], ['default' => 1]),
-                    'item' => self::f('Baris', 'text', ['required', 'string', 'max:60']),
-                    'qty' => self::f('Angka (statistik)', 'text', ['nullable', 'required_if:data.jenis,statistik', 'string', 'max:20']),
-                    'satuan' => self::f('Satuan (statistik)', 'text', ['nullable', 'string', 'max:20']),
-                    'harga' => self::f('Harga (Rp, pengeluaran)', 'rupiah', ['nullable', 'required_if:data.jenis,pengeluaran', 'integer', 'min:0', 'max:1000000000']),
-                ],
+                'label' => 'Struk Trip', 'ikon' => '🧾', 'grup' => 'Scrapbook', 'komponen' => 'trip',
             ],
             'buku-tamu' => [
                 'label' => 'Buku Tamu', 'ikon' => '✍️', 'grup' => 'Scrapbook', 'bisa_tambah' => false,

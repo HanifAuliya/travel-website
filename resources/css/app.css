@@ -290,6 +290,11 @@
     .struk-baris { display: flex; justify-content: space-between; gap: 10px; font-size: 13px; line-height: 1.55; }
     .struk-baris .nama { flex: 1; min-width: 0; }
     .struk-garis { border-top: 1.5px dashed #1E1E1E; margin: 10px 0; opacity: .7; }
+    /* Pratinjau struk di admin: baris yang sedang diedit & baris yang baru ditambah */
+    .pratinjau .struk-baris, .pratinjau [class*="text-"] { border-radius: 4px; transition: background-color .15s; }
+    .pratinjau-aktif { background: #F9D27A; box-shadow: 0 0 0 3px #F9D27A; }
+    .baris-baru { animation: barisBaru 1.6s ease-out 2; }
+    @keyframes barisBaru { 0%, 40% { background: #FF6B4A; color: #fff; box-shadow: 0 0 0 3px #FF6B4A; } 100% { background: transparent; box-shadow: none; } }
     .anotasi { font-family: "Caveat", cursive; font-weight: 700; color: #E85332; font-size: 24px; line-height: 1.1; }
     @media (prefers-reduced-motion: reduce) { .struk-kertas, .struk-kertas.tercetak { transform: none; transition: none; } }
 }

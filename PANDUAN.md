@@ -25,8 +25,9 @@ Saat mengubah tampilan/CSS/JS, jalankan `npm run dev` biar otomatis ter-update.
 
 Semua isi website diedit lewat **`/admin`** (ada link "🛠️ Admin" di footer), tanpa perlu ubah seeder atau reset database:
 
-- **Next Trip**: trip, itinerary, rencana tujuan, checklist, voting + pilihan voting, struk estimasi, biaya estimasi, baris rencana struk, **setoran kas**.
-- **Scrapbook**: anggota, award, peta jejak, foto galeri, momen receh, **struk trip + rinciannya** (termasuk coretan tangan di samping struk), buku tamu, skor kuis, teks situs (nama geng, hero + statistiknya, kata pengantar struk, footer).
+- **Next Trip**: trip, itinerary, rencana tujuan, checklist, voting + pilihan voting, **struk estimasi** (editor khusus), **setoran kas**.
+- **Scrapbook**: anggota, award, peta jejak, foto galeri, momen receh, **struk trip** (editor khusus), buku tamu, skor kuis, teks situs (nama geng, hero + statistiknya, kata pengantar struk, footer).
+- **Editor struk**: kepala struk, baris pengeluaran & statistik, dan coretan tangan diisi di satu halaman, dengan pratinjau struk di sebelah kanan yang ikut berubah. Semua tersimpan otomatis.
 - Field foto (anggota, foto galeri, peta) bisa **upload langsung** dari admin, atau tempel URL/path.
 
 Akun admin:

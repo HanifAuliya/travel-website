@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Admin\Resources;
 use App\Livewire\Admin\Kelola;
+use App\Livewire\Admin\StrukEditor;
 use App\Models\Member;
 use App\Models\Photo;
 use App\Models\Receipt;
@@ -128,23 +129,69 @@ class AdminTest extends TestCase
         $this->actingAs($this->admin());
         $struk = Receipt::query()->selesai()->latest('id')->first();
 
-        Livewire::test(Kelola::class, ['resource' => 'struk-trip'])
-            ->call('ubah', $struk->id)
-            ->set('data.pesan', 'Sampai jumpa di jilid berikutnya!')
-            ->set('data.anotasi_teks', 'kanan | total | mahal tapi worth it')
-            ->call('simpan')
-            ->assertHasNoErrors();
+        $editor = Livewire::test(StrukEditor::class, ['mode' => 'trip'])
+            ->assertSet('receiptId', $struk->id)
+            ->set('kepala.pesan', 'Sampai jumpa di jilid berikutnya!')
+            ->set('baru.pengeluaran.item', 'Es kelapa')
+            ->set('baru.pengeluaran.harga', '50000')
+            ->call('tambah', 'pengeluaran')
+            ->assertHasNoErrors()
+            ->assertSee('Es kelapa')                      // langsung muncul di pratinjau
+            ->call('tambahCoretan')
+            ->set('coretan.0.sisi', 'kanan')
+            ->set('coretan.0.teks', 'mahal tapi worth it');
 
-        Livewire::test(Kelola::class, ['resource' => 'rincian-struk'])
-            ->call('tambah')
-            ->set('data.jenis', 'pengeluaran')
-            ->set('data.item', 'Es kelapa')
-            ->set('data.harga', '50000')
-            ->call('simpan')
-            ->assertHasNoErrors();
+        $es = $struk->lines()->where('item', 'Es kelapa')->first();
+        $this->assertSame(50000, $es->harga);
+        $this->assertSame('kanan', $struk->fresh()->anotasi[0]['sisi']);
 
-        $this->assertSame([['sisi' => 'kanan', 'baris' => 'total', 'teks' => 'mahal tapi worth it']], $struk->fresh()->anotasi);
+        // Ubah baris yang sudah ada & tersimpan otomatis
+        $editor->set("baris.{$es->id}.harga", '65000')->assertHasNoErrors();
+        $this->assertSame(65000, $es->fresh()->harga);
+
         $this->get('/')->assertSee('Sampai jumpa di jilid berikutnya!')->assertSee('Es kelapa')->assertSee('mahal tapi worth it');
+    }
+
+    public function test_editor_struk_menolak_isian_salah_dan_bisa_geser_hapus(): void
+    {
+        $this->actingAs($this->admin());
+        $struk = Receipt::query()->selesai()->latest('id')->first();
+        [$a, $b] = $struk->pengeluaran->take(2)->all();
+
+        $editor = Livewire::test(StrukEditor::class, ['mode' => 'trip'])
+            ->call('tambah', 'pengeluaran')
+            ->assertHasErrors(['baru.pengeluaran.item', 'baru.pengeluaran.harga'])
+            ->set('kepala.jumlah_orang', '0')
+            ->assertHasErrors('kepala.jumlah_orang');
+        $this->assertNotSame(0, $struk->fresh()->jumlah_orang);
+
+        $editor->call('geser', $b->id, -1);
+        $this->assertSame($b->id, $struk->fresh()->pengeluaran->first()->id);
+
+        $editor->call('hapus', $a->id);
+        $this->assertModelMissing($a);
+    }
+
+    public function test_editor_struk_estimasi_dan_struk_baru(): void
+    {
+        $this->actingAs($this->admin());
+
+        Livewire::test(StrukEditor::class, ['mode' => 'estimasi'])
+            ->assertSet('receiptId', Trip::next()->receipt->id)
+            ->assertSee('Setoran Kas')
+            ->assertDontSee('Kas terkumpul (Rp)');      // kas estimasi dihitung dari setoran
+
+        $jumlah = Receipt::query()->selesai()->count();
+        Livewire::test(StrukEditor::class, ['mode' => 'trip'])->call('buatBaru');
+        $this->assertSame($jumlah + 1, Receipt::query()->selesai()->count());
+
+        $this->get('/admin/struk-trip')->assertOk()->assertSee('PRATINJAU');
+        $this->get('/admin/struk-estimasi')->assertOk();
+    }
+
+    public function test_editor_struk_menolak_tamu(): void
+    {
+        Livewire::test(StrukEditor::class, ['mode' => 'trip'])->assertForbidden();
     }
 
     public function test_teks_situs_dari_admin_tampil_di_landing(): void

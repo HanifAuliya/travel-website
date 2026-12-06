@@ -39,7 +39,7 @@ class Kelola extends Component
 
     public function mount(string $resource): void
     {
-        abort_unless(Resources::find($resource), 404);
+        abort_unless(Resources::find($resource) && ! Resources::find($resource)['komponen'], 404);
         $this->resource = $resource;
     }
 

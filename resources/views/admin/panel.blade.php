@@ -40,7 +40,11 @@
         </nav>
 
         <main class="lg:col-span-9 min-w-0">
-            <livewire:admin.kelola :resource="$aktif" :key="$aktif" />
+            @if ($komponen = \App\Admin\Resources::find($aktif)['komponen'])
+                <livewire:admin.struk-editor :mode="$komponen" :key="$aktif" />
+            @else
+                <livewire:admin.kelola :resource="$aktif" :key="$aktif" />
+            @endif
         </main>
     </div>
 
