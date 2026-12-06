@@ -1,4 +1,5 @@
 {{-- Rekap pribadi di akhir: nilai per subtes, kategori terlemah, soal yang belum tepat + pembahasannya --}}
+@use('App\Support\Skd\Matematika')
 @php $subtesInfo = \App\Models\SkdSoal::SUBTES; @endphp
 <section class="mt-12">
     <div class="text-center mb-6">
@@ -51,14 +52,14 @@
                 <details class="group bg-white rounded-2xl border-2 border-charcoal-900 shadow-[3px_3px_0_#1E1E1E] overflow-hidden">
                     <summary class="cursor-pointer list-none px-4 py-3 flex gap-3 items-start">
                         <span class="shrink-0 px-2 py-0.5 rounded-md bg-charcoal-900 text-white text-xs font-extrabold mt-0.5">#{{ $j->nomor + 1 }}</span>
-                        <span class="flex-1 text-sm font-semibold line-clamp-2 group-open:line-clamp-none">{{ $s->pertanyaan }}</span>
+                        <span class="flex-1 text-sm font-semibold line-clamp-2 group-open:line-clamp-none">{{ Matematika::rapi($s->pertanyaan) }}</span>
                         <span class="shrink-0 text-lg group-open:rotate-90 transition-transform">›</span>
                     </summary>
                     <div class="px-4 pb-4 space-y-2 text-sm">
-                        <p><b class="text-sunset-600">Jawabanmu:</b> {{ $j->pilihan ? $opsi[$j->pilihan] : '(nggak sempat jawab)' }} @if ($s->subtes === 'TKP')<span class="text-xs font-bold">({{ $j->skor }} poin)</span>@endif</p>
-                        <p><b class="text-sage-700">{{ $s->subtes === 'TKP' ? 'Jawaban terbaik' : 'Kunci' }}:</b> {{ $opsi[$kunci] }}</p>
-                        <p class="bg-cream-100 rounded-xl p-3 border border-charcoal-900/10"><b>📝 Cara:</b> {{ $s->pembahasan }}</p>
-                        <p class="bg-mustard-300/60 rounded-xl p-3 font-hand text-lg leading-6"><b>💡 Trik:</b> {{ $s->trik }}</p>
+                        <p><b class="text-sunset-600">Jawabanmu:</b> {{ $j->pilihan ? Matematika::rapi($opsi[$j->pilihan]) : '(nggak sempat jawab)' }} @if ($s->subtes === 'TKP')<span class="text-xs font-bold">({{ $j->skor }} poin)</span>@endif</p>
+                        <p><b class="text-sage-700">{{ $s->subtes === 'TKP' ? 'Jawaban terbaik' : 'Kunci' }}:</b> {{ Matematika::rapi($opsi[$kunci]) }}</p>
+                        <p class="bg-cream-100 rounded-xl p-3 border border-charcoal-900/10"><b>📝 Cara:</b> {{ Matematika::rapi($s->pembahasan) }}</p>
+                        <p class="bg-mustard-300/60 rounded-xl p-3 font-hand text-lg leading-6"><b>💡 Trik:</b> {{ Matematika::rapi($s->trik) }}</p>
                     </div>
                 </details>
             @endforeach

@@ -13,6 +13,7 @@ use App\Models\SkdSoal;
 use App\Models\User;
 use App\Support\Skd\ImporSoal;
 use App\Support\Skd\Karakter;
+use App\Support\Skd\Matematika;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -235,6 +236,39 @@ class LatihanSkdTest extends TestCase
         $ulang = ImporSoal::dariFile($file);
         $this->assertSame([0, 4], [$ulang['baru'], $ulang['diperbarui']]);
         $this->assertSame(4, SkdSoal::query()->count());
+    }
+
+    public function test_impor_membetulkan_jarak_yang_terpotong(): void
+    {
+        $judul = ['id_soal', 'kategori', 'pertanyaan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'kunci_jawaban', 'bobot_benar', 'pembahasan', 'trik_cepat'];
+        $baris = ['TIU-9', 'Numerik - Soal Cerita',
+            'Jarak kota A ke kota B adalah 202 km. Sebuah kendaraan berangkat pukul 07.00 dengan kecepatan rata-rata 45 km/jam. Kendaraan tersebut tiba di kota B pada pukul...',
+            '11.30', '11.00', '12.00', '11.45', '12.30', 'A', '5',
+            'Waktu tempuh = Jarak / Kecepatan = 202 / 45 = 4 jam 30 menit. Tiba pukul 07.00 + 4.30 = 11.30.', 'JKW'];
+
+        ImporSoal::dariFile($this->buatXlsx(['TIU' => [$judul, $baris]]));
+
+        $s = SkdSoal::query()->where('kode', 'TIU-9')->first();
+        $this->assertStringContainsString('adalah 202,5 km', $s->pertanyaan);
+        $this->assertStringContainsString('= 202,5 / 45 =', $s->pembahasan);
+    }
+
+    public function test_tulisan_matematika_dirapikan_untuk_tampilan(): void
+    {
+        $rapi = fn (string $t, bool $langkah = false) => str_replace('&nbsp;', ' ', (string) Matematika::rapi($t, $langkah));
+
+        $this->assertSame(
+            'Hasil dari <span class="pecahan"><span>48<sup>2</sup> − 38<sup>2</sup></span><span>2</span></span> adalah...',
+            $rapi('Hasil dari (48^2 - 38^2) / 2 adalah...'),
+        );
+        $this->assertSame('a<sup>2</sup> − b<sup>2</sup> = (a + b)(a − b) = 86 × 10 = 860.', $rapi('a^2 - b^2 = (a+b)(a-b) = 86 x 10 = 860.'));
+        $this->assertSame('P = <span class="pecahan"><span>75</span><span>100</span></span> × 160', $rapi('P = (75/100) x 160'));
+        $this->assertSame('<span class="pecahan"><span>Jarak</span><span>Kecepatan</span></span> = 3 jam', $rapi('Jarak / Kecepatan = 3 jam 0 menit'));
+        $this->assertSame("Total = 12 × 4.\nDibagi 2 = 24.", $rapi('Total = 12 x 4. Dibagi 2 = 24.', true));
+        $this->assertSame('(suku × 2) ± konstanta', $rapi('(suku x 2) +/- konstanta'));
+
+        // yang bukan rumus dibiarkan: kata berulang, pilihan kata, satuan, dan HTML tetap di-escape
+        $this->assertSame('rata-rata 50 km/jam, (Bagi/Untuk) &lt;b&gt;', $rapi('rata-rata 50 km/jam, (Bagi/Untuk) <b>'));
     }
 
     public function test_satu_room_tidak_dapat_soal_kembar(): void

@@ -1,5 +1,6 @@
+@use('App\Support\Skd\Matematika')
 @php
-    $input = 'w-full rounded-xl bg-white border-2 border-charcoal-900 px-3 py-2.5 text-sm font-bold text-charcoal-900 focus:outline-none focus:ring-2 focus:ring-sunset-500';
+    $input ='w-full rounded-xl bg-white border-2 border-charcoal-900 px-3 py-2.5 text-sm font-bold text-charcoal-900 focus:outline-none focus:ring-2 focus:ring-sunset-500';
     $warnaOpsi = ['bg-sunset-400', 'bg-mustard-300', 'bg-[#8DB89A]', 'bg-[#9CC5E8]', 'bg-[#FFB4A2]'];
     $miring = ['-rotate-1', 'rotate-1', '-rotate-[0.5deg]', 'rotate-[0.5deg]', '-rotate-1'];
     $miringOpsi = ['-rotate-[0.3deg]', 'rotate-[0.25deg]', '-rotate-[0.15deg]', 'rotate-[0.3deg]', '-rotate-[0.2deg]'];
@@ -126,7 +127,7 @@
             {{-- Kartu soal --}}
             <div wire:key="kartu-{{ $room->nomor }}" class="relative bg-white rounded-2xl p-5 sm:p-7 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] -rotate-[0.4deg] mb-6 tempel-masuk">
                 <div class="washi-tape selotip-tempel {{ $room->nomor % 2 ? 'washi-tape-sunset' : '' }}"></div>
-                <p class="text-base sm:text-lg font-semibold text-charcoal-900 leading-relaxed whitespace-pre-line">{{ $soal->pertanyaan }}</p>
+                <p class="text-base sm:text-lg font-semibold text-charcoal-900 leading-relaxed whitespace-pre-line">{{ Matematika::rapi($soal->pertanyaan) }}</p>
             </div>
 
             {{-- Hasil saya (saat pembahasan) --}}
@@ -184,7 +185,7 @@
                                 'opacity-75' => $bahas && ! $benar && ! $salahSaya,
                             ])>
                         <span class="{{ $warnaOpsi[$i] }} w-12 sm:w-14 shrink-0 flex items-center justify-center font-display font-extrabold text-xl border-r-2 border-charcoal-900">{{ $tampil }}</span>
-                        <span class="flex-1 px-4 py-3 text-sm sm:text-base font-semibold text-charcoal-900">{{ $soal->opsi()[$asli] }}</span>
+                        <span class="flex-1 px-4 py-3 text-sm sm:text-base font-semibold text-charcoal-900">{{ Matematika::rapi($soal->opsi()[$asli]) }}</span>
                         @if ($bahas)
                             <span class="shrink-0 flex items-center gap-1.5 pr-3 pl-1">
                                 @foreach ($pemilih->take(4) as $j)
@@ -231,13 +232,13 @@
                              style="background-image: repeating-linear-gradient(#fff 0 27px, #E5DDD0 27px 28px);">
                             <div class="washi-tape washi-tape-sage"></div>
                             <h3 class="font-display font-extrabold text-lg text-charcoal-900 mb-1">📝 Cara Ngerjain</h3>
-                            <p class="text-sm sm:text-base text-charcoal-800 leading-7 whitespace-pre-line">{{ $soal->pembahasan ?: 'Belum ada pembahasan untuk soal ini.' }}</p>
+                            <p class="text-sm sm:text-base text-charcoal-800 leading-7 whitespace-pre-line">{{ Matematika::rapi($soal->pembahasan ?: 'Belum ada pembahasan untuk soal ini.', true) }}</p>
                         </div>
                         <div class="md:col-span-2 relative bg-mustard-300 p-5 pt-7 rotate-[1.2deg] shadow-[5px_5px_0_rgba(30,30,30,.2)] self-start kibar-masuk" style="--tunda: .4s; clip-path: polygon(0 0, 100% 0, 100% 92%, 92% 100%, 0 100%);"
 >
                             <span class="absolute top-2 left-1/2 -translate-x-1/2 text-xl">📌</span>
                             <h3 class="font-hand text-3xl font-bold text-charcoal-900 leading-none mb-2">💡 Trik cepat</h3>
-                            <p class="font-hand text-xl text-charcoal-900 leading-6">{{ $soal->trik ?: 'Baca pelan-pelan, coret opsi yang jelas salah dulu.' }}</p>
+                            <p class="font-hand text-xl text-charcoal-900 leading-6">{{ Matematika::rapi($soal->trik ?: 'Baca pelan-pelan, coret opsi yang jelas salah dulu.') }}</p>
                         </div>
                     </div>
                 @endif

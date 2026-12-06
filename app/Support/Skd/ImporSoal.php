@@ -98,6 +98,8 @@ class ImporSoal
             }
         }
 
+        [$pertanyaan, $pembahasan] = self::betulkanJarak($pertanyaan, $pembahasan);
+
         return [
             'kode' => $ambil('id_soal') ?: null,
             'subtes' => $subtes,
@@ -109,6 +111,28 @@ class ImporSoal
             'pembahasan' => $pembahasan ?: null,
             'trik' => $trik ?: null,
             'sidik' => SkdSoal::sidikDari($subtes, $pertanyaan, $opsi),
+        ];
+    }
+
+    /**
+     * Di file, jarak berkoma terpotong (mis. 202,5 km tertulis 202 km), jadi 202 / 45 ≠ 4 jam 30 menit
+     * dan kuncinya meleset semenit. Jarak dikembalikan dari waktu tempuh di pembahasan.
+     */
+    private static function betulkanJarak(string $pertanyaan, string $pembahasan): array
+    {
+        if (! preg_match('/adalah (\d+) km\b.*rata-rata (\d+) km\/jam/', $pertanyaan, $p)
+            || ! preg_match('/= (\d+) jam (\d+) menit/', $pembahasan, $w)) {
+            return [$pertanyaan, $pembahasan];
+        }
+        $jarak = $p[2] * ($w[1] + $w[2] / 60);
+        if (abs($jarak - $p[1]) < 0.01 || abs($jarak - $p[1]) >= 1) {
+            return [$pertanyaan, $pembahasan];
+        }
+        $tulis = rtrim(rtrim(number_format($jarak, 2, ',', ''), '0'), ',');
+
+        return [
+            str_replace("adalah {$p[1]} km", "adalah {$tulis} km", $pertanyaan),
+            str_replace("= {$p[1]} / {$p[2]}", "= {$tulis} / {$p[2]}", $pembahasan),
         ];
     }
 }
