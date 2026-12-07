@@ -508,6 +508,28 @@ class LatihanSkdTest extends TestCase
         $this->assertCount(2, SkdSoal::query()->whereIn('id', $ids)->distinct()->pluck('sidik'));
     }
 
+    public function test_satu_room_hanya_dapat_satu_varian_per_kasus(): void
+    {
+        $this->soal('TKP', 1, ['kode' => 'TKP-1', 'pertanyaan' => 'Pada hari sibuk, warga datang...', 'kelompok' => 'K1']);
+        $this->soal('TKP', 1, ['kode' => 'TKP-2', 'pertanyaan' => 'Menjelang akhir tahun, warga datang...', 'kelompok' => 'K1']);
+        $this->soal('TKP', 1, ['kode' => 'TKP-3', 'pertanyaan' => 'Kasus lain']);
+
+        [$room] = $this->room(['jumlah' => 10, 'subtes' => ['TKP']]);
+        $ids = $room->pilihSoal();
+
+        $this->assertCount(2, $ids);
+        $this->assertCount(1, SkdSoal::query()->whereIn('id', $ids)->where('kelompok', 'K1')->get());
+    }
+
+    public function test_impor_menyimpan_kelompok_varian(): void
+    {
+        $judul = ['id_soal', 'kategori', 'pertanyaan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'opsi_skor_5', 'pemetaan_skor', 'pembahasan', 'trik_cepat', 'kelompok'];
+        $baris = ['TKP-9', 'Pelayanan Publik', 'Warga datang terlambat...', 'a', 'b', 'c', 'd', 'e', 'C', 'A:3, B:1, C:5, D:4, E:2', 'x', 'y', 'TKP-PEL01'];
+        ImporSoal::dariFile($this->buatXlsx(['TKP' => [$judul, $baris]]));
+
+        $this->assertSame('TKP-PEL01', SkdSoal::query()->where('kode', 'TKP-9')->value('kelompok'));
+    }
+
     public function test_bank_soal_bisa_dicari_dan_ditambah_dari_admin(): void
     {
         $this->soal('TIU', 2);

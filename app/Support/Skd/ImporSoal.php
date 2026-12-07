@@ -111,6 +111,8 @@ class ImporSoal
             'pembahasan' => $pembahasan ?: null,
             'trik' => $trik ?: null,
             'sidik' => SkdSoal::sidikDari($subtes, $pertanyaan, $opsi),
+            // Varian dari satu kasus yang sama (kolom opsional); satu room hanya mengambil satu per kelompok
+            'kelompok' => $ambil('kelompok') ?: null,
         ];
     }
 

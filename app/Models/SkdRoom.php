@@ -97,11 +97,12 @@ class SkdRoom extends Model
 
         foreach ($subtes as $i => $s) {
             $jatah = intdiv($jumlah, count($subtes)) + ($i < $jumlah % count($subtes) ? 1 : 0);
-            // Satu wakil per isi soal (sidik), jadi soal yang kembar di bank nggak keluar dua kali
+            // Satu wakil per isi soal (sidik) atau per kasus (kelompok), jadi soal kembar
+            // maupun varian dari kasus yang sama nggak keluar dua kali dalam satu room
             $ids = array_merge($ids, SkdSoal::query()
                 ->where('aktif', true)->where('subtes', $s)
                 ->when($kategori, fn ($q) => $q->where('kategori', $kategori))
-                ->selectRaw('min(id) as id')->groupBy('sidik')
+                ->selectRaw('min(id) as id')->groupByRaw('coalesce(kelompok, sidik)')
                 ->inRandomOrder()->limit($jatah)->pluck('id')->map(fn ($id) => (int) $id)->all());
         }
 
