@@ -1,6 +1,8 @@
 @php
-    // Layar loading: mobil merah (gaya kolase kertas) keliling jemput 8 kepala
-    $kepala = \App\Models\Member::query()->orderBy('urutan')->pluck('name')->all();
+    // Layar loading: mobil merah (gaya kolase kertas) — Hanif nyetir, keliling jemput yang lain
+    $semua = \App\Models\Member::query()->orderBy('urutan')->pluck('name')->all();
+    $sopir = in_array('Hanif', $semua, true) ? 'Hanif' : null;
+    $kepala = array_values(array_diff($semua, [$sopir])); // yang dijemput
     $warnaRambut = ['#1E1E1E', '#5B3A29', '#1E1E1E', '#3D2B1F'];
 @endphp
 <div id="loading-mobil" role="status" aria-live="polite" aria-label="Lagi memuat halaman">
@@ -80,8 +82,8 @@
 
         {{-- Teks tulisan tangan --}}
         <div class="lm-teks">
-            <p class="lm-judul">Bentar, lagi jemput <span id="lm-jumlah">0</span>/{{ count($kepala) ?: 8 }} kepala…</p>
-            <p class="lm-nama" id="lm-nama">nyalain mesin dulu 🔑</p>
+            <p class="lm-judul">Bentar, lagi jemput <span id="lm-jumlah">{{ $sopir ? 1 : 0 }}</span>/{{ count($semua) ?: 8 }} kepala…</p>
+            <p class="lm-nama" id="lm-nama">{{ $sopir ? "🚗 {$sopir} yang nyetir, nyalain mesin dulu 🔑" : 'nyalain mesin dulu 🔑' }}</p>
         </div>
     </div>
 </div>
@@ -92,7 +94,9 @@
         if (!el) return;
         document.documentElement.classList.add('lagi-loading');
 
-        const kepala = @json($kepala);
+        const kepala = @json($kepala);           // yang dijemput (sopir udah di mobil)
+        const awal = {{ $sopir ? 1 : 0 }};
+        const total = {{ count($semua) ?: 8 }};
         const pertama = !sessionStorage.getItem('udahDijemput');
         const minimal = pertama ? 2400 : 700;      // kunjungan berikutnya cukup sekilas
         const mulai = performance.now();
@@ -106,7 +110,7 @@
                 return clearInterval(jemput);
             }
             nama.textContent = `📍 jemput ${kepala[i]} ✓`;
-            jumlah.textContent = ++i;
+            jumlah.textContent = awal + ++i;
         }, Math.max(60, (minimal - 300) / Math.max(kepala.length, 1)));
 
         let selesai = false;
@@ -116,7 +120,7 @@
             sessionStorage.setItem('udahDijemput', '1');
             setTimeout(() => {
                 clearInterval(jemput);
-                jumlah.textContent = kepala.length || 8;
+                jumlah.textContent = total;
                 nama.textContent = 'semua udah naik, gas! 🚗💨';
                 el.classList.add('berangkat');
                 setTimeout(() => {

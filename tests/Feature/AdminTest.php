@@ -26,20 +26,22 @@ class AdminTest extends TestCase
 
     private function admin(): User
     {
-        return User::factory()->create(['email' => 'admin@test.test', 'password' => 'rahasia-banget']);
+        return User::factory()->create(['username' => 'geng', 'password' => 'rahasia-banget']);
     }
 
     public function test_seeder_admin_bikin_ulang_akun_tanpa_env(): void
     {
-        User::factory()->create(['email' => 'lama@kita.test']);
+        User::factory()->create(['username' => 'lama']);
 
-        $this->artisan('db:seed', ['--class' => 'AdminSeeder'])
-            ->expectsQuestion('Email admin', 'baru@kita.test')
-            ->expectsQuestion('Password admin (min. 10 karakter, kosongkan = dibuatkan acak)', 'rahasia-geng-123')
-            ->assertSuccessful();
+        $this->artisan('db:seed', ['--class' => 'AdminSeeder'])->assertSuccessful();
 
-        $this->assertSame(['baru@kita.test'], User::query()->pluck('email')->all(), 'akun lama dihapus');
-        $this->post('/admin/login', ['email' => 'baru@kita.test', 'password' => 'rahasia-geng-123'])->assertRedirect();
+        $this->assertSame(['admin'], User::query()->pluck('username')->all(), 'akun lama dihapus');
+        $this->post('/admin/login', ['username' => 'admin', 'password' => 'password'])->assertRedirect('/admin');
+        $this->assertAuthenticated();
+
+        // email lengkap juga bisa
+        $this->post('/admin/logout');
+        $this->post('/admin/login', ['username' => 'admin@kita-kita.test', 'password' => 'password'])->assertRedirect('/admin');
         $this->assertAuthenticated();
     }
 
@@ -53,10 +55,10 @@ class AdminTest extends TestCase
     {
         $this->admin();
 
-        $this->post('/admin/login', ['email' => 'admin@test.test', 'password' => 'salah'])->assertSessionHasErrors('email');
+        $this->post('/admin/login', ['username' => 'geng', 'password' => 'salah'])->assertSessionHasErrors('username');
         $this->assertGuest();
 
-        $this->post('/admin/login', ['email' => 'admin@test.test', 'password' => 'rahasia-banget'])->assertRedirect('/admin');
+        $this->post('/admin/login', ['username' => 'geng', 'password' => 'rahasia-banget'])->assertRedirect('/admin');
         $this->assertAuthenticated();
     }
 

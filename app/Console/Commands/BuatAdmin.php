@@ -10,17 +10,20 @@ use function Laravel\Prompts\text;
 
 class BuatAdmin extends Command
 {
-    protected $signature = 'kita:admin {--email= : Email admin}';
+    protected $signature = 'kita:admin {--username= : Username admin}';
 
     protected $description = 'Buat akun admin geng atau ganti password-nya';
 
     public function handle(): int
     {
-        $email = $this->option('email') ?: text('Email admin', default: 'admin@kita-kita.test', required: true);
+        $username = $this->option('username') ?: text('Username admin', default: 'admin', required: true);
         $pass = password('Password baru (min. 8 karakter)', required: true, validate: fn ($v) => strlen($v) < 8 ? 'Minimal 8 karakter.' : null);
 
-        User::query()->updateOrCreate(['email' => $email], ['name' => 'Admin Geng', 'password' => $pass]);
-        $this->info("Akun admin {$email} siap. Login di /admin");
+        $user = User::query()->firstOrNew(['username' => $username]);
+        $user->fill(['name' => $user->name ?? 'Admin Geng', 'password' => $pass]);
+        $user->email ??= $username . '@kita-kita.test';
+        $user->save();
+        $this->info("Akun admin \"{$username}\" siap. Login di /admin");
 
         return self::SUCCESS;
     }

@@ -19,20 +19,24 @@ class LoginController extends Controller
     public function login(Request $request)
     {
         $data = $request->validate([
-            'email' => ['required', 'email'],
+            'username' => ['required', 'string', 'max:50'],
             'password' => ['required', 'string'],
         ]);
 
-        $kunci = 'login-admin:' . Str::lower($data['email']) . '|' . $request->ip();
+        $kunci = 'login-admin:' . Str::lower($data['username']) . '|' . $request->ip();
         if (RateLimiter::tooManyAttempts($kunci, 5)) {
             throw ValidationException::withMessages([
-                'email' => 'Kebanyakan coba. Tunggu ' . RateLimiter::availableIn($kunci) . ' detik lagi.',
+                'username' => 'Kebanyakan coba. Tunggu ' . RateLimiter::availableIn($kunci) . ' detik lagi.',
             ]);
         }
 
-        if (! Auth::attempt($data, $request->boolean('ingat'))) {
+        // Boleh pakai email lengkap atau username singkat (mis. "admin")
+        $kolom = filter_var($data['username'], FILTER_VALIDATE_EMAIL) ? 'email' : 'username';
+        $kredensial = [$kolom => $data['username'], 'password' => $data['password']];
+
+        if (! Auth::attempt($kredensial, $request->boolean('ingat'))) {
             RateLimiter::hit($kunci, 60);
-            throw ValidationException::withMessages(['email' => 'Email atau password salah.']);
+            throw ValidationException::withMessages(['username' => 'Email/username atau password salah.']);
         }
 
         RateLimiter::clear($kunci);
