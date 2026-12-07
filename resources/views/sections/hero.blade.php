@@ -82,14 +82,21 @@
                                     $mp4 = preg_replace('/\.[a-z0-9]+$/i', '.mp4', $heroVideo);
                                     if (is_file(public_path($mp4))) $heroVideo = $mp4;
                                 }
+                                $adaVideo = $heroVideo && is_file(public_path($heroVideo));
+                                // Pendamping opsional di folder yang sama: <nama>-poster.webp (frame video, tampil seketika)
+                                // dan <nama>-hp.mp4 (480p, dipakai di layar kecil).
+                                $dasar = $adaVideo ? preg_replace('/\.[a-z0-9]+$/i', '', $heroVideo) : null;
+                                $poster = $dasar && is_file(public_path("$dasar-poster.webp")) ? asset("$dasar-poster.webp") : null;
+                                $videoHp = $dasar && is_file(public_path("$dasar-hp.mp4")) ? asset("$dasar-hp.mp4") : null;
                             @endphp
                             <div class="relative rounded overflow-hidden bg-charcoal-900 aspect-video" x-data="heroVideo">
-                                <img src="{{ $fotoHero($settings['hero_foto_kanan'], 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=80') }}" alt="Video trip geng kita" class="absolute inset-0 w-full h-full object-cover">
-                                @if ($heroVideo && is_file(public_path($heroVideo)))
-                                    <video x-ref="video" data-src="{{ asset($heroVideo) }}" muted loop playsinline preload="none"
-                                           @playing="ready = true" @timeupdate.once="ready = true" x-on:error="ready = false; $el.remove()"
-                                           :class="ready ? 'opacity-100' : 'opacity-0'"
-                                           class="absolute inset-0 w-full h-full object-cover transition-opacity duration-700"></video>
+                                @if ($adaVideo)
+                                    <video x-ref="video" data-src="{{ asset($heroVideo) }}" @if ($videoHp) data-src-hp="{{ $videoHp }}" @endif
+                                           @if ($poster) poster="{{ $poster }}" @endif muted loop playsinline preload="none"
+                                           @playing="ready = true" x-on:error="ready = false"
+                                           class="absolute inset-0 w-full h-full object-cover"></video>
+                                @else
+                                    <img src="{{ $fotoHero($settings['hero_foto_kanan'], 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=80') }}" alt="Trip geng kita" class="absolute inset-0 w-full h-full object-cover">
                                 @endif
                                 <span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-md text-[11px] font-extrabold bg-sunset-500 text-white border-2 border-charcoal-900 flex items-center gap-1.5">
                                     <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span> REC • TRIP KITA

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Gambar;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
 
@@ -49,8 +50,8 @@ class Photo extends Model
     {
         return match (true) {
             str_starts_with((string) $this->image, 'http') => $this->image,
-            $this->isUpload() => asset('storage/' . $this->image),
-            default => asset($this->image),
+            $this->isUpload() => asset('storage/' . Gambar::denganWebp($this->image, Storage::disk('public')->path(''))),
+            default => asset(Gambar::denganWebp((string) $this->image, public_path())),
         };
     }
 }

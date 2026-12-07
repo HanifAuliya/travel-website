@@ -1,5 +1,5 @@
-// Video landing: dimuat setelah halaman selesai terbuka (tidak berebut dengan foto & skrip),
-// hanya diputar saat terlihat di layar, plus tombol suara & layar penuh.
+// Video landing: poster (frame dari video) tampil seketika, videonya mulai dimuat begitu terlihat
+// tanpa menghalangi halaman. Layar kecil memakai versi HP (480p) bila ada. Dijeda saat tidak terlihat.
 export default () => ({
     ready: false,
     muted: true,
@@ -8,23 +8,27 @@ export default () => ({
         const v = this.$refs.video;
         if (!v) return;
 
-        // Mode hemat data: cukup foto saja.
+        // Mode hemat data: cukup posternya saja.
         if (navigator.connection?.saveData) return;
 
-        const mulai = () => {
-            const amati = new IntersectionObserver(([e]) => {
-                if (e.isIntersecting) {
-                    if (!v.src) v.src = v.dataset.src;
-                    v.play().catch(() => {});
-                } else if (!v.paused) {
-                    v.pause();
-                }
-            }, { threshold: 0.25 });
-            amati.observe(v);
-        };
+        const sumber = () => (window.matchMedia('(max-width: 767px)').matches && v.dataset.srcHp) || v.dataset.src;
 
-        if (document.readyState === 'complete') setTimeout(mulai, 300);
-        else window.addEventListener('load', () => setTimeout(mulai, 300), { once: true });
+        const amati = new IntersectionObserver(([e]) => {
+            if (e.isIntersecting) {
+                if (!v.getAttribute('src')) {
+                    v.src = sumber();
+                    v.preload = 'auto';
+                }
+                v.play().catch(() => {});
+            } else if (!v.paused) {
+                v.pause();
+            }
+        }, { threshold: 0.25 });
+
+        // Beri jeda sebentar supaya CSS, skrip & foto di atas layar dimuat duluan.
+        const mulai = () => amati.observe(v);
+        if ('requestIdleCallback' in window) requestIdleCallback(mulai, { timeout: 1200 });
+        else setTimeout(mulai, 400);
 
         document.addEventListener('fullscreenchange', () => {
             if (!document.fullscreenElement && v.isConnected) v.controls = false;

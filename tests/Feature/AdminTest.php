@@ -240,6 +240,7 @@ class AdminTest extends TestCase
 
         $foto = Photo::query()->where('title', 'Pantai dari admin')->first();
         $this->assertTrue($foto->isUpload());
+        $this->assertStringEndsWith('.webp', $foto->image);
         Storage::disk('public')->assertExists($foto->image);
     }
 
@@ -257,6 +258,7 @@ class AdminTest extends TestCase
 
         $avatar = $raka->fresh()->avatar;
         $this->assertStringStartsWith('storage/anggota/', $avatar);
+        $this->assertStringEndsWith('.webp', $avatar);
         Storage::disk('public')->assertExists(substr($avatar, strlen('storage/')));
     }
 

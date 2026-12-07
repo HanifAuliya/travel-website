@@ -95,6 +95,14 @@ class Galeri extends Component
         ];
     }
 
+    /** Foto dari HP diubah ke WebP maks. 1600px; file aslinya dibuang. */
+    private function simpanSebagaiWebp(string $path): string
+    {
+        return Gambar::keWebp(Storage::disk('public')->path($path), hapusAsli: true)
+            ? preg_replace('/\.[a-z0-9]+$/i', '.webp', $path)
+            : $path;
+    }
+
     public function upload(): void
     {
         $data = $this->validate($this->aturan(), [], [
@@ -108,8 +116,7 @@ class Galeri extends Component
         }
         RateLimiter::hit($kunci, 3600);
 
-        $path = $this->foto->store(Photo::FOLDER, 'public');
-        Gambar::kecilkan(Storage::disk('public')->path($path));
+        $path = $this->simpanSebagaiWebp($this->foto->store(Photo::FOLDER, 'public'));
 
         Photo::create([
             'urutan' => 0, // foto baru tampil paling depan

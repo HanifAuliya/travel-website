@@ -126,7 +126,9 @@ class FiturGengTest extends TestCase
 
         $foto = Photo::query()->where('title', 'Sunset di Merese')->first();
         $this->assertTrue($foto->isUpload());
+        $this->assertStringEndsWith('.webp', $foto->image, 'foto dari HP disimpan sebagai WebP');
         Storage::disk('public')->assertExists($foto->image);
+        $this->assertCount(1, Storage::disk('public')->allFiles(Photo::FOLDER), 'file asli tidak ditinggal');
 
         $foto->delete();
         Storage::disk('public')->assertMissing($foto->image);

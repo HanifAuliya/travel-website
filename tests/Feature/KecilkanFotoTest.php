@@ -39,27 +39,38 @@ class KecilkanFotoTest extends TestCase
         return $path;
     }
 
-    public function test_foto_besar_dikecilkan_ke_1600px_dan_lebih_ringan(): void
+    public function test_foto_besar_jadi_webp_1600px_lebih_ringan_aslinya_tetap(): void
     {
         $path = $this->fotoAcak('besar.jpg', 3200, 2400);
         $sebelum = filesize($path);
 
-        $this->assertTrue(Gambar::kecilkan($path));
+        $webp = Gambar::keWebp($path);
 
-        clearstatcache();
-        [$w, $h] = getimagesize($path);
-        $this->assertSame([1600, 1200], [$w, $h]);
-        $this->assertLessThan($sebelum, filesize($path));
-        $this->assertFileDoesNotExist($path.'.kecil');
+        $this->assertSame("{$this->folder}/besar.webp", $webp);
+        [$w, $h, $tipe] = getimagesize($webp);
+        $this->assertSame([1600, 1200, IMAGETYPE_WEBP], [$w, $h, $tipe]);
+        $this->assertLessThan($sebelum, filesize($webp));
+        $this->assertFileExists($path, 'file asli tidak dihapus tanpa diminta');
     }
 
-    public function test_foto_yang_sudah_kecil_dibiarkan(): void
+    public function test_upload_hp_diganti_webp_dan_aslinya_dibuang(): void
     {
-        $path = $this->fotoAcak('kecil.jpg', 400, 300);
-        $hash = md5_file($path);
+        $path = $this->fotoAcak('dari-hp.jpg', 1200, 900);
 
-        $this->assertFalse(Gambar::kecilkan($path));
-        $this->assertSame($hash, md5_file($path));
+        $webp = Gambar::keWebp($path, hapusAsli: true);
+
+        $this->assertFileExists($webp);
+        $this->assertFileDoesNotExist($path);
+    }
+
+    public function test_situs_memakai_versi_webp_bila_ada(): void
+    {
+        $this->fotoAcak('a.jpg', 200, 200);
+        $this->assertSame('a.jpg', Gambar::denganWebp('a.jpg', $this->folder));
+
+        Gambar::keWebp("{$this->folder}/a.jpg");
+        $this->assertSame('a.webp', Gambar::denganWebp('a.jpg', $this->folder));
+        $this->assertSame('https://x.test/a.jpg', Gambar::denganWebp('https://x.test/a.jpg', $this->folder));
     }
 
     public function test_bukan_gambar_tidak_diapa_apakan(): void
@@ -67,7 +78,7 @@ class KecilkanFotoTest extends TestCase
         $path = "{$this->folder}/catatan.jpg";
         file_put_contents($path, 'bukan gambar');
 
-        $this->assertFalse(Gambar::kecilkan($path));
+        $this->assertNull(Gambar::keWebp($path));
         $this->assertSame('bukan gambar', file_get_contents($path));
     }
 
@@ -84,7 +95,8 @@ class KecilkanFotoTest extends TestCase
             $this->get('/')->assertOk()
                 ->assertSee('data-src="'.asset('video/landing.mp4').'"', false)
                 ->assertSee('preload="none"', false)
-                ->assertDontSee('video/landing.mov', false);
+                ->assertDontSee('video/landing.mov', false)
+                ->assertDontSee('alt="Trip geng kita"', false);
         } finally {
             if (! $adaSebelumnya) {
                 unlink($mp4);

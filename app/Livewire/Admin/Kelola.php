@@ -170,7 +170,10 @@ class Kelola extends Component
         foreach ($file as $k) {
             $f = $field[$k];
             $path = $this->unggah[$k]->store($f['folder'] ?? 'admin', 'public');
-            Gambar::kecilkan(Storage::disk('public')->path($path));
+            // Foto dari HP diubah ke WebP maks. 1600px; file aslinya dibuang.
+            if (Gambar::keWebp(Storage::disk('public')->path($path), hapusAsli: true)) {
+                $path = preg_replace('/\.[a-z0-9]+$/i', '.webp', $path);
+            }
             // Bawaan disimpan sebagai "storage/..." (path di public/); Photo menyimpan path relatif disk.
             $this->data[$k] = ($f['awalan'] ?? 'storage/') . $path;
         }
