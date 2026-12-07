@@ -32,8 +32,8 @@
                 ])->values();
             @endphp
             <div wire:key="form-{{ $editId }}" x-data="strukPerubahan(@js($asli), @js($infoField), @js($editId === 'baru'))"
-                 class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start mb-6">
-            <form wire:submit="simpan" class="xl:col-span-7 min-w-0 bg-mustard-300/60 rounded-2xl p-5 sticker-box">
+                 class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-6">
+            <form wire:submit="simpan" class="lg:col-span-7 min-w-0 bg-mustard-300/60 rounded-2xl p-5 sticker-box">
                 <h2 class="font-display font-extrabold text-lg mb-4">{{ $editId === 'baru' ? 'Tambah data' : 'Ubah data' }}</h2>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     @foreach ($def['field'] as $k => $f)
@@ -109,7 +109,7 @@
             </form>
 
             {{-- Pratinjau struk perubahan --}}
-            <aside class="xl:col-span-5 xl:sticky xl:top-20">
+            <aside class="lg:col-span-5 lg:sticky lg:top-20">
                 <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-2 text-center">🧾 PRATINJAU PERUBAHAN • CEK DULU SEBELUM SIMPAN</div>
                 <div class="struk-kertas instan px-5 pt-6 pb-9 max-w-sm mx-auto rounded-t-lg">
                     <div class="text-center">
