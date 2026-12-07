@@ -29,19 +29,18 @@ class AdminTest extends TestCase
         return User::factory()->create(['username' => 'geng', 'password' => 'rahasia-banget']);
     }
 
-    public function test_seeder_admin_bikin_ulang_akun_tanpa_env(): void
+    public function test_perintah_kita_admin_bikin_akun_tanpa_env(): void
     {
-        User::factory()->create(['username' => 'lama']);
+        $this->artisan('kita:admin', ['--username' => 'admin'])
+            ->expectsQuestion('Password baru (min. 8 karakter)', 'rahasia-geng')
+            ->assertSuccessful();
 
-        $this->artisan('db:seed', ['--class' => 'AdminSeeder'])->assertSuccessful();
-
-        $this->assertSame(['admin'], User::query()->pluck('username')->all(), 'akun lama dihapus');
-        $this->post('/admin/login', ['username' => 'admin', 'password' => 'password'])->assertRedirect('/admin');
+        $this->post('/admin/login', ['username' => 'admin', 'password' => 'rahasia-geng'])->assertRedirect('/admin');
         $this->assertAuthenticated();
 
         // email lengkap juga bisa
         $this->post('/admin/logout');
-        $this->post('/admin/login', ['username' => 'admin@kita-kita.test', 'password' => 'password'])->assertRedirect('/admin');
+        $this->post('/admin/login', ['username' => 'admin@kita-kita.test', 'password' => 'rahasia-geng'])->assertRedirect('/admin');
         $this->assertAuthenticated();
     }
 

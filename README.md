@@ -183,7 +183,7 @@ composer install
 cp .env.example .env && php artisan key:generate
 # atur DB_* di .env, lalu:
 php artisan migrate --seed
-php artisan db:seed --class=AdminSeeder
+php artisan kita:admin          # bikin akun admin (username + password)
 php artisan storage:link
 npm install && npm run build
 php artisan serve
