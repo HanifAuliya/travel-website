@@ -75,11 +75,18 @@
                         <!-- Polaroid Video Landing (lebar, paling atas) -->
                         <div class="col-span-2 polaroid-card -rotate-1 relative mx-auto w-full" style="transform-origin:center">
                             <div class="washi-tape washi-tape-sunset"></div>
-                            @php $heroVideo = $settings['hero_video'] ?? null; @endphp
+                            @php
+                                $heroVideo = $settings['hero_video'] ?? null;
+                                // Versi .mp4 (H.264, ringan) dengan nama sama dipakai bila ada: .mov dari HP berat & tidak jalan di semua browser.
+                                if ($heroVideo && ! str_ends_with(strtolower($heroVideo), '.mp4')) {
+                                    $mp4 = preg_replace('/\.[a-z0-9]+$/i', '.mp4', $heroVideo);
+                                    if (is_file(public_path($mp4))) $heroVideo = $mp4;
+                                }
+                            @endphp
                             <div class="relative rounded overflow-hidden bg-charcoal-900 aspect-video" x-data="heroVideo">
                                 <img src="{{ $fotoHero($settings['hero_foto_kanan'], 'https://images.unsplash.com/photo-1469474968028-56623f02e42e?auto=format&fit=crop&w=1200&q=80') }}" alt="Video trip geng kita" class="absolute inset-0 w-full h-full object-cover">
                                 @if ($heroVideo && is_file(public_path($heroVideo)))
-                                    <video x-ref="video" src="{{ asset($heroVideo) }}" autoplay muted loop playsinline preload="auto"
+                                    <video x-ref="video" data-src="{{ asset($heroVideo) }}" muted loop playsinline preload="none"
                                            @playing="ready = true" @timeupdate.once="ready = true" x-on:error="ready = false; $el.remove()"
                                            :class="ready ? 'opacity-100' : 'opacity-0'"
                                            class="absolute inset-0 w-full h-full object-cover transition-opacity duration-700"></video>

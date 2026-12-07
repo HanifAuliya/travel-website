@@ -112,6 +112,8 @@ class DeployHookController extends Controller
         $output .= $this->run('migrate', ['--force' => true]);
 
         $output .= $this->linkStorage();
+        // Foto yang diunggah manual (File Manager) bisa berukuran asli kamera: kecilkan supaya situs ringan.
+        $output .= $this->run('kita:kecilkan-foto');
 
         $output .= $this->run('optimize:clear')
             .$this->run('optimize')

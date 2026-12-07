@@ -3,9 +3,11 @@
 namespace App\Livewire\Admin;
 
 use App\Admin\Resources;
+use App\Support\Gambar;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -168,6 +170,7 @@ class Kelola extends Component
         foreach ($file as $k) {
             $f = $field[$k];
             $path = $this->unggah[$k]->store($f['folder'] ?? 'admin', 'public');
+            Gambar::kecilkan(Storage::disk('public')->path($path));
             // Bawaan disimpan sebagai "storage/..." (path di public/); Photo menyimpan path relatif disk.
             $this->data[$k] = ($f['awalan'] ?? 'storage/') . $path;
         }

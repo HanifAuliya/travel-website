@@ -120,7 +120,7 @@
                     <button type="button" @click="buka({{ $i }})" class="polaroid-card w-full text-left cursor-pointer {{ $rotations[$i % 4] }} relative group">
                         <div class="washi-tape {{ $i % 2 === 0 ? 'washi-tape-sage' : 'washi-tape-sunset' }}"></div>
                         <div class="relative rounded overflow-hidden bg-cream-200">
-                            <img src="{{ $photo->url() }}" alt="{{ $photo->title }}" loading="lazy"
+                            <img src="{{ $photo->url() }}" alt="{{ $photo->title }}" loading="lazy" decoding="async"
                                  onerror="this.onerror=null;this.src='https://placehold.co/700x600/E5DDD0/1E1E1E?text={{ urlencode($photo->title) }}'"
                                  class="w-full h-auto object-cover group-hover:scale-105 transition-transform duration-500">
                             <span class="absolute bottom-2 left-2 px-2.5 py-0.5 rounded-md text-[10px] font-extrabold bg-charcoal-900/85 text-white">{{ $photo->tab }}</span>

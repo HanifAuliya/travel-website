@@ -95,7 +95,7 @@ class DeployHookTest extends TestCase
             ->assertOk()
             ->assertJson(['ok' => true, 'action' => 'finish']);
 
-        $this->assertArtisanCalls(['migrate', 'optimize:clear', 'optimize', 'up']);
+        $this->assertArtisanCalls(['migrate', 'kita:kecilkan-foto', 'optimize:clear', 'optimize', 'up']);
         $this->assertFileExists($this->root.'/public/storage');
     }
 

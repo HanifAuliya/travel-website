@@ -1,4 +1,5 @@
-// Video landing: tombol suara & layar penuh
+// Video landing: dimuat setelah halaman selesai terbuka (tidak berebut dengan foto & skrip),
+// hanya diputar saat terlihat di layar, plus tombol suara & layar penuh.
 export default () => ({
     ready: false,
     muted: true,
@@ -6,8 +7,25 @@ export default () => ({
     init() {
         const v = this.$refs.video;
         if (!v) return;
-        // Video bisa sudah mulai main sebelum Alpine siap
-        if (!v.paused && v.readyState >= 2) this.ready = true;
+
+        // Mode hemat data: cukup foto saja.
+        if (navigator.connection?.saveData) return;
+
+        const mulai = () => {
+            const amati = new IntersectionObserver(([e]) => {
+                if (e.isIntersecting) {
+                    if (!v.src) v.src = v.dataset.src;
+                    v.play().catch(() => {});
+                } else if (!v.paused) {
+                    v.pause();
+                }
+            }, { threshold: 0.25 });
+            amati.observe(v);
+        };
+
+        if (document.readyState === 'complete') setTimeout(mulai, 300);
+        else window.addEventListener('load', () => setTimeout(mulai, 300), { once: true });
+
         document.addEventListener('fullscreenchange', () => {
             if (!document.fullscreenElement && v.isConnected) v.controls = false;
         });

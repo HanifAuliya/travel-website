@@ -4,8 +4,10 @@ namespace App\Livewire;
 
 use App\Models\Member;
 use App\Models\Photo;
+use App\Support\Gambar;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Computed;
 use Livewire\Attributes\Url;
@@ -106,12 +108,15 @@ class Galeri extends Component
         }
         RateLimiter::hit($kunci, 3600);
 
+        $path = $this->foto->store(Photo::FOLDER, 'public');
+        Gambar::kecilkan(Storage::disk('public')->path($path));
+
         Photo::create([
             'urutan' => 0, // foto baru tampil paling depan
             'title' => trim($data['judul']),
             'tab' => $data['kategori'],
             'tempat' => filled($data['tempatFoto']) ? trim($data['tempatFoto']) : null,
-            'image' => $this->foto->store(Photo::FOLDER, 'public'),
+            'image' => $path,
             'handnote' => filled($data['catatan']) ? trim($data['catatan']) : 'Kiriman ' . $data['pengirim'] . '!',
             'credit' => $data['pengirim'],
             'date_label' => now()->locale('id')->translatedFormat('j M Y'),
