@@ -1,25 +1,19 @@
-{{-- Pratinjau pilihan di kartu voting: pilihan lain tetap, pilihan ini disorot --}}
-@php
-    $semuaOpsi = \App\Models\PollOption::query()->withCount('votes')->orderBy('urutan')->get()
-        ->groupBy('poll_id')
-        ->map(fn ($g) => $g->map(fn ($o) => ['id' => $o->id, 'label' => $o->label, 'suara' => $o->votes_count])->values());
-    $idIni = $editId !== 'baru' ? $editId : null;
-@endphp
-<div class="bg-cream-50 rounded-2xl p-5 sticker-box -rotate-1"
-     x-data="{ semua: @js($semuaOpsi), idIni: @js($idIni) }">
-    <h3 class="font-display text-xl font-extrabold text-charcoal-900 leading-tight" x-text="pilihan('poll_id', 'Pilih voting dulu')"></h3>
-    <div class="space-y-2.5 mt-4">
-        <template x-for="o in (semua[isi('poll_id')] || []).filter((o) => o.id != idIni)" :key="o.id">
-            <div class="rounded-xl border-2 border-charcoal-900/30 bg-white px-3 py-2 flex justify-between gap-2 text-sm font-bold text-stone-500">
-                <span x-text="o.label"></span><span x-text="o.suara + ' suara'"></span>
+{{-- Pratinjau pilihan voting: dikelompokkan per voting, seperti kartu voting di situs --}}
+<div class="space-y-5">
+    <template x-for="(it, i) in daftar" :key="it.id">
+        <div>
+            <template x-if="i === 0 || String(it.poll_id ?? '') !== String(daftar[i - 1].poll_id ?? '')">
+                <h3 class="font-display text-base font-extrabold text-charcoal-900 leading-tight bg-cream-50 rounded-t-2xl border-2 border-b-0 border-charcoal-900 px-4 pt-3 pb-1" :class="i > 0 && 'mt-5'" x-text="pil(it, 'poll_id', 'Pilih voting dulu')"></h3>
+            </template>
+            <div class="bg-cream-50 border-x-2 border-charcoal-900 px-4 py-1.5"
+                 :class="(i === daftar.length - 1 || String(it.poll_id ?? '') !== String(daftar[i + 1].poll_id ?? '')) && 'border-b-2 rounded-b-2xl pb-4 shadow-[5px_5px_0_#1E1E1E]'">
+                <div class="rounded-xl border-2 border-charcoal-900 bg-white px-3 py-2" :class="sorot(it)">
+                    <div class="flex justify-between gap-2 text-sm font-bold">
+                        <span x-text="t(it, 'label', 'Pilihan baru')"></span><span class="text-stone-500 whitespace-nowrap" x-text="(it._suara ?? 0) + ' suara'"></span>
+                    </div>
+                    <div class="text-[11px] text-charcoal-800/80" x-show="t(it, 'keterangan')" x-text="t(it, 'keterangan')"></div>
+                </div>
             </div>
-        </template>
-        <div class="rounded-xl border-2 border-charcoal-900 bg-mustard-300 px-3 py-2 shadow-[3px_3px_0_#1E1E1E]">
-            <div class="flex justify-between gap-2 text-sm font-extrabold">
-                <span x-text="v('label', 'Pilihan baru')"></span><span>✨ ini</span>
-            </div>
-            <div class="text-[11px] text-charcoal-800/80" x-show="v('keterangan')" x-text="v('keterangan')"></div>
         </div>
-    </div>
-    <p class="text-[11px] text-stone-500 mt-3">Posisi asli mengikuti angka urutan.</p>
+    </template>
 </div>

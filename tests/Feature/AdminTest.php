@@ -58,10 +58,10 @@ class AdminTest extends TestCase
             $model = ($def['query'])()->first();
             $uji = Livewire::test(Kelola::class, ['resource' => $kunci]);
             if ($def['bisa_tambah']) {
-                $uji->call('tambah')->assertSee('BEGINI NANTI TAMPIL DI SITUS')->assertDontSee('PRATINJAU PERUBAHAN');
+                $uji->call('tambah')->assertSee('BEGINI TAMPILANNYA DI SITUS')->assertDontSee('PRATINJAU PERUBAHAN');
             }
             if ($model && $def['bisa_ubah']) {
-                $uji->call('ubah', $model->getKey())->assertSee('BEGINI NANTI TAMPIL DI SITUS');
+                $uji->call('ubah', $model->getKey())->assertSee('BEGINI TAMPILANNYA DI SITUS');
             }
         }
     }
@@ -76,7 +76,7 @@ class AdminTest extends TestCase
             ->assertSeeInOrder(['Hari 1 •', 'Hari 2 •'])
             ->assertSee(\Carbon\Carbon::parse($berangkat)->locale('id')->translatedFormat('l, j F Y'))
             ->call('tambah')
-            ->assertSee('BEGINI NANTI TAMPIL DI SITUS')
+            ->assertSee('BEGINI TAMPILANNYA DI SITUS')
             ->assertDontSee('PRATINJAU PERUBAHAN');
     }
 

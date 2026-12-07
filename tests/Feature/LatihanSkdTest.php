@@ -545,7 +545,7 @@ class LatihanSkdTest extends TestCase
         Livewire::test(Kelola::class, ['resource' => 'skd-soal'])
             ->call('ubah', $soal->id)
             ->assertSet('asli.pertanyaan', $soal->pertanyaan)
-            ->assertSee('BEGINI NANTI TAMPIL DI SITUS')
+            ->assertSee('BEGINI TAMPILANNYA DI SITUS')
             ->assertDontSee('PRATINJAU PERUBAHAN')
             ->set('data.pertanyaan', 'Soal yang sudah dibetulkan')
             ->assertSet('asli.pertanyaan', $soal->pertanyaan, 'nilai lama tetap buat menghitung kolom yang diubah')

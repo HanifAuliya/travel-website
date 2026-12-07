@@ -3,6 +3,8 @@
 namespace App\Livewire\Admin;
 
 use App\Admin\Resources;
+use App\Models\Member;
+use App\Models\Photo;
 use App\Support\Gambar;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -45,6 +47,14 @@ class Kelola extends Component
 
     /** File yang dipilih untuk field bertipe gambar, per nama field. */
     public array $unggah = [];
+
+    /** Semua item di halaman ini dalam bentuk isian form, untuk pratinjau "tampilan di situs". */
+    #[Locked]
+    public array $daftarPratinjau = [];
+
+    /** URL foto item yang sedang diubah/ditambah (termasuk file yang baru diunggah) untuk pratinjau. */
+    #[Locked]
+    public array $gambarPratinjau = [];
 
     public function boot(): void
     {
@@ -210,6 +220,52 @@ class Kelola extends Component
         };
     }
 
+    /** Satu item untuk pratinjau: nilai field (format sama dengan isian form) + URL foto + data tambahan. */
+    private function itemPratinjau(Model $model): array
+    {
+        $def = $this->def();
+        $item = ['id' => $model->getKey()];
+        $gbr = [];
+        foreach ($def['field'] as $k => $f) {
+            $item[$k] = $this->keForm($model, $k, $f['tipe']);
+            if ($f['tipe'] === 'gambar') {
+                $gbr[$k] = $this->urlGambar($model->getAttribute($k), $k, $model);
+            }
+        }
+
+        return $item + ['_gbr' => $gbr] + ($def['pratinjau_extra'] ? ($def['pratinjau_extra'])($model) : []);
+    }
+
+    private function urlGambar(?string $nilai, string $k, ?Model $model = null): ?string
+    {
+        if (blank($nilai)) {
+            return null;
+        }
+        if ($model && $k === 'image' && method_exists($model, 'url')) {
+            return $model->url();
+        }
+
+        return Member::resolveImage($nilai, null, '?');
+    }
+
+    /** URL foto untuk item yang sedang diisi: file yang baru diunggah, atau path/URL yang terisi. */
+    private function gambarSedangDiisi(): array
+    {
+        if ($this->editId === null) {
+            return [];
+        }
+
+        return collect($this->def()['field'])->filter(fn ($f) => $f['tipe'] === 'gambar')->map(function ($f, $k) {
+            $baru = $this->unggah[$k] ?? null;
+            if ($baru && method_exists($baru, 'temporaryUrl') && $baru->isPreviewable()) {
+                return $baru->temporaryUrl();
+            }
+            $nilai = $this->data[$k] ?? null;
+
+            return $k === 'image' && filled($nilai) ? (new Photo(['image' => $nilai]))->url() : $this->urlGambar($nilai, $k);
+        })->all();
+    }
+
     /** Tampilan satu sel tabel. Mengembalikan [jenis, isi]: jenis 'teks' atau 'gambar'. */
     private function sel(Model $model, string $kolom): array
     {
@@ -243,19 +299,23 @@ class Kelola extends Component
     public function render()
     {
         $def = $this->def();
+        $baris = $this->adaTrip()
+            ? $this->query()
+                ->when($def['cari'] && trim($this->cari) !== '', function (Builder $q) use ($def) {
+                    $kata = '%' . trim($this->cari) . '%';
+                    $q->where(fn (Builder $w) => collect($def['cari'])->each(fn ($k) => $w->orWhere($k, 'like', $kata)));
+                })
+                ->paginate($def['per_halaman'])
+            : null;
+
+        $this->daftarPratinjau = $baris ? collect($baris->items())->map(fn (Model $m) => $this->itemPratinjau($m))->all() : [];
+        $this->gambarPratinjau = $this->gambarSedangDiisi();
 
         return view('livewire.admin.kelola', [
             'def' => $def,
             'adaTrip' => $this->adaTrip(),
             'sel' => fn (Model $model, string $kolom) => $this->sel($model, $kolom),
-            'baris' => $this->adaTrip()
-                ? $this->query()
-                    ->when($def['cari'] && trim($this->cari) !== '', function (Builder $q) use ($def) {
-                        $kata = '%' . trim($this->cari) . '%';
-                        $q->where(fn (Builder $w) => collect($def['cari'])->each(fn ($k) => $w->orWhere($k, 'like', $kata)));
-                    })
-                    ->paginate($def['per_halaman'])
-                : null,
+            'baris' => $baris,
             'judulKolom' => collect($def['kolom'])->mapWithKeys(fn ($k) => [
                 $k => $def['label_kolom'][$k] ?? $def['field'][$k]['label'] ?? Str::headline($k),
             ]),

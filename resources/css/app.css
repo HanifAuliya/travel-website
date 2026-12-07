@@ -464,3 +464,14 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
     content-visibility: auto;
     contain-intrinsic-size: auto 1000px;
 }
+
+/* ===== Admin: sorotan item yang sedang diubah / ditambah di panel pratinjau ===== */
+.pratinjau-sorot {
+    position: relative; z-index: 1;
+    outline: 3px solid #FF6B4A; outline-offset: 5px; border-radius: 14px;
+    box-shadow: 0 0 0 10px rgba(249, 210, 122, .55);
+    animation: sorotDenyut 1.6s ease-in-out infinite;
+}
+.pratinjau-sorot-baru { outline-color: #4A7C59; box-shadow: 0 0 0 10px rgba(141, 184, 154, .5); }
+@keyframes sorotDenyut { 50% { outline-offset: 8px; } }
+@media (prefers-reduced-motion: reduce) { .pratinjau-sorot { animation: none; } }

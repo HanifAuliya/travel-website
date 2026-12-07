@@ -43,7 +43,8 @@ class Resources
         return $r ? $r + [
             'key' => $key, 'bisa_tambah' => true, 'bisa_ubah' => true, 'bisa_hapus' => true,
             'butuh_trip' => false, 'komponen' => null, 'cari' => null, 'catatan' => null, 'label_kolom' => [], 'baru' => null, 'setelah_simpan' => null,
-            'grup_baris' => null, 'format' => [], 'per_halaman' => 15,
+            'grup_baris' => null, 'format' => [], 'per_halaman' => 50,
+            'urut_pratinjau' => ['urutan'], 'pratinjau_extra' => null, 'pratinjau_konteks' => null,
         ] : null;
     }
 
@@ -100,6 +101,8 @@ class Resources
                 'label' => 'Trip', 'ikon' => '✈️', 'grup' => 'Next Trip',
                 'catatan' => 'Trip yang dicentang "Trip berikutnya" tampil di halaman /next-trip (hanya boleh satu).',
                 'query' => fn () => Trip::query()->orderByDesc('berangkat_at'),
+                'urut_pratinjau' => ['-berangkat_at'],
+                'pratinjau_konteks' => fn () => ['penumpang' => Member::query()->count()],
                 'kolom' => ['judul', 'tujuan', 'berangkat_at', 'is_next'],
                 'field' => [
                     'judul' => self::f('Judul', 'text', ['required', 'string', 'max:80']),
@@ -129,6 +132,8 @@ class Resources
                 'label' => 'Itinerary', 'ikon' => '🗓️', 'grup' => 'Next Trip', 'butuh_trip' => true,
                 'catatan' => 'Jam ditulis dalam zona waktu tujuan trip (lihat menu Trip).',
                 'query' => fn () => ItineraryItem::query()->where('trip_id', self::tripId())->orderBy('mulai_at'),
+                'urut_pratinjau' => ['mulai_at'],
+                'pratinjau_konteks' => fn () => ['berangkat' => Trip::query()->find(self::tripId())?->berangkat_at?->toDateString()],
                 'baru' => fn () => ['trip_id' => self::tripId()],
                 'kolom' => ['mulai_at', 'ikon', 'judul', 'lokasi'],
                 'label_kolom' => ['mulai_at' => 'Jam'],
@@ -172,6 +177,8 @@ class Resources
                 'label' => 'Voting', 'ikon' => '🗳️', 'grup' => 'Next Trip',
                 'catatan' => 'Pilihan jawaban diatur di menu "Pilihan Voting". Voting tanpa trip tampil sebagai voting umum.',
                 'query' => fn () => Poll::query()->withCount('votes')->orderByRaw('trip_id is null')->orderBy('urutan'),
+                'pratinjau_konteks' => fn () => ['opsi' => PollOption::query()->withCount('votes')->orderBy('urutan')->get()
+                    ->groupBy('poll_id')->map(fn ($g) => $g->map(fn ($o) => ['label' => $o->label, 'suara' => $o->votes_count])->values())],
                 'kolom' => ['pertanyaan', 'trip_id', 'votes_count', 'ditutup'],
                 'label_kolom' => ['votes_count' => 'Suara'],
                 'field' => [
@@ -188,6 +195,8 @@ class Resources
             'opsi-voting' => [
                 'label' => 'Pilihan Voting', 'ikon' => '☑️', 'grup' => 'Next Trip',
                 'query' => fn () => PollOption::query()->withCount('votes')->orderBy('poll_id')->orderBy('urutan'),
+                'urut_pratinjau' => ['poll_id', 'urutan'],
+                'pratinjau_extra' => fn (PollOption $o) => ['_suara' => $o->votes_count],
                 'kolom' => ['poll_id', 'label', 'votes_count'],
                 'label_kolom' => ['votes_count' => 'Suara'],
                 'field' => [
@@ -206,6 +215,7 @@ class Resources
                 'label' => 'Setoran Kas', 'ikon' => '💸', 'grup' => 'Next Trip', 'butuh_trip' => true,
                 'catatan' => 'Kosongkan anggota untuk saldo awal (mis. sisa kas trip sebelumnya).',
                 'query' => fn () => Setoran::query()->where('trip_id', self::tripId())->latest('disetor_at')->latest('id'),
+                'urut_pratinjau' => ['-disetor_at'],
                 'baru' => fn () => ['trip_id' => self::tripId()],
                 'kolom' => ['disetor_at', 'member_id', 'jumlah', 'catatan'],
                 'field' => [
@@ -229,6 +239,8 @@ class Resources
                 'label' => 'Bank Soal SKD', 'ikon' => '📚', 'grup' => 'Latihan SKD',
                 'catatan' => 'Soal untuk halaman Latihan SKD. TWK/TIU pakai kunci jawaban (benar = 5). TKP pakai skor tiap opsi, format "A:3, B:1, C:5, D:4, E:2". Impor massal dari Excel: php artisan skd:impor file.xlsx',
                 'query' => fn () => SkdSoal::query()->orderBy('subtes')->orderBy('id'),
+                'per_halaman' => 15,
+                'urut_pratinjau' => ['subtes'],
                 'cari' => ['pertanyaan', 'kategori', 'kode'],
                 'kolom' => ['kode', 'subtes', 'kategori', 'pertanyaan', 'aktif'],
                 'field' => [
@@ -277,6 +289,7 @@ class Resources
             'award' => [
                 'label' => 'Award', 'ikon' => '🏆', 'grup' => 'Scrapbook',
                 'query' => fn () => Award::query()->orderBy('urutan'),
+                'pratinjau_konteks' => fn () => ['avatar' => Member::query()->get()->mapWithKeys(fn ($m) => [$m->id => $m->avatarUrl()])],
                 'kolom' => ['urutan', 'ikon', 'kategori', 'member_id'],
                 'field' => [
                     'urutan' => self::f('Urutan', 'number', ['required', 'integer', 'min:0']),
@@ -316,6 +329,7 @@ class Resources
                 'label' => 'Momen Receh', 'ikon' => '🤣', 'grup' => 'Scrapbook',
                 'catatan' => 'Kejadian konyol selama trip. Kosongkan tersangka kalau belum ada yang ngaku.',
                 'query' => fn () => TimelineEntry::query()->orderBy('urutan'),
+                'pratinjau_konteks' => fn () => ['avatar' => Member::query()->get()->mapWithKeys(fn ($m) => [$m->id => $m->avatarUrl()])],
                 'kolom' => ['urutan', 'ikon', 'title', 'member_id'],
                 'field' => [
                     'urutan' => self::f('Urutan', 'number', ['required', 'integer', 'min:0']),
@@ -334,6 +348,8 @@ class Resources
             'buku-tamu' => [
                 'label' => 'Buku Tamu', 'ikon' => '✍️', 'grup' => 'Scrapbook', 'bisa_tambah' => false,
                 'query' => fn () => GuestbookNote::query()->latest(),
+                'urut_pratinjau' => [],
+                'pratinjau_extra' => fn (GuestbookNote $n) => ['_warna' => $n->color, '_waktu' => $n->created_at?->diffForHumans()],
                 'kolom' => ['created_at', 'author', 'title', 'message'],
                 'field' => [
                     'author' => self::f('Penulis', 'text', ['required', 'string', 'max:60']),
@@ -353,6 +369,8 @@ class Resources
                 'label' => 'Teks Situs', 'ikon' => '⚙️', 'grup' => 'Scrapbook', 'bisa_tambah' => false, 'bisa_hapus' => false,
                 'catatan' => 'Teks-teks yang tampil di situs (judul geng, hero, struk, footer).',
                 'query' => fn () => Setting::query()->orderBy('key'),
+                'urut_pratinjau' => [],
+                'pratinjau_extra' => fn (Setting $x) => ['_nama' => $x->nama],
                 'kolom' => ['nama', 'value'],
                 'label_kolom' => ['nama' => 'Bagian', 'value' => 'Isi'],
                 'field' => [

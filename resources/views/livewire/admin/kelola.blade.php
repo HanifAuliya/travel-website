@@ -23,17 +23,19 @@
             <p class="text-sm text-charcoal-800/75 mt-1">Buat dulu di menu <a href="{{ route('admin', 'trip') }}" class="underline font-bold">✈️ Trip</a> dan centang "Trip berikutnya".</p>
         </div>
     @else
+        @php
+            $infoField = collect($def['field'])->map(fn ($f, $k) => [
+                'k' => $k, 'label' => $f['label'], 'tipe' => $f['tipe'],
+                'opsi' => $f['tipe'] === 'select' ? ($f['opsi'])() : null,
+            ])->values();
+            $adaPratinjau = view()->exists("livewire.admin.pratinjau.{$resource}");
+        @endphp
+        <div x-data="pratinjauAdmin(@js($infoField), @js($def['urut_pratinjau']), @js($def['pratinjau_konteks'] ? ($def['pratinjau_konteks'])() : []))"
+             @class(['grid grid-cols-1 lg:grid-cols-12 gap-6 items-start' => $adaPratinjau])>
+        <div @class(['lg:col-span-7 min-w-0' => $adaPratinjau])>
         {{-- Form tambah / ubah --}}
         @if ($editId !== null)
-            @php
-                $infoField = collect($def['field'])->map(fn ($f, $k) => [
-                    'k' => $k, 'label' => $f['label'], 'tipe' => $f['tipe'],
-                    'opsi' => $f['tipe'] === 'select' ? ($f['opsi'])() : null,
-                ])->values();
-            @endphp
-            <div wire:key="form-{{ $editId }}" x-data="pratinjauAdmin(@js($asli), @js($infoField), @js($editId === 'baru'))"
-                 class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start mb-6">
-            <form wire:submit="simpan" class="lg:col-span-7 min-w-0 bg-mustard-300/60 rounded-2xl p-5 sticker-box">
+            <form wire:key="form-{{ $editId }}" wire:submit="simpan" class="min-w-0 bg-mustard-300/60 rounded-2xl p-5 sticker-box mb-6">
                 <h2 class="font-display font-extrabold text-lg mb-4">{{ $editId === 'baru' ? 'Tambah data' : 'Ubah data' }}</h2>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     @foreach ($def['field'] as $k => $f)
@@ -108,29 +110,6 @@
                 </div>
             </form>
 
-            {{-- Pratinjau: begini nanti tampil di situs --}}
-            @php
-                // URL foto untuk pratinjau: file yang baru diunggah, atau path/URL yang terisi.
-                $gbr = collect($def['field'])->filter(fn ($f) => $f['tipe'] === 'gambar')->map(function ($f, $k) use ($data, $unggah) {
-                    $baru = $unggah[$k] ?? null;
-                    if ($baru && method_exists($baru, 'temporaryUrl') && $baru->isPreviewable()) {
-                        return $baru->temporaryUrl();
-                    }
-
-                    return filled($data[$k] ?? null) ? \App\Models\Member::resolveImage($data[$k], null, '?') : null;
-                })->all();
-            @endphp
-            <aside class="lg:col-span-5 lg:sticky lg:top-20">
-                @if (view()->exists("livewire.admin.pratinjau.{$resource}"))
-                    <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-3 text-center">👀 BEGINI NANTI TAMPIL DI SITUS • IKUT BERUBAH SELAGI NGETIK</div>
-                    <div class="pratinjau-situs bg-cream-100 rounded-2xl border-2 border-dashed border-charcoal-900/30 p-5 sm:p-6 overflow-hidden">
-                        @include("livewire.admin.pratinjau.{$resource}")
-                    </div>
-                    <p class="text-[11px] text-center text-charcoal-800/60 mt-2"
-                       x-text="jumlah ? (baru ? 'Belum tersimpan' : `${jumlah} kolom diubah, belum tersimpan`) + ' — pencet Simpan kalau udah oke.' : 'Belum ada yang diubah.'"></p>
-                @endif
-            </aside>
-            </div>
         @endif
 
         {{-- Tabel --}}
@@ -191,5 +170,24 @@
                 <button type="button" wire:click="nextPage" @disabled(! $baris->hasMorePages()) class="px-3 py-1.5 rounded-lg border-2 border-charcoal-900 bg-white disabled:opacity-40">Berikutnya →</button>
             </div>
         @endif
+        </div>
+
+        {{-- Pratinjau: semua item seperti di situs; yang sedang diubah/ditambah disorot --}}
+        @if ($adaPratinjau)
+            <aside class="lg:col-span-5 lg:sticky lg:top-20">
+                <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-2 text-center">👀 BEGINI TAMPILANNYA DI SITUS</div>
+                <div class="text-xs font-bold text-center mb-3 min-h-[1.25rem]">
+                    <span x-show="editId == null" class="text-charcoal-800/60">Klik <b>Ubah</b> atau <b>+ Tambah</b>, nanti bagiannya disorot di sini.</span>
+                    <span x-show="editId != null && ! baru" x-cloak class="px-2 py-0.5 rounded-md bg-mustard-300 border border-charcoal-900">✏️ Yang disorot kuning lagi diubah<span x-show="jumlah" x-text="` • ${jumlah} kolom berubah`"></span></span>
+                    <span x-show="baru" x-cloak class="px-2 py-0.5 rounded-md bg-sage-500 text-white border border-charcoal-900">➕ Data baru disorot hijau di posisinya</span>
+                </div>
+                <div x-ref="panel" x-effect="ikutiSorotan()"
+                     class="pratinjau-situs bg-cream-100 rounded-2xl border-2 border-dashed border-charcoal-900/30 p-4 sm:p-5 lg:max-h-[calc(100vh-10rem)] overflow-y-auto overflow-x-hidden">
+                    @include("livewire.admin.pratinjau.{$resource}")
+                </div>
+                <p x-show="editId != null" x-cloak class="text-[11px] text-center text-charcoal-800/60 mt-2">Belum tersimpan — pencet Simpan kalau udah oke.</p>
+            </aside>
+        @endif
+        </div>
     @endif
 </div>
