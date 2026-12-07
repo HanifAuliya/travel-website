@@ -96,3 +96,35 @@ Di tabel `stops`: `trip_id` kosong = sudah dikunjungi, `trip_id` terisi = rencan
 - `app/Livewire/Admin/Kelola.php` — satu komponen untuk semua halaman admin
 - `resources/js/components/*` — interaksi Alpine (peta, amplop, struk, hitung mundur, dll.)
 - `resources/css/app.css` — warna tema & gaya scrapbook
+
+## Deploy ke Hostinger (tanpa SSH)
+
+Situs: **https://kitakita.haniefforlan.site** (subdomain; document root diarahkan ke `public_html/kitakita/public`).
+
+```
+public_html/
+└── kitakita/          ← seluruh aplikasi + .env
+    ├── .htaccess      ← menolak akses ke semua file di luar public/
+    └── public/        ← document root subdomain
+```
+
+**Otomatis:** setiap push ke `main` menjalankan workflow **Test & Deploy** (`.github/workflows/deploy.yml`): tes → build di GitHub → kirim zip berisi file yang berubah ke `POST /_deploy/package` → `POST /_deploy/finish` (migrasi, `storage:link`, cache ulang). Hook hanya menerima header `X-Deploy-Token` yang cocok dengan `DEPLOY_TOKEN` di `.env` server, dan tidak pernah menimpa `.env`, `storage/`, atau `public/storage`.
+
+Pengaturan GitHub (Settings → Secrets and variables → Actions):
+
+| Jenis | Nama | Isi |
+|---|---|---|
+| Secret | `DEPLOY_TOKEN` | sama persis dengan `DEPLOY_TOKEN` di `.env` server |
+| Secret | `FTP_SERVER` | IP server dari hPanel (deploy dikirim langsung ke server, melewati CDN) |
+| Variable | `APP_URL` | `https://kitakita.haniefforlan.site` |
+| Variable (opsional) | `PHP_VERSION` | versi PHP di hPanel (bawaan `8.4`) |
+
+**Manual (pertama kali / darurat):** upload zip aplikasi lengkap (dengan `vendor` produksi & `public/build`) ke `public_html` lewat File Manager, ekstrak, isi `.env`, lalu panggil:
+
+```powershell
+curl.exe -X POST -H "X-Deploy-Token: <TOKEN>" -H "Accept: application/json" https://kitakita.haniefforlan.site/_deploy/finish
+```
+
+Yang **tidak** ikut git dan harus di-upload manual kalau berubah: `public/images/anggota`, `public/images/kenangan`, `public/video`. Foto yang di-upload lewat admin (`storage/app/public`) aman dari deploy.
+Tanpa SSH, `php artisan kita:admin` tidak bisa dijalankan di server: ganti password admin di lokal lalu export/import database, atau minta dibuatkan hook khusus.
+

@@ -18,6 +18,10 @@
 </p>
 
 <p align="center">
+  🔗 <b><a href="https://kitakita.haniefforlan.site">kitakita.haniefforlan.site</a></b> &nbsp;·&nbsp; 📚 <a href="https://kitakita.haniefforlan.site/skd">Latihan SKD</a>
+</p>
+
+<p align="center">
   <img src="docs/screenshots/landing-hero.webp" alt="Halaman depan 8 Kepala, 1 Arah" width="900">
 </p>
 
@@ -185,7 +189,9 @@ npm install && npm run build
 php artisan serve
 ```
 
-Panduan lengkap (admin, impor bank soal SKD, foto & video) ada di **[PANDUAN.md](PANDUAN.md)**.
+Panduan lengkap (admin, impor bank soal SKD, foto & video, deploy) ada di **[PANDUAN.md](PANDUAN.md)**.
+
+**Deploy:** setiap push ke `main` otomatis dites lalu dikirim ke hosting (Hostinger tanpa SSH) lewat workflow [Test & Deploy](.github/workflows/deploy.yml).
 
 **Teknologi:** Laravel 13 · Livewire 4 · Alpine.js · Tailwind CSS 4 · Leaflet · SweetAlert2 · Web Audio API.
 
