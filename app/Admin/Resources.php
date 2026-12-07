@@ -107,6 +107,10 @@ class Resources
                 'kolom' => ['judul', 'tujuan', 'berangkat_at', 'is_next'],
                 'field' => [
                     'judul' => self::f('Judul', 'text', ['required', 'string', 'max:80']),
+                    'kendaraan' => self::f('Kendaraan', 'select', ['required', Rule::in(array_keys(Trip::KENDARAAN))], [
+                        'opsi' => fn () => array_map(fn ($k) => $k[1] . ' ' . $k[2], Trip::KENDARAAN), 'default' => 'pesawat',
+                        'bantuan' => 'Ikon di boarding pass',
+                    ]),
                     'maskapai' => self::f('Nama "maskapai"', 'text', ['required', 'string', 'max:60'], ['default' => '8 KEPALA AIR']),
                     'asal' => self::f('Kota asal', 'text', ['required', 'string', 'max:60']),
                     'kode_asal' => self::f('Kode asal', 'text', ['required', 'string', 'max:4'], ['bantuan' => 'mis. JKT']),

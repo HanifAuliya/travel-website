@@ -20,7 +20,7 @@
                     <div class="text-xs font-bold text-stone-500 mt-1 truncate" x-text="t(it, 'asal', 'Kota asal')"></div>
                 </div>
                 <div class="flex-1 flex items-center gap-1.5 px-1 text-sunset-500">
-                    <div class="flex-1 border-t-2 border-dashed border-charcoal-900/40"></div>✈️<div class="flex-1 border-t-2 border-dashed border-charcoal-900/40"></div>
+                    <div class="flex-1 border-t-2 border-dashed border-charcoal-900/40"></div><span x-text="@js(array_map(fn ($k) => $k[1], \App\Models\Trip::KENDARAAN))[t(it, 'kendaraan', 'pesawat')] ?? '✈️'"></span><div class="flex-1 border-t-2 border-dashed border-charcoal-900/40"></div>
                 </div>
                 <div class="text-right min-w-0">
                     <div class="font-display font-extrabold text-3xl text-sunset-500 leading-none" x-text="t(it, 'kode_tujuan', '???').toUpperCase()"></div>

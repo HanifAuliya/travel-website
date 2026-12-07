@@ -357,6 +357,21 @@ select option:disabled { color: #A8A29E; }
 
 /* ===== Layar loading: mobil merah jemput 8 kepala (gaya kolase) ===== */
 html.lagi-loading { overflow: hidden; }
+
+/* Loading pindah halaman (resources/js/components/loading-pindah.js) */
+#loading-pindah { position: fixed; inset: 0 0 auto 0; z-index: 9998; pointer-events: none; opacity: 0; transition: opacity .2s; }
+#loading-pindah.aktif { opacity: 1; }
+.lp-pita { height: 7px; background: rgba(30, 30, 30, .12); }
+.lp-isi { position: relative; height: 100%; width: 0; background: #FF6B4A; border-right: 2px solid #1E1E1E; }
+#loading-pindah.aktif .lp-isi { animation: lp-jalan 6s cubic-bezier(.1, .7, .2, 1) forwards; }
+.lp-mobil { position: absolute; right: -16px; top: -9px; font-size: 26px; line-height: 1; transform: scaleX(-1); filter: drop-shadow(1px 1px 0 #fff); }
+#loading-pindah.aktif .lp-mobil { animation: lp-goyang .3s ease-in-out infinite alternate; }
+.lp-chip { position: fixed; left: 50%; bottom: 1.25rem; transform: translate(-50%, 1rem) rotate(-1deg); padding: .45rem .9rem; border-radius: .8rem;
+    background: #F8CE73; border: 2px solid #1E1E1E; box-shadow: 3px 3px 0 #1E1E1E; font-weight: 800; font-size: .85rem; color: #1E1E1E; transition: transform .25s; white-space: nowrap; }
+#loading-pindah.aktif .lp-chip { transform: translate(-50%, 0) rotate(-1deg); }
+@keyframes lp-jalan { 0% { width: 0; } 30% { width: 45%; } 100% { width: 92%; } }
+@keyframes lp-goyang { from { translate: 0 0; } to { translate: 0 -2px; } }
+@media (prefers-reduced-motion: reduce) { #loading-pindah.aktif .lp-isi { animation: none; width: 70%; } #loading-pindah.aktif .lp-mobil { animation: none; } }
 #loading-mobil {
     position: fixed; inset: 0; z-index: 9999;
     background-color: #FAF7F2;

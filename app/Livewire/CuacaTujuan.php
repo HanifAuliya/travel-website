@@ -24,7 +24,7 @@ class CuacaTujuan extends Component
     {
         return <<<'HTML'
         <section id="cuaca" class="py-16 sm:py-20 px-4 sm:px-8 border-b-2 border-charcoal-900 bg-sky-100/40 scroll-mt-24">
-            <div class="max-w-6xl mx-auto text-center font-hand text-2xl text-stone-500">⛅ Lagi ngintip langit Lombok…</div>
+            <div class="max-w-6xl mx-auto text-center font-hand text-2xl text-stone-500">⛅ Lagi ngintip langit tujuan…</div>
         </section>
         HTML;
     }

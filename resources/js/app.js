@@ -2,7 +2,7 @@ import './bootstrap';
 import { Livewire, Alpine } from '../../vendor/livewire/livewire/dist/livewire.esm';
 import {
     createIcons, Camera, ChevronLeft, ChevronRight, MailOpen, Maximize, Menu,
-    Plane, Play, Printer, Sparkles, Users, Volume2, VolumeX, X,
+    Plane, Play, Printer, Sparkles, Users, Volume2, VolumeX, X, Car, Ship, TrainFront, Bus,
 } from 'lucide';
 import L from 'leaflet';
 
@@ -19,11 +19,13 @@ import kabarSkd, { setupKoneksi } from './components/kabar-skd';
 import { setupReveal } from './components/reveal';
 import { setupCountdownChip } from './components/countdown-chip';
 import { setupKonfirmasi } from './components/konfirmasi';
+import { setupLoadingPindah } from './components/loading-pindah';
 import { setupSuaraSkd } from './components/suara-skd';
 import 'sweetalert2/dist/sweetalert2.min.css';
 
 window.L = L;
 setupKonfirmasi();
+document.addEventListener('DOMContentLoaded', setupLoadingPindah);
 setupSuaraSkd();
 
 Alpine.data('heroVideo', heroVideo);
@@ -39,7 +41,7 @@ Alpine.data('kabarSkd', kabarSkd);
 setupKoneksi();
 
 // Ikon Lucide: render ulang setiap kali Livewire memperbarui halaman
-const icons = { Camera, ChevronLeft, ChevronRight, MailOpen, Maximize, Menu, Plane, Play, Printer, Sparkles, Users, Volume2, VolumeX, X };
+const icons = { Camera, ChevronLeft, ChevronRight, MailOpen, Maximize, Menu, Plane, Play, Printer, Sparkles, Users, Volume2, VolumeX, X, Car, Ship, TrainFront, Bus };
 const renderIcons = () => createIcons({ icons, attrs: { 'stroke-width': 2 } });
 document.addEventListener('DOMContentLoaded', renderIcons);
 Livewire.hook('commit', ({ succeed }) => succeed(() => queueMicrotask(() => {

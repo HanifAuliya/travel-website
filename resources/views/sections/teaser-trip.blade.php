@@ -6,13 +6,13 @@
         <div class="flex-1 p-6 sm:p-8 relative">
             <div class="washi-tape washi-tape-sage" style="left:15%"></div>
             <span class="inline-block px-3 py-1 rounded-full bg-charcoal-900 text-white font-display font-extrabold text-[11px] mb-3 -rotate-1">
-                ✈️ TRIP BERIKUTNYA • {{ strtoupper($trip->judul) }}
+                {{ $trip->emojiKendaraan() }} TRIP BERIKUTNYA • {{ strtoupper($trip->judul) }}
             </span>
             <div class="flex items-center gap-4">
                 <div class="font-display font-extrabold text-4xl sm:text-5xl text-charcoal-900 leading-none">{{ $trip->kode_asal }}</div>
                 <div class="flex-1 flex items-center gap-2 text-sunset-500">
                     <div class="flex-1 border-t-2 border-dashed border-charcoal-900/40"></div>
-                    <i data-lucide="plane" class="w-6 h-6"></i>
+                    <i data-lucide="{{ $trip->ikonKendaraan() }}" class="w-6 h-6"></i>
                     <div class="flex-1 border-t-2 border-dashed border-charcoal-900/40"></div>
                 </div>
                 <div class="font-display font-extrabold text-4xl sm:text-5xl text-sunset-500 leading-none">{{ $trip->kode_tujuan }}</div>

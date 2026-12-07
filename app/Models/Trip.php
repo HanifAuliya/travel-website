@@ -10,6 +10,25 @@ class Trip extends Model
 {
     protected $guarded = [];
 
+    /** Kendaraan utama trip: [ikon Lucide, emoji, label]. Dipakai di boarding pass dan teaser. */
+    public const KENDARAAN = [
+        'pesawat' => ['plane', '✈️', 'Pesawat'],
+        'mobil' => ['car', '🚗', 'Mobil (road trip)'],
+        'kapal' => ['ship', '⛴️', 'Kapal'],
+        'kereta' => ['train-front', '🚆', 'Kereta'],
+        'bus' => ['bus', '🚌', 'Bus'],
+    ];
+
+    public function ikonKendaraan(): string
+    {
+        return (self::KENDARAAN[$this->kendaraan] ?? self::KENDARAAN['pesawat'])[0];
+    }
+
+    public function emojiKendaraan(): string
+    {
+        return (self::KENDARAAN[$this->kendaraan] ?? self::KENDARAAN['pesawat'])[1];
+    }
+
     protected function casts(): array
     {
         return ['berangkat_at' => 'datetime', 'pulang_at' => 'datetime', 'hitung_dari' => 'datetime', 'is_next' => 'boolean'];

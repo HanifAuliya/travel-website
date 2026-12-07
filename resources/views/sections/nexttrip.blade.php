@@ -36,7 +36,7 @@
                     </div>
                     <div class="flex-1 flex items-center gap-2 px-2 text-sunset-500">
                         <div class="flex-1 border-t-2 border-dashed border-charcoal-900/40"></div>
-                        <i data-lucide="plane" class="w-7 h-7"></i>
+                        <i data-lucide="{{ $trip->ikonKendaraan() }}" class="w-7 h-7"></i>
                         <div class="flex-1 border-t-2 border-dashed border-charcoal-900/40"></div>
                     </div>
                     <div class="text-right">
@@ -47,7 +47,7 @@
 
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-7 pt-5 border-t-2 border-dashed border-charcoal-900/20">
                     <div><div class="text-[10px] font-extrabold text-stone-400 tracking-widest">TANGGAL</div><div class="font-display font-extrabold text-sm">{{ $b->translatedFormat('j M Y') }}</div></div>
-                    <div><div class="text-[10px] font-extrabold text-stone-400 tracking-widest">KUMPUL</div><div class="font-display font-extrabold text-sm">{{ $b->format('H.i') }} {{ $b->format('T') === '+07' ? 'WIB' : $b->format('T') }}</div></div>
+                    <div><div class="text-[10px] font-extrabold text-stone-400 tracking-widest">KUMPUL</div><div class="font-display font-extrabold text-sm">{{ $b->copy()->setTimezone($trip->zona_waktu)->format('H.i') }} {{ $trip->labelZona() }}</div></div>
                     <div><div class="text-[10px] font-extrabold text-stone-400 tracking-widest">GATE</div><div class="font-display font-extrabold text-sm">{{ $trip->gate ?? '-' }}</div></div>
                     <div><div class="text-[10px] font-extrabold text-stone-400 tracking-widest">PENUMPANG</div><div class="font-display font-extrabold text-sm">{{ $members->count() }} orang</div></div>
                 </div>
