@@ -29,7 +29,8 @@ Semua isi website diedit lewat **`/admin`** (ada link "🛠️ Admin" di footer)
 - **Scrapbook**: anggota, award, peta jejak, foto galeri, momen receh, **struk trip** (editor khusus), buku tamu, skor kuis, teks situs (nama geng, hero + statistiknya, kata pengantar struk, footer).
 - **Editor struk**: kepala struk, baris pengeluaran & statistik, dan coretan tangan diisi di satu halaman, dengan pratinjau struk di sebelah kanan yang ikut berubah. Semua tersimpan otomatis.
 - Field foto (anggota, foto galeri, peta) bisa **upload langsung** dari admin, atau tempel URL/path.
-- Tiap **Ubah / Tambah** data muncul **🧾 struk perubahan** di samping form: nilai lama dicoret → nilai baru disorot, ikut berubah selagi mengetik, plus jumlah perubahannya. Cek dulu di struk itu sebelum pencet Simpan.
+- Tiap **Ubah / Tambah** data muncul **👀 pratinjau tampilan di situs** di samping form (kartu anggota, polaroid foto, boarding pass, kartu soal SKD, dll.), ikut berubah selagi mengetik. Tombol Simpan menunjukkan berapa kolom yang diubah.
+- **Itinerary** di admin dikelompokkan per hari (Hari 1, Hari 2, …).
 
 Akun admin:
 - Login pakai **email atau username** (cukup ketik `admin`). Bikin akun atau ganti password: `php artisan kita:admin` (tanya username & password, min. 8 karakter).

@@ -1,7 +1,7 @@
 import rapiMatematika from './matematika';
 
-// Pratinjau "struk perubahan" di form admin: nilai lama dicoret → nilai baru disorot,
-// ikut berubah selagi mengetik (membaca $wire.data langsung, tanpa bolak-balik ke server).
+// Pratinjau "begini nanti tampil di situs" di form admin, ikut berubah selagi mengetik
+// (membaca $wire.data langsung, tanpa bolak-balik ke server). Juga menghitung kolom yang diubah.
 export default (asli, field, baru) => ({
     asli,
     field,
@@ -27,29 +27,11 @@ export default (asli, field, baru) => ({
         return this.norm(f, this.asli[f.k]) !== sekarang;
     },
 
-    teks(f, v) {
-        if (f.tipe === 'checkbox') return v ? '✓ ya' : '✗ tidak';
-        v = v == null ? '' : String(v).trim();
-        if (v === '') return '—';
-        if (f.tipe === 'select') return f.opsi?.[v] ?? v;
-        if (f.tipe === 'rupiah') return 'Rp' + Number(v).toLocaleString('id-ID');
-        if (f.tipe === 'datetime') return v.replace('T', ' ');
-        if (f.tipe === 'gambar') return '🖼 ' + v.split('/').pop();
-
-        return v;
-    },
-
-    nilaiBaru(f) {
-        return this.adaUnggahan(f) ? '📤 foto baru (diunggah)' : this.teks(f, this.isi(f.k));
-    },
-
     get jumlah() {
         return this.field.filter((f) => this.berubah(f)).length;
     },
 
-    // ===== Pratinjau "tampilan di situs" (dipakai partial admin/pratinjau/*) =====
-    tab: 'tampilan',
-
+    // ===== Bantuan untuk partial admin/pratinjau/* =====
     /** Nilai field sekarang sebagai teks ('' bila kosong). */
     v(k, cadangan = '') {
         const x = this.isi(k);

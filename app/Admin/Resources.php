@@ -43,6 +43,7 @@ class Resources
         return $r ? $r + [
             'key' => $key, 'bisa_tambah' => true, 'bisa_ubah' => true, 'bisa_hapus' => true,
             'butuh_trip' => false, 'komponen' => null, 'cari' => null, 'catatan' => null, 'label_kolom' => [], 'baru' => null, 'setelah_simpan' => null,
+            'grup_baris' => null, 'format' => [], 'per_halaman' => 15,
         ] : null;
     }
 
@@ -130,6 +131,16 @@ class Resources
                 'query' => fn () => ItineraryItem::query()->where('trip_id', self::tripId())->orderBy('mulai_at'),
                 'baru' => fn () => ['trip_id' => self::tripId()],
                 'kolom' => ['mulai_at', 'ikon', 'judul', 'lokasi'],
+                'label_kolom' => ['mulai_at' => 'Jam'],
+                // Daftar dikelompokkan per hari (Hari 1, Hari 2, …) dihitung dari tanggal berangkat trip.
+                'grup_baris' => function (ItineraryItem $a): string {
+                    $tgl = $a->mulaiLokal();
+                    $hari = (int) \Carbon\CarbonImmutable::parse($a->trip->berangkat_at->toDateString())->diffInDays(\Carbon\CarbonImmutable::parse($tgl->toDateString()), false) + 1;
+
+                    return ($hari >= 1 ? "Hari {$hari} • " : '') . $tgl->locale('id')->translatedFormat('l, j F Y');
+                },
+                'format' => ['mulai_at' => fn (ItineraryItem $a) => $a->mulaiLokal()->format('H.i') . ($a->selesai_at ? '–' . $a->selesaiLokal()->format('H.i') : '')],
+                'per_halaman' => 200,
                 'field' => [
                     'mulai_at' => self::f('Mulai', 'datetime', ['required', 'date']),
                     'selesai_at' => self::f('Selesai', 'datetime', ['nullable', 'date', 'after:data.mulai_at']),

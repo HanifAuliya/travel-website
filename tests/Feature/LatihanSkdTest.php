@@ -536,7 +536,7 @@ class LatihanSkdTest extends TestCase
         $this->assertSame(40, strlen($baru->sidik));
     }
 
-    public function test_form_admin_punya_pratinjau_struk_perubahan(): void
+    public function test_form_admin_soal_punya_pratinjau_tampilan_soal(): void
     {
         $this->soal('TIU', 1);
         $this->actingAs(User::factory()->create());
@@ -545,15 +545,12 @@ class LatihanSkdTest extends TestCase
         Livewire::test(Kelola::class, ['resource' => 'skd-soal'])
             ->call('ubah', $soal->id)
             ->assertSet('asli.pertanyaan', $soal->pertanyaan)
-            ->assertSee('PRATINJAU PERUBAHAN')
-            ->assertSee('UBAH DATA')
-            ->assertSee('#' . $soal->id)
+            ->assertSee('BEGINI NANTI TAMPIL DI SITUS')
+            ->assertDontSee('PRATINJAU PERUBAHAN')
             ->set('data.pertanyaan', 'Soal yang sudah dibetulkan')
-            ->assertSet('asli.pertanyaan', $soal->pertanyaan, 'nilai lama tetap buat dibandingkan')
+            ->assertSet('asli.pertanyaan', $soal->pertanyaan, 'nilai lama tetap buat menghitung kolom yang diubah')
             ->call('batal')
-            ->assertSet('asli', [])
-            ->call('tambah')
-            ->assertSee('DATA BARU');
+            ->assertSet('asli', []);
     }
 
     /** Bikin .xlsx minimal (inline string) untuk diuji importer. */

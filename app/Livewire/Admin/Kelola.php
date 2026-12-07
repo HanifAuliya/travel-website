@@ -213,7 +213,11 @@ class Kelola extends Component
     /** Tampilan satu sel tabel. Mengembalikan [jenis, isi]: jenis 'teks' atau 'gambar'. */
     private function sel(Model $model, string $kolom): array
     {
-        $field = $this->def()['field'][$kolom] ?? null;
+        $def = $this->def();
+        if (isset($def['format'][$kolom])) {
+            return ['teks', ($def['format'][$kolom])($model)];
+        }
+        $field = $def['field'][$kolom] ?? null;
         $v = $model->getAttribute($kolom);
 
         if ($kolom === 'image' && method_exists($model, 'url')) {
@@ -250,7 +254,7 @@ class Kelola extends Component
                         $kata = '%' . trim($this->cari) . '%';
                         $q->where(fn (Builder $w) => collect($def['cari'])->each(fn ($k) => $w->orWhere($k, 'like', $kata)));
                     })
-                    ->paginate(15)
+                    ->paginate($def['per_halaman'])
                 : null,
             'judulKolom' => collect($def['kolom'])->mapWithKeys(fn ($k) => [
                 $k => $def['label_kolom'][$k] ?? $def['field'][$k]['label'] ?? Str::headline($k),

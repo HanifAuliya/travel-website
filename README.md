@@ -161,11 +161,11 @@ Semua isi website diedit dari `/admin`, tanpa sentuh kode.
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/screenshots/admin-struk-perubahan.webp" alt="Pratinjau struk perubahan"></td>
+    <td width="50%"><img src="docs/screenshots/admin-pratinjau.webp" alt="Pratinjau tampilan di situs"></td>
     <td width="50%"><img src="docs/screenshots/admin-editor-struk.webp" alt="Editor struk"></td>
   </tr>
   <tr>
-    <td><b>🧾 Struk perubahan</b>: tiap ubah data, nilai lama dicoret → nilai baru disorot, ikut berubah selagi mengetik. Cek dulu sebelum simpan.</td>
+    <td><b>👀 Pratinjau tampilan di situs</b>: tiap ubah data, kartunya langsung kelihatan seperti di website (polaroid, boarding pass, kartu soal SKD, …), ikut berubah selagi mengetik.</td>
     <td><b>Editor struk</b> dengan pratinjau langsung, persis seperti yang tampil di situs.</td>
   </tr>
 </table>

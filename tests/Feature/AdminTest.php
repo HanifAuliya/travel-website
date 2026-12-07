@@ -58,12 +58,26 @@ class AdminTest extends TestCase
             $model = ($def['query'])()->first();
             $uji = Livewire::test(Kelola::class, ['resource' => $kunci]);
             if ($def['bisa_tambah']) {
-                $uji->call('tambah')->assertSee('Tampilan di situs')->assertSee('Struk perubahan');
+                $uji->call('tambah')->assertSee('BEGINI NANTI TAMPIL DI SITUS')->assertDontSee('PRATINJAU PERUBAHAN');
             }
             if ($model && $def['bisa_ubah']) {
                 $uji->call('ubah', $model->getKey())->assertSee('BEGINI NANTI TAMPIL DI SITUS');
             }
         }
+    }
+
+    public function test_itinerary_di_admin_dikelompokkan_per_hari_tanpa_struk(): void
+    {
+        $this->actingAs($this->admin());
+        $trip = \App\Models\Trip::query()->where('is_next', true)->first();
+        $berangkat = $trip->berangkat_at->toDateString();
+
+        Livewire::test(Kelola::class, ['resource' => 'itinerary'])
+            ->assertSeeInOrder(['Hari 1 •', 'Hari 2 •'])
+            ->assertSee(\Carbon\Carbon::parse($berangkat)->locale('id')->translatedFormat('l, j F Y'))
+            ->call('tambah')
+            ->assertSee('BEGINI NANTI TAMPIL DI SITUS')
+            ->assertDontSee('PRATINJAU PERUBAHAN');
     }
 
     public function test_tamu_diarahkan_ke_login(): void

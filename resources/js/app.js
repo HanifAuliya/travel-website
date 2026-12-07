@@ -14,7 +14,7 @@ import struk from './components/struk';
 import hitungMundur from './components/hitung-mundur';
 import memberModal from './components/member-modal';
 import itinerary from './components/itinerary';
-import strukPerubahan from './components/struk-perubahan';
+import pratinjauAdmin from './components/pratinjau-admin';
 import kabarSkd, { setupKoneksi } from './components/kabar-skd';
 import { setupReveal } from './components/reveal';
 import { setupCountdownChip } from './components/countdown-chip';
@@ -34,7 +34,7 @@ Alpine.data('struk', struk);
 Alpine.data('hitungMundur', hitungMundur);
 Alpine.data('memberModal', memberModal);
 Alpine.data('itinerary', itinerary);
-Alpine.data('strukPerubahan', strukPerubahan);
+Alpine.data('pratinjauAdmin', pratinjauAdmin);
 Alpine.data('kabarSkd', kabarSkd);
 setupKoneksi();
 
