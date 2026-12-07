@@ -457,3 +457,10 @@ html.lagi-loading { overflow: hidden; }
 .pecahan > span:first-child { border-bottom: 2px solid currentColor; padding-bottom: .1em; }
 .pecahan > span:last-child { padding-top: .1em; }
 sup { font-size: .7em; line-height: 0; position: relative; vertical-align: baseline; top: -.55em; margin-left: .05em; }
+
+/* ===== Performa: bagian di luar layar tidak dirender sampai mendekat (HP jauh lebih ringan saat scroll) ===== */
+/* Peta dikecualikan: Leaflet perlu ukuran kontainer yang nyata saat dibuat. */
+section[id]:not(#top):not(:has(.peta-leaflet)) {
+    content-visibility: auto;
+    contain-intrinsic-size: auto 1000px;
+}

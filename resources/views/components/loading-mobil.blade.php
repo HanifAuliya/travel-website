@@ -92,13 +92,14 @@
     (() => {
         const el = document.getElementById('loading-mobil');
         if (!el) return;
+        // Cukup sekali per kunjungan: pindah halaman berikutnya langsung tampil tanpa layar loading.
+        if (sessionStorage.getItem('udahDijemput')) { el.remove(); return; }
         document.documentElement.classList.add('lagi-loading');
 
         const kepala = @json($kepala);           // yang dijemput (sopir udah di mobil)
         const awal = {{ $sopir ? 1 : 0 }};
         const total = {{ count($semua) ?: 8 }};
-        const pertama = !sessionStorage.getItem('udahDijemput');
-        const minimal = pertama ? 2400 : 700;      // kunjungan berikutnya cukup sekilas
+        const minimal = 1500;                      // cukup buat lihat mobilnya jemput, nggak bikin nunggu
         const mulai = performance.now();
         const nama = document.getElementById('lm-nama');
         const jumlah = document.getElementById('lm-jumlah');
@@ -123,14 +124,13 @@
                 jumlah.textContent = total;
                 nama.textContent = 'semua udah naik, gas! 🚗💨';
                 el.classList.add('berangkat');
-                setTimeout(() => {
-                    el.remove();
-                    document.documentElement.classList.remove('lagi-loading');
-                }, 1100);
+                document.documentElement.classList.remove('lagi-loading'); // halaman langsung bisa di-scroll
+                setTimeout(() => el.remove(), 1100);
             }, Math.max(0, minimal - (performance.now() - mulai)));
         };
-        if (document.readyState === 'complete') tutup();
-        else window.addEventListener('load', tutup);
-        setTimeout(tutup, 7000);                   // jaga-jaga kalau ada aset yang lama banget
+        // Tutup begitu halaman siap dipakai (HTML + skrip), tanpa menunggu semua foto & video selesai.
+        if (document.readyState !== 'loading') tutup();
+        else document.addEventListener('DOMContentLoaded', tutup);
+        setTimeout(tutup, 4000);                   // jaga-jaga
     })();
 </script>
