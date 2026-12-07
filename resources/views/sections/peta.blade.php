@@ -59,7 +59,8 @@
                     <div class="flex items-center justify-between mb-3">
                         <h3 class="font-display text-xl font-extrabold text-charcoal-900">{{ $judulDaftar }}</h3>
                         <button type="button" @click="putarRute" class="px-3 py-1.5 rounded-xl bg-sunset-500 hover:bg-sunset-600 text-white text-xs font-extrabold border-2 border-charcoal-900 flex items-center gap-1.5">
-                            <i data-lucide="play" class="w-3.5 h-3.5"></i> {{ $tombol }}
+                            <i data-lucide="play" class="w-3.5 h-3.5" x-show="! jalan"></i>
+                            <span x-text="jalan ? '■ Stop' : @js($tombol)">{{ $tombol }}</span>
                         </button>
                     </div>
                     <ol x-ref="list" class="space-y-3 lg:max-h-[470px] lg:overflow-y-auto lg:pr-2 pb-2">

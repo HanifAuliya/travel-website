@@ -231,6 +231,11 @@ select option:disabled { color: #A8A29E; }
     .popup-jejak .leaflet-popup-content { margin: 0; width: 220px !important; }
     .popup-jejak .leaflet-popup-tip { border: 2px solid #1E1E1E; }
     .popup-jejak a.leaflet-popup-close-button { color: #1E1E1E; font-weight: 800; top: 4px; right: 4px; z-index: 2; background: #fff; border-radius: 50%; width: 22px; height: 22px; display:flex; align-items:center; justify-content:center; }
+    /* Mobil yang jalan menyusuri rute saat "Putar Rute" di peta rencana */
+    .mobil-rute { background: none; border: 0; }
+    .mobil-rute span { display: block; font-size: 32px; line-height: 40px; text-align: center; filter: drop-shadow(2px 2px 0 #fff) drop-shadow(-1px -1px 0 #fff); transition: transform .3s; animation: mobil-goyang .35s ease-in-out infinite alternate; }
+    .mobil-rute.ke-kanan span { transform: scaleX(-1); }
+    @keyframes mobil-goyang { from { translate: 0 0; } to { translate: 0 -2px; } }
     .stop-card.aktif { background: #F8CE73; transform: translate(-2px, -2px); box-shadow: 6px 6px 0 #1E1E1E; }
     /* ===== Tiket Hitung Mundur ===== */
     .tiket { position: relative; }
