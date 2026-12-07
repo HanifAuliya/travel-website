@@ -108,8 +108,40 @@
                 </div>
             </form>
 
-            {{-- Pratinjau struk perubahan --}}
+            {{-- Pratinjau: tampilan di situs + struk perubahan --}}
+            @php
+                $adaPratinjau = view()->exists("livewire.admin.pratinjau.{$resource}");
+                // URL foto untuk pratinjau: file yang baru diunggah, atau path/URL yang terisi.
+                $gbr = collect($def['field'])->filter(fn ($f) => $f['tipe'] === 'gambar')->map(function ($f, $k) use ($data, $unggah) {
+                    $baru = $unggah[$k] ?? null;
+                    if ($baru && method_exists($baru, 'temporaryUrl') && $baru->isPreviewable()) {
+                        return $baru->temporaryUrl();
+                    }
+
+                    return filled($data[$k] ?? null) ? \App\Models\Member::resolveImage($data[$k], null, '?') : null;
+                })->all();
+            @endphp
             <aside class="lg:col-span-5 lg:sticky lg:top-20">
+                @if ($adaPratinjau)
+                    <div class="flex justify-center gap-2 mb-3" role="tablist">
+                        <button type="button" role="tab" @click="tab = 'tampilan'" :aria-selected="tab === 'tampilan'"
+                                :class="tab === 'tampilan' ? 'bg-charcoal-900 text-white -rotate-1' : 'bg-white hover:bg-mustard-300'"
+                                class="px-3.5 py-1.5 rounded-xl border-2 border-charcoal-900 text-xs font-extrabold transition">👀 Tampilan di situs</button>
+                        <button type="button" role="tab" @click="tab = 'struk'" :aria-selected="tab === 'struk'"
+                                :class="tab === 'struk' ? 'bg-charcoal-900 text-white rotate-1' : 'bg-white hover:bg-mustard-300'"
+                                class="px-3.5 py-1.5 rounded-xl border-2 border-charcoal-900 text-xs font-extrabold transition">
+                            🧾 Struk perubahan <span x-show="jumlah" x-text="jumlah" class="ml-1 px-1.5 rounded-md bg-sunset-500 text-white"></span>
+                        </button>
+                    </div>
+                    <div x-show="tab === 'tampilan'">
+                        <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-3 text-center">👀 BEGINI NANTI TAMPIL DI SITUS • IKUT BERUBAH SELAGI NGETIK</div>
+                        <div class="pratinjau-situs bg-cream-100 rounded-2xl border-2 border-dashed border-charcoal-900/30 p-5 sm:p-6 overflow-hidden">
+                            @include("livewire.admin.pratinjau.{$resource}")
+                        </div>
+                        <p class="text-[11px] text-center text-charcoal-800/60 mt-2">Belum tersimpan — pencet Simpan kalau udah oke.</p>
+                    </div>
+                @endif
+                <div @if ($adaPratinjau) x-show="tab === 'struk'" x-cloak @endif>
                 <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-2 text-center">🧾 PRATINJAU PERUBAHAN • CEK DULU SEBELUM SIMPAN</div>
                 <div class="struk-kertas instan px-5 pt-6 pb-9 max-w-sm mx-auto rounded-t-lg">
                     <div class="text-center">
@@ -147,6 +179,7 @@
                         <div>Cek lagi ya, kalau udah oke pencet Simpan.</div>
                         <div class="barcode h-8 w-4/5 mx-auto mt-3"></div>
                     </div>
+                </div>
                 </div>
             </aside>
             </div>

@@ -44,6 +44,28 @@ class AdminTest extends TestCase
         $this->assertAuthenticated();
     }
 
+    public function test_setiap_menu_punya_pratinjau_tampilan_di_situs(): void
+    {
+        $this->actingAs($this->admin());
+
+        foreach (array_keys(Resources::all()) as $kunci) {
+            $def = Resources::find($kunci);
+            if ($def['komponen'] || $def['field'] === []) {
+                continue; // editor struk punya pratinjau sendiri; skor kuis tidak bisa diubah
+            }
+            $this->assertTrue(view()->exists("livewire.admin.pratinjau.$kunci"), "pratinjau untuk menu $kunci belum ada");
+
+            $model = ($def['query'])()->first();
+            $uji = Livewire::test(Kelola::class, ['resource' => $kunci]);
+            if ($def['bisa_tambah']) {
+                $uji->call('tambah')->assertSee('Tampilan di situs')->assertSee('Struk perubahan');
+            }
+            if ($model && $def['bisa_ubah']) {
+                $uji->call('ubah', $model->getKey())->assertSee('BEGINI NANTI TAMPIL DI SITUS');
+            }
+        }
+    }
+
     public function test_tamu_diarahkan_ke_login(): void
     {
         $this->get('/admin')->assertRedirect('/admin/login');

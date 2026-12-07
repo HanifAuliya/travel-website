@@ -162,19 +162,19 @@
                         <p class="text-xs text-stone-500 mb-4">Tulisan tangan merah di samping struk, nempel ke baris tertentu. Opsional.</p>
                         <div class="space-y-2">
                             @foreach ($coretan as $i => $c)
-                                <div wire:key="coretan-{{ $i }}" class="flex flex-wrap sm:flex-nowrap items-center gap-2"
+                                <div wire:key="coretan-{{ $i }}" class="grid grid-cols-[6rem_minmax(0,1fr)_1.75rem] sm:grid-cols-[6rem_minmax(0,11rem)_minmax(0,1fr)_1.75rem] items-center gap-2"
                                      @focusin="fokus = 'c-{{ $i }}'" @focusout="fokus = null">
-                                    <select wire:model.live="coretan.{{ $i }}.sisi" aria-label="Sisi" class="{{ $kecil }} w-24 shrink-0">
+                                    <select wire:model.live="coretan.{{ $i }}.sisi" aria-label="Sisi" class="{{ $kecil }}">
                                         <option value="kiri">⬅ kiri</option>
                                         <option value="kanan">kanan ➡</option>
                                     </select>
-                                    <select wire:model.live="coretan.{{ $i }}.baris" aria-label="Nempel di baris" class="{{ $kecil }} sm:w-48 shrink-0">
+                                    <select wire:model.live="coretan.{{ $i }}.baris" aria-label="Nempel di baris" class="{{ $kecil }}">
                                         @foreach ($tujuan as $nilai => $label)
                                             <option value="{{ $nilai }}">{{ \Illuminate\Support\Str::limit($label, 32) }}</option>
                                         @endforeach
                                     </select>
-                                    <input type="text" wire:model.live.debounce.600ms="coretan.{{ $i }}.teks" placeholder="mis. gara-gara Salsa nambah terus" aria-label="Isi coretan" class="{{ $kecil }} flex-1 min-w-[10rem] font-hand text-lg !py-0.5">
-                                    <button type="button" wire:click="hapusCoretan({{ $i }})" title="Hapus coretan" class="w-7 h-7 rounded-lg hover:bg-sunset-500 hover:text-white shrink-0">🗑</button>
+                                    <input type="text" wire:model.live.debounce.600ms="coretan.{{ $i }}.teks" placeholder="mis. gara-gara Salsa nambah terus" aria-label="Isi coretan" class="{{ $kecil }} col-span-3 sm:col-span-1 order-last sm:order-none font-hand text-lg !py-0.5">
+                                    <button type="button" wire:click="hapusCoretan({{ $i }})" title="Hapus coretan" class="w-7 h-7 rounded-lg hover:bg-sunset-500 hover:text-white">🗑</button>
                                 </div>
                             @endforeach
                         </div>
