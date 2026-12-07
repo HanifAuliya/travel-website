@@ -5,8 +5,10 @@ namespace Tests\Feature;
 use App\Livewire\Admin\Kelola;
 use App\Livewire\Skd\Lobi;
 use App\Livewire\Skd\Main;
+use App\Livewire\Skd\Obrolan;
 use App\Models\Member;
 use App\Models\SkdJawaban;
+use App\Models\SkdObrolan;
 use App\Models\SkdPemain;
 use App\Models\SkdRoom;
 use App\Models\SkdSoal;
@@ -576,6 +578,40 @@ class LatihanSkdTest extends TestCase
     }
 
     /** Bikin .xlsx minimal (inline string) untuk diuji importer. */
+    public function test_chat_di_room(): void
+    {
+        [$room, [$hanif, $layali]] = $this->room();
+        session(["skd.pemain.{$room->id}" => $hanif->id]);
+
+        $c = Livewire::test(Obrolan::class, ['roomId' => $room->id]);
+        $this->assertSame('Halo <b>geng</b>', $c->call('kirim', "  Halo   <b>geng</b> ")->effects['returns'][0]['isi']);
+        $c->call('kirim', '   '); // kosong diabaikan
+        $this->assertSame(1, SkdObrolan::query()->count());
+
+        // Pemain lain menerima pesan baru setelah id terakhir yang dia punya
+        session(["skd.pemain.{$room->id}" => $layali->id]);
+        $lain = Livewire::test(Obrolan::class, ['roomId' => $room->id]);
+        $semua = $lain->call('ambil', 0)->effects['returns'][0];
+        $this->assertCount(1, $semua);
+        $this->assertSame('Hanif', $semua[0]['nama']);
+        $this->assertSame([], $lain->call('ambil', $semua[0]['id'])->effects['returns'][0]);
+
+        // Yang belum masuk room tidak bisa ngirim; room lain tidak ikut kebaca
+        session()->forget("skd.pemain.{$room->id}");
+        Livewire::test(Obrolan::class, ['roomId' => $room->id])->call('kirim', 'numpang');
+        [$roomLain] = $this->room();
+        $this->assertSame([], Livewire::test(Obrolan::class, ['roomId' => $roomLain->id])->call('ambil', 0)->effects['returns'][0]);
+        $this->assertSame(1, SkdObrolan::query()->count());
+
+        // Anti-spam: maks. 6 pesan per 10 detik
+        session(["skd.pemain.{$room->id}" => $layali->id]);
+        $spam = Livewire::test(Obrolan::class, ['roomId' => $room->id]);
+        foreach (range(1, 8) as $n) {
+            $spam->call('kirim', "pesan $n");
+        }
+        $this->assertSame(7, SkdObrolan::query()->count());
+    }
+
     public function test_kode_gambar_soal_figural_jadi_svg(): void
     {
         $html = (string) Matematika::rapi("Perhatikan matriks berikut.

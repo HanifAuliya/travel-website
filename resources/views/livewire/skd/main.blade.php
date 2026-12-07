@@ -351,4 +351,9 @@
             @endif
         @endif
     </div>
+
+    {{-- Chat room (komponen terpisah, polling ringan sendiri) --}}
+    @if ($saya)
+        <livewire:skd.obrolan :room-id="$room->id" :key="'obrolan-' . $room->id . '-' . $saya->id" />
+    @endif
 </main>
