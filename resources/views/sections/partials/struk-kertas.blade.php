@@ -20,13 +20,13 @@
 
             <div class="struk-garis"></div>
             <div class="text-center text-xs font-bold tracking-[.3em] mb-1">{{ $estimasi ? 'RENCANA' : 'STATISTIK' }}</div>
-            @foreach ($receipt->statistik as $i => $line)
+            @foreach ($receipt->baris('statistik') as $i => $line)
                 <div class="struk-baris" data-baris="statistik-{{ $i + 1 }}"><span class="nama">{{ $line->item }}</span><span class="whitespace-nowrap">{{ $line->qty }} {{ $line->satuan }}</span></div>
             @endforeach
 
             <div class="struk-garis"></div>
             <div class="text-center text-xs font-bold tracking-[.3em] mb-1">{{ $estimasi ? 'ESTIMASI BIAYA' : 'PENGELUARAN' }}</div>
-            @foreach ($receipt->pengeluaran as $i => $line)
+            @foreach ($receipt->baris('pengeluaran') as $i => $line)
                 <div class="struk-baris" data-baris="pengeluaran-{{ $i + 1 }}"><span class="nama">{{ $line->item }}</span><span>{{ $rp($line->harga) }}</span></div>
             @endforeach
 

@@ -47,9 +47,20 @@ class Receipt extends Model
         return $this->lines()->where('jenis', 'pengeluaran');
     }
 
+    /**
+     * Baris satu jenis, disaring dari relasi lines yang sudah dimuat (satu query untuk semua jenis,
+     * bukan satu query per jenis).
+     *
+     * @return \Illuminate\Support\Collection<int, ReceiptLine>
+     */
+    public function baris(string $jenis)
+    {
+        return $this->lines->where('jenis', $jenis)->values();
+    }
+
     public function total(): int
     {
-        return (int) $this->pengeluaran->sum('harga');
+        return (int) $this->baris('pengeluaran')->sum('harga');
     }
 
     public function perOrang(): float
@@ -60,8 +71,9 @@ class Receipt extends Model
     /** Struk estimasi: jumlah semua setoran trip. Struk lama: angka yang tercatat. */
     public function kasTerkumpul(): int
     {
+        // once(): dipanggil berkali-kali saat struk digambar, cukup dihitung sekali per request
         return $this->trip
-            ? (int) $this->trip->setoran()->sum('jumlah')
+            ? once(fn () => (int) $this->trip->setoran()->sum('jumlah'))
             : (int) $this->kas_terkumpul;
     }
 

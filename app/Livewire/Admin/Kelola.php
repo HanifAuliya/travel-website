@@ -67,9 +67,40 @@ class Kelola extends Component
         $this->resource = $resource;
     }
 
+    /** @var array{string, array}|null */
+    private ?array $defIni = null;
+
     private function def(): array
     {
-        return Resources::find($this->resource);
+        if (($this->defIni[0] ?? null) !== $this->resource) {
+            $this->defIni = [$this->resource, self::ingatOpsi(Resources::find($this->resource))];
+        }
+
+        return $this->defIni[1];
+    }
+
+    /**
+     * Pilihan dropdown (daftar anggota, trip, dll.) cukup diambil sekali per request,
+     * bukan sekali per baris tabel / per field.
+     */
+    private static function ingatOpsi(array $def): array
+    {
+        foreach ($def['field'] as $k => $f) {
+            if (($f['opsi'] ?? null) instanceof \Closure) {
+                $def['field'][$k]['opsi'] = self::sekali($f['opsi']);
+            }
+        }
+
+        return $def;
+    }
+
+    private static function sekali(\Closure $ambil): \Closure
+    {
+        $hasil = null;
+
+        return function () use ($ambil, &$hasil) {
+            return $hasil ??= $ambil();
+        };
     }
 
     private function query(): Builder

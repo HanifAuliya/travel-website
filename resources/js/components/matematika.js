@@ -1,5 +1,6 @@
 // Versi JS dari App\Support\Skd\Matematika::rapi (untuk pratinjau soal di admin, langsung saat mengetik).
 // Jaga supaya aturannya tetap sama dengan versi PHP.
+import gantiGambar from './gambar-soal';
 const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#039;');
 const pecahan = (atas, bawah) => `<span class="pecahan"><span>${atas.trim()}</span><span>${bawah.trim()}</span></span>`;
 
@@ -27,5 +28,6 @@ export default function rapiMatematika(teks, perLangkah = false) {
 
     t = t.replace(/ ([=×−+±]) /gu, ' $1&nbsp;');
 
-    return t;
+    // Kode gambar soal figural ([[matriks:...]] dst.) jadi SVG
+    return gantiGambar(t);
 }

@@ -48,9 +48,10 @@ class Resources
         ] : null;
     }
 
+    /** Dipakai di banyak tempat dalam satu halaman admin; cukup ditanya ke database sekali per request. */
     public static function tripId(): ?int
     {
-        return Trip::next()?->id;
+        return once(fn () => Trip::next()?->id);
     }
 
     /** Struk estimasi milik trip aktif (dibuat otomatis kalau belum ada). */
@@ -131,7 +132,7 @@ class Resources
             'itinerary' => [
                 'label' => 'Itinerary', 'ikon' => '🗓️', 'grup' => 'Next Trip', 'butuh_trip' => true,
                 'catatan' => 'Jam ditulis dalam zona waktu tujuan trip (lihat menu Trip).',
-                'query' => fn () => ItineraryItem::query()->where('trip_id', self::tripId())->orderBy('mulai_at'),
+                'query' => fn () => ItineraryItem::query()->with('trip')->where('trip_id', self::tripId())->orderBy('mulai_at'),
                 'urut_pratinjau' => ['mulai_at'],
                 'pratinjau_konteks' => fn () => ['berangkat' => Trip::query()->find(self::tripId())?->berangkat_at?->toDateString()],
                 'baru' => fn () => ['trip_id' => self::tripId()],

@@ -44,6 +44,61 @@
     [x-cloak] { display: none !important; }
 }
 
+/*
+ * Dropdown (select) seragam di semua browser, ikut tema scrapbook.
+ * Di luar @layer supaya menang dari utility px-3 dkk. (ruang untuk panah tidak tertimpa).
+ * Semua browser: panah bawaan diganti panah sendiri, warna terang (tidak ikut mode gelap sistem).
+ * Chrome/Edge baru (appearance: base-select): daftar pilihannya juga ikut tema; browser lain
+ * tetap memakai daftar bawaan yang sudah diberi warna tema sebisanya.
+ */
+select {
+    appearance: none;
+    -webkit-appearance: none;
+    color-scheme: light;
+    cursor: pointer;
+    padding-right: 2.5rem;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 7.5l5 5 5-5' fill='none' stroke='%231E1E1E' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right .75rem center;
+    background-size: 1rem 1rem;
+    text-overflow: ellipsis;
+}
+select:disabled { cursor: not-allowed; opacity: .6; }
+select::-ms-expand { display: none; }
+select option { background-color: #FFFFFF; color: #1E1E1E; font-weight: 600; }
+select option:checked { background-color: #F8CE73; color: #1E1E1E; }
+select option:disabled { color: #A8A29E; }
+
+@supports (appearance: base-select) {
+    select, ::picker(select) { appearance: base-select; }
+    select { display: flex; align-items: center; gap: .5rem; background-image: none; padding-right: .75rem; }
+    select::picker-icon {
+        content: "";
+        width: 1rem; height: 1rem; margin-left: auto; flex-shrink: 0;
+        background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 7.5l5 5 5-5' fill='none' stroke='%231E1E1E' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center / contain no-repeat;
+        transition: rotate .15s;
+    }
+    select:open::picker-icon { rotate: 180deg; }
+    ::picker(select) {
+        margin-top: .35rem;
+        padding: .35rem;
+        max-height: min(22rem, 60vh);
+        border: 2px solid #1E1E1E;
+        border-radius: .85rem;
+        background: #FDFBF7;
+        box-shadow: 4px 4px 0 #1E1E1E;
+    }
+    select option {
+        padding: .5rem .65rem;
+        border-radius: .55rem;
+        background-color: transparent;
+        font-size: .875rem;
+    }
+    select option::checkmark { content: "✓"; font-weight: 800; color: #E85332; }
+    select option:hover, select option:focus-visible { background-color: #F2ECE1; outline: none; }
+    select option:checked { background-color: #F8CE73; }
+}
+
 /* ===== Gaya khusus scrapbook (dipindah dari versi HTML) ===== */
 @layer components {
     body {
@@ -456,6 +511,10 @@ html.lagi-loading { overflow: hidden; }
 .pecahan > span { padding: 0 .3em; white-space: nowrap; }
 .pecahan > span:first-child { border-bottom: 2px solid currentColor; padding-bottom: .1em; }
 .pecahan > span:last-child { padding-top: .1em; }
+
+/* Gambar soal figural (lihat App\Support\Skd\GambarSoal) */
+.gambar-soal { display: block; margin: .75rem 0; max-width: 100%; height: auto; border-radius: .5rem; }
+.gambar-opsi { display: inline-block; vertical-align: middle; width: 3.5rem; height: 3.5rem; }
 sup { font-size: .7em; line-height: 0; position: relative; vertical-align: baseline; top: -.55em; margin-left: .05em; }
 
 /* ===== Performa: bagian di luar layar tidak dirender sampai mendekat (HP jauh lebih ringan saat scroll) ===== */

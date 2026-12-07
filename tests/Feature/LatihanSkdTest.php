@@ -576,6 +576,24 @@ class LatihanSkdTest extends TestCase
     }
 
     /** Bikin .xlsx minimal (inline string) untuk diuji importer. */
+    public function test_kode_gambar_soal_figural_jadi_svg(): void
+    {
+        $html = (string) Matematika::rapi("Perhatikan matriks berikut.
+[[matriks:seg1o;seg2o;seg3o|kot1i;kot2i;kot3i|pan1o@90;pan2o@90;?]]
+Jawabannya...");
+        $this->assertStringContainsString('<svg class="gambar-soal"', $html);
+        $this->assertSame(9, substr_count($html, 'width="60" height="60"'), 'satu kotak per sel matriks 3x3');
+        $this->assertStringContainsString('rotate(90', $html);
+        $this->assertStringNotContainsString('[[', $html);
+
+        $opsi = (string) Matematika::rapi('[[bentuk:bin3i]]');
+        $this->assertStringContainsString('<svg class="gambar-opsi"', $opsi);
+        $this->assertSame(3, substr_count($opsi, '<polygon'));
+
+        // Kode yang tidak dikenal tidak diubah, dan teks tetap di-escape
+        $this->assertSame('[[gambar:x]] &lt;b&gt;', (string) Matematika::rapi('[[gambar:x]] <b>'));
+    }
+
     private function buatXlsx(array $sheets): string
     {
         $path = tempnam(sys_get_temp_dir(), 'skd') . '.xlsx';

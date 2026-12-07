@@ -49,7 +49,8 @@ class Matematika
         // Operator nempel ke angka sesudahnya, supaya "= 860" nggak kepotong ke baris baru
         $t = preg_replace('/ ([=×−+±]) /u', ' $1&nbsp;', $t);
 
-        return new HtmlString($t);
+        // Kode gambar soal figural ([[matriks:...]] dst.) jadi SVG; kodenya tidak tersentuh aturan di atas
+        return new HtmlString(GambarSoal::ganti($t));
     }
 
     private static function pecahan(string $atas, string $bawah): string
