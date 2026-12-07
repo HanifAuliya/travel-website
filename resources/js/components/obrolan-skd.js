@@ -1,18 +1,21 @@
-// Chat di room Latihan SKD (pasangan App\Livewire\Skd\Obrolan).
+// Chat di room Latihan SKD (pasangan App\Livewire\Skd\Obrolan), gaya komentar live:
+// tiap pesan muncul sebagai gelembung yang mengapung naik lalu hilang sendiri, tanpa panel/kotak.
 // Tiap ~2 detik minta pesan baru setelah id terakhir; tanpa render ulang HTML dari server.
+const LAMA_TAMPIL = 7000;
+
 export default ({ sayaId, batas }) => ({
-    buka: false,
-    pesan: [],
+    ketik: false,   // kolom ketik terbuka?
+    apung: [],      // pesan yang sedang mengapung di layar
     terakhir: 0,
-    belumDibaca: 0,
-    intip: null, // pesan terbaru orang lain, muncul sebentar di samping tombol saat chat tertutup
     teks: '',
     batas,
     sibuk: false,
     timer: null,
 
     async init() {
-        this.tambah(await this.$wire.ambil(0), true);
+        // Pesan lama tidak dimunculkan lagi; cukup catat id terakhir
+        const lama = await this.$wire.ambil(0);
+        this.terakhir = lama.length ? lama[lama.length - 1].id : 0;
         this.timer = setInterval(() => this.segarkan(), 2000);
         document.addEventListener('visibilitychange', () => { if (! document.hidden) this.segarkan(); });
     },
@@ -31,22 +34,18 @@ export default ({ sayaId, batas }) => ({
         }
     },
 
-    tambah(daftar = [], awal = false) {
+    tambah(daftar = []) {
         const baru = daftar.filter((p) => p.id > this.terakhir);
         if (! baru.length) return;
-        this.pesan = [...this.pesan, ...baru].slice(-80);
         this.terakhir = baru[baru.length - 1].id;
-        const dariOrang = baru.filter((p) => p.pemain !== sayaId);
-        if (! awal && dariOrang.length) {
-            if (! this.buka) {
-                this.belumDibaca += dariOrang.length;
-                this.intip = dariOrang[dariOrang.length - 1];
-                clearTimeout(this._intip);
-                this._intip = setTimeout(() => (this.intip = null), 4000);
-            }
-            window.suara?.('pop');
-        }
-        this.gulung();
+        baru.forEach((p, i) => setTimeout(() => this.munculkan(p), i * 350));
+        if (baru.some((p) => p.pemain !== sayaId)) window.suara?.('pop');
+    },
+
+    munculkan(p) {
+        // sedikit miring & geser acak biar kayak stiker ditempel
+        this.apung = [...this.apung, { ...p, miring: (Math.random() * 4 - 2).toFixed(1), geser: Math.round(Math.random() * 24) }].slice(-6);
+        setTimeout(() => (this.apung = this.apung.filter((a) => a.id !== p.id)), LAMA_TAMPIL);
     },
 
     async kirim(isi = this.teks) {
@@ -58,17 +57,8 @@ export default ({ sayaId, batas }) => ({
     },
 
     bukaTutup() {
-        this.buka = ! this.buka;
-        if (this.buka) {
-            this.belumDibaca = 0;
-            this.intip = null;
-            this.gulung();
-            setTimeout(() => this.$refs.ketik?.focus({ preventScroll: true }), 80); // tunggu panel tampil
-        }
-    },
-
-    gulung() {
-        this.$nextTick(() => { const d = this.$refs.daftar; if (d) d.scrollTop = d.scrollHeight; });
+        this.ketik = ! this.ketik;
+        if (this.ketik) setTimeout(() => this.$refs.ketik?.focus({ preventScroll: true }), 150); // tunggu kolom tampil
     },
 
     punyaSaya(p) {

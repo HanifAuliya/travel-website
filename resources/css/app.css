@@ -549,3 +549,14 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
 .pratinjau-sorot-baru { outline-color: #4A7C59; box-shadow: 0 0 0 10px rgba(141, 184, 154, .5); }
 @keyframes sorotDenyut { 50% { outline-offset: 8px; } }
 @media (prefers-reduced-motion: reduce) { .pratinjau-sorot { animation: none; } }
+
+/* Chat room gaya komentar live (resources/js/components/obrolan-skd.js): muncul, mengapung naik, lalu hilang */
+.chat-apung { animation: chat-apung 7s ease-out forwards; rotate: var(--miring, 0deg); }
+.chat-apung-teks { text-shadow: 0 0 3px #FAF7F2, 0 0 6px #FAF7F2, 0 0 10px #FAF7F2; }
+@keyframes chat-apung {
+    0% { opacity: 0; transform: translateY(18px) scale(.9); }
+    8% { opacity: 1; transform: translateY(0) scale(1); }
+    80% { opacity: 1; transform: translateY(-26px); }
+    100% { opacity: 0; transform: translateY(-48px); }
+}
+@media (prefers-reduced-motion: reduce) { .chat-apung { animation: chat-pudar 7s linear forwards; } @keyframes chat-pudar { 0%, 85% { opacity: 1; } 100% { opacity: 0; } } }
