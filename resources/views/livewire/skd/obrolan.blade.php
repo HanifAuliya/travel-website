@@ -4,9 +4,9 @@
      @keydown.escape.window="ketik && bukaTutup()">
 
     {{-- Pesan yang mengapung --}}
-    <div :class="ketik ? 'bottom-36' : 'bottom-24'" class="fixed right-3 sm:right-6 z-40 transition-[bottom] flex flex-col items-end gap-2 pointer-events-none w-[min(20rem,calc(100vw-1.5rem))]" aria-live="polite">
+    <div class="fixed left-3 sm:left-6 top-24 sm:top-28 z-40 flex flex-col items-start gap-2 pointer-events-none w-[min(20rem,calc(100vw-1.5rem))]" aria-live="polite">
         <template x-for="p in apung" :key="p.id">
-            <div class="chat-apung flex items-center gap-2 max-w-full" :style="`--miring:${p.miring}deg; margin-right:${p.geser}px`">
+            <div class="chat-apung flex items-center gap-2 max-w-full" :style="`--miring:${p.miring}deg; margin-left:${p.geser}px`">
                 <span class="w-8 h-8 shrink-0 rounded-full border-2 border-charcoal-900 bg-cream-200 overflow-hidden inline-flex items-center justify-center text-base shadow-[2px_2px_0_#1E1E1E]">
                     <template x-if="p.foto"><img :src="p.foto" :alt="p.nama" class="w-full h-full object-cover"></template>
                     <template x-if="! p.foto"><span x-text="p.emoji"></span></template>
@@ -22,7 +22,7 @@
     @if ($sayaId)
         <div x-show="ketik" x-cloak x-transition.opacity
              class="fixed right-20 sm:right-24 bottom-4 sm:bottom-6 z-40 w-[min(22rem,calc(100vw-6rem))]">
-            <div class="flex gap-1.5 overflow-x-auto pb-1.5 justify-end">
+            <div class="flex flex-wrap gap-1.5 pb-2 justify-end">
                 @foreach (['😂', '🔥', '😭', 'Gas! 🚀', 'Bentar…', 'Susah woy', 'GG 🏆'] as $cepat)
                     <button type="button" @click="kirim(@js($cepat))" class="shrink-0 px-2.5 py-1 rounded-full border-2 border-charcoal-900 bg-white/90 hover:bg-mustard-300 text-xs font-bold shadow-[2px_2px_0_#1E1E1E]">{{ $cepat }}</button>
                 @endforeach
