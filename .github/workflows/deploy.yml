@@ -1,0 +1,226 @@
+name: Test & Deploy
+
+# Hostinger shared hosting (tanpa SSH): tes, build di GitHub, kirim satu zip berisi file yang berubah lewat
+# HTTPS ke /_deploy/package (diekstrak di server), lalu /_deploy/finish untuk migrasi + refresh cache.
+# Persiapan hosting & daftar secret/variable: lihat "Deploy otomatis ke Hostinger" di README.md.
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: test-deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: ${{ vars.PHP_VERSION || '8.4' }}
+          extensions: dom, curl, libxml, mbstring, zip, pdo, sqlite, pdo_sqlite, gd, fileinfo
+          coverage: none
+
+      - name: Install dependencies
+        run: composer install --prefer-dist --no-interaction --no-progress
+
+      - name: Build front-end assets
+        run: npm ci && npm run build
+
+      - name: Prepare env
+        run: |
+          cp .env.example .env
+          php artisan key:generate
+
+      - name: Run tests
+        run: php artisan test
+
+  # Hanya dari branch main (push atau dijalankan manual), setelah semua tes lolos.
+  deploy:
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+
+    env:
+      APP_URL: ${{ vars.APP_URL }}
+      DEPLOY_TOKEN: ${{ secrets.DEPLOY_TOKEN }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check configuration
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+        run: |
+          missing=0
+          for name in DEPLOY_TOKEN APP_URL FTP_SERVER; do
+            if [ -z "${!name}" ]; then echo "::error::$name belum diisi (Settings > Secrets and variables > Actions)."; missing=1; fi
+          done
+          if [ "${#DEPLOY_TOKEN}" -lt 32 ]; then echo "::error::DEPLOY_TOKEN minimal 32 karakter."; missing=1; fi
+          exit $missing
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # v2
+        with:
+          php-version: ${{ vars.PHP_VERSION || '8.4' }}
+          extensions: dom, curl, libxml, mbstring, zip, pdo, pdo_mysql, gd, fileinfo
+          coverage: none
+
+      - name: Build
+        run: |
+          composer install --no-dev --optimize-autoloader --no-interaction --prefer-dist --no-progress
+          npm ci
+          npm run build
+
+      # CDN Hostinger (proteksi bot) kadang memblokir server GitHub dengan 403. Semua request deploy dikirim
+      # langsung ke server asal (IP yang sama dengan FTP_SERVER) lewat --resolve; HTTPS & verifikasi sertifikat
+      # untuk nama domain tetap berlaku.
+      - name: Route to origin server
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+        run: |
+          host=$(printf '%s' "$APP_URL" | sed -E 's#^https?://([^/:]+).*#\1#')
+          ip=$(printf '%s' "$FTP_SERVER" | tr -d '[:space:]'); ip=${ip#*://}; ip=${ip%%/*}; ip=${ip%%:*}
+          if [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
+            echo "ORIGIN=--resolve $host:443:$ip" >> "$GITHUB_ENV"
+            echo "Deploy langsung ke server asal ($ip), tanpa CDN"
+          else
+            echo "ORIGIN=--globoff" >> "$GITHUB_ENV"
+            echo "::warning::FTP_SERVER bukan IP: deploy lewat CDN (bisa terkena blokir 403)"
+          fi
+
+      # Sekali saja: bila server masih memakai deploy hook lama (belum ada /_deploy/status), kirim file hook
+      # terbaru lewat FTPS lalu jalankan finish agar route baru aktif. Deploy berikutnya tidak memerlukan FTP.
+      - name: Bootstrap deploy hook (bila perlu)
+        env:
+          FTP_SERVER: ${{ secrets.FTP_SERVER }}
+          FTP_USERNAME: ${{ secrets.FTP_USERNAME }}
+          LFTP_PASSWORD: ${{ secrets.FTP_PASSWORD }}
+          FTP_APP_DIR: ${{ vars.FTP_APP_DIR }}
+        run: |
+          hook() { curl -sS $ORIGIN --max-time 300 -o "$2" -w '%{http_code}' -X POST \
+            -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" "${APP_URL%/}/_deploy/$1" || echo 000; }
+
+          code=$(hook status status.json)
+          if [ "$code" = "200" ]; then echo "Deploy hook sudah versi terbaru."; exit 0; fi
+          if [ "$code" != "404" ]; then echo "::error::Server tidak menjawab dengan benar (HTTP $code)."; head -c 300 status.json; exit 1; fi
+
+          if [ -z "$FTP_USERNAME" ] || [ -z "$LFTP_PASSWORD" ] || [ -z "$FTP_APP_DIR" ]; then
+            echo "::error::Deploy hook di server versi lama. Isi secret FTP_USERNAME/FTP_PASSWORD dan variable FTP_APP_DIR untuk pemasangan otomatis."
+            exit 1
+          fi
+
+          echo "Deploy hook di server versi lama: memasang versi baru lewat FTPS"
+          sudo apt-get update -qq && sudo apt-get install -y -qq lftp
+          ip=$(printf '%s' "$FTP_SERVER" | tr -d '[:space:]'); ip=${ip#*://}; ip=${ip%%/*}; ip=${ip%%:*}
+          ftp_open="set dns:order inet; set ftp:passive-mode true; set ftp:ssl-force true; set ftp:ssl-protect-data true
+            set ftp:ssl-copy-sid true; set ssl:verify-certificate true; set ssl:check-hostname false
+            set net:timeout 60; set net:max-retries 3; set cmd:fail-exit true
+            open --env-password -u \"$FTP_USERNAME\" \"ftp://$ip\""
+
+          # FTP_APP_DIR = folder aplikasi (berisi artisan) relatif terhadap folder awal akun FTP, sesuai
+          # "Direktori" subdomain di hPanel tanpa /home/<user>/ dan tanpa /public di belakangnya.
+          dir="${FTP_APP_DIR%/}"; dir="${dir#/home/*/}"; dir="${dir%/public}"
+          lftp -c "$ftp_open; cls -1 \"$dir/artisan\"" >/dev/null 2>&1 || {
+            echo "::error::$dir/artisan tidak ditemukan lewat FTP. Isi variable FTP_APP_DIR dengan folder aplikasi (mis. domains/<domain>/public_html/<subdomain>)."
+            exit 1
+          }
+          echo "Folder aplikasi di FTP: $dir"
+
+          lftp -c "$ftp_open
+            mkdir -p -f \"$dir/app/Support\"
+            put -O \"$dir\" .htaccess
+            put -O \"$dir/app/Http/Controllers\" app/Http/Controllers/DeployHookController.php
+            put -O \"$dir/app/Support\" app/Support/DeployPackage.php
+            put -O \"$dir/routes\" routes/web.php
+            cls -l \"$dir/routes/web.php\" \"$dir/app/Http/Controllers/DeployHookController.php\""
+
+          code=$(hook finish finish.json)
+          jq -r '.output // .error // .' finish.json 2>/dev/null || cat finish.json
+          [ "$code" = "200" ] || { echo "::error::finish gagal setelah memasang hook (HTTP $code)."; exit 1; }
+
+          code=$(hook status status.json)
+          [ "$code" = "200" ] || { echo "::error::Hook baru belum aktif (HTTP $code)."; head -c 300 status.json; exit 1; }
+          echo "Deploy hook baru aktif."
+
+      # Hanya file yang berubah sejak commit yang terpasang di server. vendor/ ikut hanya bila composer.lock
+      # di server berbeda; public/build selalu ikut (hasil build tidak disimpan di git).
+      - name: Package
+        run: |
+          code=$(curl -sS $ORIGIN --max-time 60 -o status.json -w '%{http_code}' -X POST \
+            -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" \
+            "${APP_URL%/}/_deploy/status" || echo 000)
+          if [ "$code" != "200" ]; then
+            echo "::error::Tidak bisa membaca versi di server (HTTP $code). Coba jalankan ulang deploy beberapa menit lagi."
+            head -c 300 status.json 2>/dev/null; exit 1
+          fi
+          base=$(jq -r '.sha // empty' status.json)
+          server_lock=$(jq -r '.composer_lock // empty' status.json)
+          local_lock=$(sha256sum composer.lock | cut -d' ' -f1)
+
+          excludes=(':!tests' ':!.github' ':!.claude' ':!.ai' ':!storage' ':!phpunit.xml' ':!boost.json' ':!CLAUDE.md' ':!AGENTS.md' ':!.editorconfig')
+          if [[ "$base" =~ ^[0-9a-f]{7,40}$ ]] && git cat-file -e "$base^{commit}" 2>/dev/null; then
+            echo "Kirim file yang berubah sejak ${base:0:7}"
+            git diff --name-only --diff-filter=ACMRT "$base" HEAD -- . "${excludes[@]}" > ../files.txt
+            # File yang dihapus/diganti nama di repo ikut dihapus di server (diproses DeployPackage).
+            git diff --no-renames --name-only --diff-filter=D "$base" HEAD -- . "${excludes[@]}" > ../deleted.txt
+            if [ -s ../deleted.txt ]; then
+              mkdir -p .deploy && cp ../deleted.txt .deploy/deleted.txt && echo '.deploy/deleted.txt' >> ../files.txt
+              echo "Dihapus di server: $(wc -l < ../deleted.txt) file"
+            fi
+          else
+            echo "::warning::Versi di server belum tercatat: kirim semua file aplikasi"
+            git ls-files -- . "${excludes[@]}" > ../files.txt
+          fi
+          if [ "$server_lock" != "$local_lock" ]; then
+            echo "composer.lock di server berbeda: vendor ikut dikirim"
+            printf 'vendor\nbootstrap/cache/packages.php\nbootstrap/cache/services.php\n' >> ../files.txt
+          fi
+          echo 'public/build' >> ../files.txt
+
+          zip -qr ../package.zip -@ < ../files.txt
+          echo "$(wc -l < ../files.txt) path, $(unzip -l ../package.zip | tail -1)"
+
+      # Kirim ke server; coba ulang bila gagal dan tampilkan kode HTTP-nya di ringkasan Actions.
+      - name: Upload package
+        run: |
+          for attempt in 1 2 3; do
+            code=$(curl -sS $ORIGIN --max-time 900 -o response.txt -w '%{http_code}' -X POST \
+              -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" \
+              -F "package=@../package.zip" \
+              -F "sha=$GITHUB_SHA" \
+              "${APP_URL%/}/_deploy/package" || echo 000)
+            head -c 500 response.txt 2>/dev/null; echo
+            [ "$code" = "200" ] && exit 0
+            echo "::warning::Upload percobaan $attempt gagal (HTTP $code)"
+            sleep 30
+          done
+          echo "::error::Upload paket gagal (HTTP $code): $(head -c 300 response.txt 2>/dev/null | tr '\n' ' ')"
+          exit 1
+
+      - name: Migrate & refresh cache
+        run: |
+          code=$(curl -sS $ORIGIN --max-time 300 -o response.txt -w '%{http_code}' -X POST \
+            -H "X-Deploy-Token: $DEPLOY_TOKEN" -H "Accept: application/json" \
+            "${APP_URL%/}/_deploy/finish" || echo 000)
+          jq -r '.output // .error // .' response.txt 2>/dev/null || cat response.txt
+          [ "$code" = "200" ] || { echo "::error::Migrasi gagal (HTTP $code): $(head -c 300 response.txt | tr '\n' ' ')"; exit 1; }

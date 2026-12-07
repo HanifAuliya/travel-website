@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\PanelController;
+use App\Http\Controllers\DeployHookController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NextTripController;
 use App\Http\Controllers\SkdController;
@@ -25,3 +26,10 @@ Route::prefix('admin')->group(function () {
         Route::get('{resource?}', PanelController::class)->name('admin');
     });
 });
+
+// Deploy hook untuk hosting tanpa SSH (lihat DeployHookController & .github/workflows/deploy.yml)
+Route::post('/_deploy/{action}', DeployHookController::class)
+    ->whereIn('action', ['status', 'package', 'down', 'finish', 'seed', 'up'])
+    // Tanpa grup web: sesi & cache database belum ada sebelum migrasi pertama. Token diperiksa di controller.
+    ->withoutMiddleware('web')
+    ->name('deploy.hook');

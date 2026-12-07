@@ -99,6 +99,13 @@ return [
 
     'key' => env('APP_KEY'),
 
+    /*
+    | Token deploy hook (POST /_deploy/{aksi}) untuk hosting tanpa SSH. Kosongkan untuk menonaktifkan.
+    | Minimal 32 karakter acak; isi yang sama di secret GitHub DEPLOY_TOKEN.
+    */
+
+    'deploy_token' => env('DEPLOY_TOKEN'),
+
     'previous_keys' => [
         ...array_filter(
             explode(',', (string) env('APP_PREVIOUS_KEYS', ''))

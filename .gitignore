@@ -30,3 +30,6 @@ Thumbs.db
 /public/images/kenangan/
 /public/video/*
 !/public/video/.gitkeep
+
+# Paket deploy manual (dibuat lokal, berisi vendor & media)
+/deploy-manual

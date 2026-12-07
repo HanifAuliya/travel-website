@@ -1,0 +1,9 @@
+# Pengaman bila folder aplikasi berada di dalam public_html (mis. subdomain Hostinger dengan document root
+# ".../<folder-aplikasi>/public"): domain utama tetap bisa menjangkau folder ini, jadi tolak semua akses di luar public/
+# (.env, storage/logs, database/*.sqlite, vendor, dll.). Subdomain tidak terpengaruh karena hanya melayani public/.
+Options -Indexes
+
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^(?!public/) - [F,L]
+</IfModule>
