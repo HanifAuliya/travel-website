@@ -565,3 +565,7 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
     100% { opacity: 0; transform: translateY(-48px); }
 }
 @media (prefers-reduced-motion: reduce) { .chat-apung { animation: chat-pudar 7s linear forwards; } @keyframes chat-pudar { 0%, 85% { opacity: 1; } 100% { opacity: 0; } } }
+
+/* Area yang tetap bisa di-scroll tapi scrollbar-nya disembunyikan (mis. sidebar admin) */
+.tanpa-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.tanpa-scrollbar::-webkit-scrollbar { display: none; }

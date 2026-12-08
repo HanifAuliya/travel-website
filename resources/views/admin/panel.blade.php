@@ -11,7 +11,7 @@
                 <button type="button" @click="menu = false" class="lg:hidden w-8 h-8 rounded-lg bg-charcoal-800 font-extrabold" aria-label="Tutup menu">✕</button>
             </div>
 
-            <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5" aria-label="Menu data">
+            <nav class="flex-1 overflow-y-auto tanpa-scrollbar px-3 py-4 space-y-5" aria-label="Menu data">
                 @foreach ($menu as $grup => $daftar)
                     <div>
                         <div class="text-[10px] font-extrabold tracking-widest text-white/45 mb-1.5 px-3">{{ strtoupper($grup) }}</div>

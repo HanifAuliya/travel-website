@@ -1,5 +1,6 @@
-{{-- Pratinjau itinerary: kartu per hari, persis seperti di halaman Next Trip --}}
-<div class="space-y-5">
+{{-- Pratinjau itinerary: kartu per hari, persis seperti di halaman Next Trip.
+     Tanpa jarak antar acara supaya kartu satu hari tetap utuh; jarak hanya antar hari (mt-5 di judul hari). --}}
+<div>
     <template x-for="(it, i) in daftar" :key="it.id">
         <div>
             {{-- Kartu hari baru dimulai saat tanggalnya berganti --}}
