@@ -104,9 +104,9 @@
                         </div>
                         @if ($subtes === ['TOEFL'] && $jumlah === \App\Models\SkdRoom::JUMLAH_TRYOUT)
                             <p class="text-[11px] font-semibold text-charcoal-800/70 mt-2 leading-snug">
-                                Susunan TOEFL ITP resmi (tanpa Listening), urut per bagian:
+                                Susunan TOEFL ITP resmi, urut per bagian:
                                 @foreach (\App\Models\SkdRoom::TRYOUT_TOEFL as $bagian => $n)<b>{{ $bagian }} {{ $n }}</b>{{ $loop->last ? '.' : ' → ' }}@endforeach
-                                Waktu resminya ±80 menit, pilih <b>1 menit</b> per soal biar mirip.
+                                Waktu resminya ±115 menit, pilih <b>1 menit</b> per soal biar mirip. Listening pakai suara, tiap soal maks. 3 kali putar.
                             </p>
                         @endif
                     </div>

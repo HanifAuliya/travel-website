@@ -40,12 +40,16 @@ class SkdRoom extends Model
     public const MAKS_PEMAIN = 8; // satu karakter per orang, kita berdelapan
 
     /**
-     * Try out TOEFL ITP: susunan seperti tes resmi tanpa Listening —
-     * Section 2 (Structure 15 + Written Expression 25) lalu Section 3 (Reading 50).
+     * Try out TOEFL ITP, susunan tes resmi: Section 1 Listening 50 (Part A 30 percakapan pendek,
+     * Part B/C 20 dari percakapan & talk panjang), Section 2 Structure 15 + Written Expression 25,
+     * Section 3 Reading 50.
      */
-    public const TRYOUT_TOEFL = ['Structure' => 15, 'Written Expression' => 25, 'Reading' => 50];
+    public const TRYOUT_TOEFL = ['Listening' => 50, 'Structure' => 15, 'Written Expression' => 25, 'Reading' => 50];
 
-    public const JUMLAH_TRYOUT = 90;
+    public const JUMLAH_TRYOUT = 140;
+
+    /** Jatah Listening Part B + C (percakapan/talk panjang yang dipakai beberapa pertanyaan). */
+    private const LISTENING_PANJANG = 20;
 
     /** Room ini try out TOEFL lengkap (bukan latihan acak)? */
     public function tryout(): bool
@@ -129,41 +133,52 @@ class SkdRoom extends Model
     }
 
     /**
-     * Soal try out TOEFL urut per bagian. Reading diambil per bacaan utuh (semua pertanyaannya,
-     * berurutan) seperti tes aslinya, bacaan diacak sampai jatah 50 soal terpenuhi.
+     * Soal try out TOEFL urut per bagian. Bacaan Reading dan percakapan panjang Listening diambil utuh
+     * (semua pertanyaannya, berurutan) seperti tes aslinya; kelompoknya diacak sampai jatah terpenuhi.
      */
     private function pilihSoalTryout(): array
     {
         $ids = [];
         foreach (self::TRYOUT_TOEFL as $kategori => $jatah) {
             $soal = SkdSoal::query()->where('aktif', true)->where('subtes', 'TOEFL')->where('kategori', $kategori)
-                ->orderBy('id')->get(['id', 'sidik', 'pertanyaan'])
+                ->orderBy('id')->get(['id', 'sidik', 'pertanyaan', 'naskah'])
                 ->unique('sidik');
 
-            if ($kategori !== 'Reading') {
+            if ($kategori === 'Reading') {
+                $ids = array_merge($ids, self::isiPerKelompok(
+                    $soal->groupBy(fn (SkdSoal $s) => md5((string) Matematika::pisahBacaan($s->pertanyaan)[0])), $jatah));
+            } elseif ($kategori === 'Listening') {
+                // Part A (percakapan pendek, satu soal) dulu, lalu Part B/C (satu percakapan/talk, beberapa soal)
+                $kelompok = $soal->groupBy(fn (SkdSoal $s) => $s->kunciPercakapan());
+                $panjang = self::isiPerKelompok($kelompok->filter(fn ($g) => $g->count() > 1), min(self::LISTENING_PANJANG, $jatah));
+                $pendek = $kelompok->filter(fn ($g) => $g->count() === 1)->flatten(1)
+                    ->shuffle()->take($jatah - count($panjang))->pluck('id')->all();
+                $ids = array_merge($ids, $pendek, $panjang);
+            } else {
                 $ids = array_merge($ids, $soal->shuffle()->take($jatah)->sortBy('id')->pluck('id')->all());
-
-                continue;
             }
-
-            $bacaan = $soal->groupBy(fn (SkdSoal $s) => md5((string) Matematika::pisahBacaan($s->pertanyaan)[0]));
-            $terbaik = [];
-            // Acak urutan bacaan & ambil yang muat; ulangi beberapa kali sampai jatahnya pas
-            for ($coba = 0; $coba < 30 && count($terbaik) < $jatah; $coba++) {
-                $pilih = [];
-                foreach ($bacaan->shuffle() as $kelompok) {
-                    if (count($pilih) + $kelompok->count() <= $jatah) {
-                        $pilih = array_merge($pilih, $kelompok->pluck('id')->all());
-                    }
-                }
-                if (count($pilih) > count($terbaik)) {
-                    $terbaik = $pilih;
-                }
-            }
-            $ids = array_merge($ids, $terbaik);
         }
 
         return array_map('intval', $ids);
+    }
+
+    /** Ambil kelompok soal utuh secara acak sampai jumlahnya sepas mungkin dengan jatah. */
+    private static function isiPerKelompok(Collection $kelompok, int $jatah): array
+    {
+        $terbaik = [];
+        for ($coba = 0; $coba < 30 && count($terbaik) < $jatah; $coba++) {
+            $pilih = [];
+            foreach ($kelompok->shuffle() as $g) {
+                if (count($pilih) + $g->count() <= $jatah) {
+                    $pilih = array_merge($pilih, $g->pluck('id')->all());
+                }
+            }
+            if (count($pilih) > count($terbaik)) {
+                $terbaik = $pilih;
+            }
+        }
+
+        return $terbaik;
     }
 
     // ---------------------------------------------------------------- jalannya permainan

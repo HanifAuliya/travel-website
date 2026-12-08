@@ -18,7 +18,7 @@ class SkdSoal extends Model
         'TIU' => ['Tes Intelegensi Umum', '🧠', 80],
         'TKP' => ['Tes Karakteristik Pribadi', '🤝', 166],
         // Bukan bagian SKD: tanpa passing grade, nilainya diperkirakan ke skala TOEFL ITP
-        'TOEFL' => ['TOEFL ITP (Structure & Reading)', '📘', null],
+        'TOEFL' => ['TOEFL ITP (Listening, Structure & Reading)', '📘', null],
     ];
 
     /** Subtes yang memang bagian SKD (punya passing grade). */
@@ -41,13 +41,49 @@ class SkdSoal extends Model
             foreach (self::HURUF as $h) {
                 $soal->{'opsi_' . strtolower($h)} ??= '';
             }
-            $soal->sidik = self::sidikDari($soal->subtes, $soal->pertanyaan, $soal->opsi());
+            $soal->naskah = trim((string) $soal->naskah) ?: null;
+            $soal->sidik = self::sidikDari($soal->subtes, $soal->pertanyaan, $soal->opsi(), $soal->naskah);
         });
     }
 
-    public static function sidikDari(string $subtes, string $pertanyaan, array $opsi): string
+    /** Naskah ikut dihitung: soal Listening perintahnya sama semua, pembedanya ada di percakapan. */
+    public static function sidikDari(string $subtes, string $pertanyaan, array $opsi, ?string $naskah = null): string
     {
-        return sha1($subtes . '|' . trim($pertanyaan) . '|' . implode('|', array_map('trim', $opsi)));
+        return sha1($subtes . '|' . trim($pertanyaan) . ($naskah ? '|' . trim($naskah) : '') . '|' . implode('|', array_map('trim', $opsi)));
+    }
+
+    /**
+     * Naskah Listening dipecah per baris pembicara. Format tiap baris "M: …" (pria), "W: …" (wanita),
+     * "N: …" (narator, mis. pertanyaannya). Baris tanpa label ikut pembicara sebelumnya.
+     *
+     * @return list<array{0: string, 1: string}> [pembicara, teks]
+     */
+    public static function barisNaskah(?string $naskah): array
+    {
+        $hasil = [];
+        foreach (preg_split('/\R/', (string) $naskah) as $baris) {
+            $baris = trim($baris);
+            if ($baris === '') {
+                continue;
+            }
+            if (preg_match('/^(M|W|N|Q)\s*:\s*(.+)$/i', $baris, $m)) {
+                $hasil[] = [strtoupper($m[1]) === 'Q' ? 'N' : strtoupper($m[1]), $m[2]];
+            } elseif ($hasil) {
+                $hasil[array_key_last($hasil)][1] .= ' ' . $baris;
+            } else {
+                $hasil[] = ['N', $baris];
+            }
+        }
+
+        return $hasil;
+    }
+
+    /** Kunci pengelompokan Listening: percakapan tanpa baris pertanyaan narator (Part B/C berbagi satu percakapan). */
+    public function kunciPercakapan(): string
+    {
+        $isi = array_filter(self::barisNaskah($this->naskah), fn ($b) => $b[0] !== 'N' || ! str_ends_with($b[1], '?'));
+
+        return md5(json_encode(array_values($isi)));
     }
 
     /** @return array<string, string> huruf asli => teks opsi (opsi kosong dilewati, mis. soal TOEFL yang hanya 4 opsi) */

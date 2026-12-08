@@ -155,38 +155,39 @@
             <div wire:key="kartu-{{ $room->nomor }}" x-data x-init="suara('soal')" class="relative bg-white rounded-2xl p-5 sm:p-7 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] -rotate-[0.4deg] mb-6 tempel-masuk">
                 <div class="washi-tape selotip-tempel {{ $room->nomor % 2 ? 'washi-tape-sunset' : '' }}"></div>
                 @php [$bacaanSoal, $teksSoal] = Matematika::pisahBacaan($soal->pertanyaan); @endphp
-                @if ($soal->subtes === 'TOEFL')
-                    {{-- Soal dibacakan (bahasa Inggris), jatah putar maks. 3 kali per soal --}}
-                    <div x-data="dengarSoal({ kunci: @js('skd-dengar-' . $room->id . '-' . $soal->id), bacaan: @js($bacaanSoal), pertanyaan: @js($teksSoal) })"
-                         class="mb-4 flex flex-wrap items-center gap-2">
+                @if ($soal->naskah)
+                    {{-- TOEFL Listening: percakapan dibacakan suara (bahasa Inggris), maks. 3 kali putar per soal --}}
+                    <div x-data="dengarSoal({ kunci: @js('skd-dengar-' . $room->id . '-' . $soal->id), baris: @js(\App\Models\SkdSoal::barisNaskah($soal->naskah)) })"
+                         class="mb-4 rounded-xl border-2 border-charcoal-900/15 bg-cream-50 px-4 py-3 flex flex-wrap items-center gap-x-3 gap-y-2">
+                        <span class="text-xs font-extrabold tracking-widest text-stone-500">🎧 LISTENING</span>
                         <template x-if="didukung">
                             <div class="flex flex-wrap items-center gap-2">
                                 <button type="button" x-show="! bicara" @click="putar()" :disabled="sisa <= 0"
                                         class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-charcoal-900 text-sm font-extrabold shadow-[3px_3px_0_#1E1E1E] transition"
                                         :class="sisa > 0 ? 'bg-mustard-300 hover:bg-sunset-500 hover:text-white' : 'bg-stone-200 text-stone-500 shadow-none cursor-not-allowed'">
-                                    <span>🔊</span><span x-text="sisa > 0 ? (dipakai ? 'Putar ulang' : 'Dengarkan') : 'Jatah habis'"></span>
+                                    <span>🔊</span><span x-text="sisa > 0 ? (dipakai ? 'Replay' : 'Play audio') : 'No plays left'"></span>
                                 </button>
                                 <button type="button" x-show="bicara" x-cloak @click="berhenti()"
                                         class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-charcoal-900 bg-charcoal-900 text-white text-sm font-extrabold">
-                                    <span class="animate-pulse">🔊</span> Sedang dibacakan… <span class="opacity-70">(stop)</span>
+                                    <span class="animate-pulse">🔊</span> Playing… <span class="opacity-70">(stop)</span>
                                 </button>
-                                <span class="flex gap-1" :title="`Sisa ${sisa} dari ${maks} kali putar`">
+                                <span class="flex gap-1" :title="`${sisa} of ${maks} plays left`">
                                     <template x-for="n in maks" :key="n">
                                         <span class="w-2.5 h-2.5 rounded-full border-2 border-charcoal-900" :class="n <= sisa ? 'bg-sage-600' : 'bg-white'"></span>
                                     </template>
                                 </span>
-                                <span class="text-xs font-bold text-stone-500" x-text="`sisa ${sisa}/${maks}`"></span>
+                                <span class="text-xs font-bold text-stone-500" x-text="`${sisa}/${maks} plays left`"></span>
                             </div>
                         </template>
                         <template x-if="! didukung">
-                            <span class="text-xs font-bold text-stone-500">🔇 Browser ini belum bisa membacakan soal.</span>
+                            <span class="text-xs font-bold text-stone-500">🔇 Browser ini belum bisa memutar suara, coba Chrome/Edge.</span>
                         </template>
                     </div>
                 @endif
                 @if ($bacaanSoal)
                     <details open class="group mb-4 rounded-xl border-2 border-charcoal-900/15 bg-cream-50">
                         <summary class="cursor-pointer list-none px-4 py-2 text-xs font-extrabold tracking-widest text-stone-500 flex justify-between">
-                            <span>📖 BACAAN</span><span class="group-open:rotate-90 transition-transform">›</span>
+                            <span>📖 {{ $soal->subtes === 'TOEFL' ? 'READING PASSAGE' : 'BACAAN' }}</span><span class="group-open:rotate-90 transition-transform">›</span>
                         </summary>
                         <div class="bacaan-soal px-4 pb-4 max-h-[45vh] overflow-y-auto text-sm sm:text-[15px] text-charcoal-800 leading-relaxed whitespace-pre-line">{{ Matematika::rapi($bacaanSoal) }}</div>
                     </details>
@@ -291,8 +292,20 @@
                     @include('livewire.skd.partials.putus')
                 </div>
             @else
-                {{-- Pembahasan & trik --}}
-                @if ($room->atur('pembahasan'))
+                {{-- TOEFL Listening: naskah baru terlihat setelah soal ditutup --}}
+                @if ($soal->naskah)
+                    <div class="mt-8 relative bg-white p-5 pt-6 rounded-xl border-2 border-charcoal-900/15 kibar-masuk">
+                        <h3 class="font-display font-extrabold text-lg text-charcoal-900 mb-2">🎧 Transcript</h3>
+                        <div class="space-y-1.5 text-sm sm:text-base text-charcoal-800 leading-relaxed">
+                            @foreach (\App\Models\SkdSoal::barisNaskah($soal->naskah) as [$siapa, $kalimat])
+                                <p><b class="inline-block w-20 text-stone-500">{{ ['M' => 'Man', 'W' => 'Woman', 'N' => 'Narrator'][$siapa] }}:</b> {{ $kalimat }}</p>
+                            @endforeach
+                        </div>
+                    </div>
+                @endif
+
+                {{-- Pembahasan & trik (soal TOEFL tanpa pembahasan tidak diberi teks pengganti berbahasa Indonesia) --}}
+                @if ($room->atur('pembahasan') && ($soal->subtes !== 'TOEFL' || $soal->pembahasan || $soal->trik))
                     <div class="grid md:grid-cols-5 gap-5 mt-8">
                         <div class="md:col-span-3 relative bg-white p-5 pt-7 rounded-md -rotate-[0.6deg] shadow-[5px_5px_0_rgba(30,30,30,.15)] border border-charcoal-900/10 kibar-masuk" style="--tunda: .15s"
                              style="background-image: repeating-linear-gradient(#fff 0 27px, #E5DDD0 27px 28px);">

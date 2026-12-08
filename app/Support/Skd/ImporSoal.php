@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Impor bank soal dari .xlsx: satu sheet per subtes (TWK, TIU, TKP, TOEFL).
- * Kolom: id_soal, kategori, pertanyaan, opsi_a..opsi_e, kunci_jawaban | opsi_skor_5,
+ * Kolom: id_soal, kategori, pertanyaan, naskah (Listening), opsi_a..opsi_e, kunci_jawaban | opsi_skor_5,
  *        bobot_benar | pemetaan_skor, pembahasan, trik_cepat.
  * Room tidak akan mengambil dua soal yang isinya sama (lihat SkdRoom::pilihSoal).
  */
@@ -113,7 +113,9 @@ class ImporSoal
             'skor_tkp' => $skorTkp,
             'pembahasan' => $pembahasan ?: null,
             'trik' => $trik ?: null,
-            'sidik' => SkdSoal::sidikDari($subtes, $pertanyaan, $terisi),
+            // Naskah Listening yang dibacakan suara (opsional, hanya TOEFL)
+            'naskah' => $ambil('naskah') ?: null,
+            'sidik' => SkdSoal::sidikDari($subtes, $pertanyaan, $terisi, $ambil('naskah') ?: null),
             // Varian dari satu kasus yang sama (kolom opsional); satu room hanya mengambil satu per kelompok
             'kelompok' => $ambil('kelompok') ?: null,
         ];

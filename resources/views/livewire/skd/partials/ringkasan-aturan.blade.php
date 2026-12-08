@@ -4,7 +4,7 @@
     $tiap = (int) $room->atur('klasemen_tiap');
     $label = [
         ['📚', implode(' + ', (array) $room->atur('subtes')) . ($room->atur('kategori') ? ' · ' . $room->atur('kategori') : '')],
-        ['🔢', $room->tryout() ? 'Try Out TOEFL · ' . $room->atur('jumlah') . ' soal (Structure 15 · Written Expression 25 · Reading 50)' : $room->atur('jumlah') . ' soal'],
+        ['🔢', $room->tryout() ? 'Try Out TOEFL · ' . $room->atur('jumlah') . ' soal (' . collect(\App\Models\SkdRoom::TRYOUT_TOEFL)->map(fn ($n, $k) => "$k $n")->implode(' · ') . ')' : $room->atur('jumlah') . ' soal'],
         ['⏱️', $waktu ? $waktu . ' detik/soal' : 'tanpa batas waktu'],
         ['📊', $tiap ? 'live score tiap ' . $tiap . ' soal' : 'skor di akhir'],
         ['📝', $room->atur('pembahasan') ? 'pakai pembahasan' : 'tanpa pembahasan'],

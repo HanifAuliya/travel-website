@@ -254,6 +254,9 @@ class Resources
                     ]),
                     'kategori' => self::f('Kategori', 'text', ['required', 'string', 'max:80'], ['bantuan' => 'mis. Numerik - Deret Angka']),
                     'pertanyaan' => self::f('Pertanyaan', 'textarea', ['required', 'string', 'max:8000']),
+                    'naskah' => self::f('Naskah audio (TOEFL Listening)', 'textarea', ['nullable', 'string', 'max:6000'], [
+                        'bantuan' => 'Dibacakan suara, tidak terlihat sebelum menjawab. Satu baris per pembicara: "M: …" pria, "W: …" wanita, "N: …" narator (mis. pertanyaannya). Kosongkan untuk soal biasa.',
+                    ]),
                     'opsi_a' => $teks('Opsi A'),
                     'opsi_b' => $teks('Opsi B'),
                     'opsi_c' => $teks('Opsi C'),

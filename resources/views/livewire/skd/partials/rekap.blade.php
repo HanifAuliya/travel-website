@@ -68,6 +68,16 @@
                                 <div class="px-3 pb-3 max-h-72 overflow-y-auto whitespace-pre-line leading-relaxed">{{ Matematika::rapi($bacaanSoal) }}</div>
                             </details>
                         @endif
+                        @if ($s->naskah)
+                            <details class="rounded-xl border border-charcoal-900/15 bg-cream-50">
+                                <summary class="cursor-pointer px-3 py-1.5 text-xs font-extrabold text-stone-500">🎧 Transcript</summary>
+                                <div class="px-3 pb-3 max-h-72 overflow-y-auto space-y-1 leading-relaxed">
+                                    @foreach (\App\Models\SkdSoal::barisNaskah($s->naskah) as [$siapa, $kalimat])
+                                        <p><b class="text-stone-500">{{ ['M' => 'Man', 'W' => 'Woman', 'N' => 'Narrator'][$siapa] }}:</b> {{ $kalimat }}</p>
+                                    @endforeach
+                                </div>
+                            </details>
+                        @endif
                         <p><b class="text-sunset-600">Jawabanmu:</b> {{ $j->pilihan ? Matematika::rapi($opsi[$j->pilihan]) : '(nggak sempat jawab)' }} @if ($s->subtes === 'TKP')<span class="text-xs font-bold">({{ $j->skor }} poin)</span>@endif</p>
                         <p><b class="text-sage-700">{{ $s->subtes === 'TKP' ? 'Jawaban terbaik' : 'Kunci' }}:</b> {{ Matematika::rapi($opsi[$kunci]) }}</p>
                         @if ($s->pembahasan)<p class="bg-cream-100 rounded-xl p-3 border border-charcoal-900/10"><b>📝 Cara:</b> {{ Matematika::rapi($s->pembahasan) }}</p>@endif
