@@ -154,7 +154,16 @@
             {{-- Kartu soal --}}
             <div wire:key="kartu-{{ $room->nomor }}" x-data x-init="suara('soal')" class="relative bg-white rounded-2xl p-5 sm:p-7 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] -rotate-[0.4deg] mb-6 tempel-masuk">
                 <div class="washi-tape selotip-tempel {{ $room->nomor % 2 ? 'washi-tape-sunset' : '' }}"></div>
-                <p class="text-base sm:text-lg font-semibold text-charcoal-900 leading-relaxed whitespace-pre-line">{{ Matematika::rapi($soal->pertanyaan) }}</p>
+                @php [$bacaanSoal, $teksSoal] = Matematika::pisahBacaan($soal->pertanyaan); @endphp
+                @if ($bacaanSoal)
+                    <details open class="group mb-4 rounded-xl border-2 border-charcoal-900/15 bg-cream-50">
+                        <summary class="cursor-pointer list-none px-4 py-2 text-xs font-extrabold tracking-widest text-stone-500 flex justify-between">
+                            <span>📖 BACAAN</span><span class="group-open:rotate-90 transition-transform">›</span>
+                        </summary>
+                        <div class="bacaan-soal px-4 pb-4 max-h-[45vh] overflow-y-auto text-sm sm:text-[15px] text-charcoal-800 leading-relaxed whitespace-pre-line">{{ Matematika::rapi($bacaanSoal) }}</div>
+                    </details>
+                @endif
+                <p class="teks-soal text-base sm:text-lg font-semibold text-charcoal-900 leading-relaxed whitespace-pre-line">{{ Matematika::rapi($teksSoal) }}</p>
             </div>
 
             {{-- Hasil saya (saat pembahasan) --}}

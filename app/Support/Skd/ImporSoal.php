@@ -6,7 +6,7 @@ use App\Models\SkdSoal;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Impor bank soal dari .xlsx: satu sheet per subtes (TWK, TIU, TKP).
+ * Impor bank soal dari .xlsx: satu sheet per subtes (TWK, TIU, TKP, TOEFL).
  * Kolom: id_soal, kategori, pertanyaan, opsi_a..opsi_e, kunci_jawaban | opsi_skor_5,
  *        bobot_benar | pemetaan_skor, pembahasan, trik_cepat.
  * Room tidak akan mengambil dua soal yang isinya sama (lihat SkdRoom::pilihSoal).
@@ -72,7 +72,10 @@ class ImporSoal
         foreach (SkdSoal::HURUF as $h) {
             $opsi[$h] = $ambil('opsi_' . strtolower($h));
         }
-        if ($pertanyaan === '' || in_array('', $opsi, true)) {
+        // TOEFL cukup 3–4 opsi (yang kosong di belakang); subtes lain wajib lima
+        $terisi = array_values(array_filter($opsi, fn ($o) => $o !== ''));
+        $urut = array_slice(array_values($opsi), 0, count($terisi)) === $terisi;
+        if ($pertanyaan === '' || ($subtes === 'TOEFL' ? (count($terisi) < 3 || ! $urut) : count($terisi) < 5)) {
             return null;
         }
 
@@ -88,7 +91,7 @@ class ImporSoal
             }
         } else {
             $kunci = strtoupper($ambil('kunci_jawaban'));
-            if (! in_array($kunci, SkdSoal::HURUF, true)) {
+            if (! in_array($kunci, SkdSoal::HURUF, true) || $opsi[$kunci] === '') {
                 return null;
             }
             // Sebagian baris di file bergeser satu kolom: bobot kosong, pembahasan ada di kolom bobot
@@ -110,7 +113,7 @@ class ImporSoal
             'skor_tkp' => $skorTkp,
             'pembahasan' => $pembahasan ?: null,
             'trik' => $trik ?: null,
-            'sidik' => SkdSoal::sidikDari($subtes, $pertanyaan, $opsi),
+            'sidik' => SkdSoal::sidikDari($subtes, $pertanyaan, $terisi),
             // Varian dari satu kasus yang sama (kolom opsional); satu room hanya mengambil satu per kelompok
             'kelompok' => $ambil('kelompok') ?: null,
         ];

@@ -49,8 +49,23 @@ class Matematika
         // Operator nempel ke angka sesudahnya, supaya "= 860" nggak kepotong ke baris baru
         $t = preg_replace('/ ([=×−+±]) /u', ' $1&nbsp;', $t);
 
+        // __kata__ → kata bergaris bawah (soal TOEFL Written Expression); "____" (titik isian) tidak tersentuh
+        $t = preg_replace('/__([^_\s](?:[^_]*[^_\s])?)__/', '<u>$1</u>', $t);
+
         // Kode gambar soal figural ([[matriks:...]] dst.) jadi SVG; kodenya tidak tersentuh aturan di atas
         return new HtmlString(GambarSoal::ganti($t));
+    }
+
+    /**
+     * Soal bacaan (TOEFL Reading) ditulis "teks bacaan\n---\npertanyaan".
+     *
+     * @return array{0: ?string, 1: string} [bacaan atau null, pertanyaan]
+     */
+    public static function pisahBacaan(?string $teks): array
+    {
+        $bagian = preg_split('/\R---\R/', (string) $teks, 2);
+
+        return count($bagian) === 2 ? [trim($bagian[0]), trim($bagian[1])] : [null, (string) $teks];
     }
 
     private static function pecahan(string $atas, string $bawah): string

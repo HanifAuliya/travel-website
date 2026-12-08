@@ -103,7 +103,7 @@ class BacaXlsx
                 $tipe = (string) $c['t'];
                 $nilai = match ($tipe) {
                     's' => $teks[(int) $c->v] ?? '',
-                    'inlineStr' => self::teksSel($c->is),
+                    'inlineStr' => isset($c->is) ? self::teksSel($c->is) : '',
                     default => (string) $c->v,
                 };
                 $sel[$kolom] = trim($nilai);

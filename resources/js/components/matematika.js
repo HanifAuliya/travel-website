@@ -28,6 +28,9 @@ export default function rapiMatematika(teks, perLangkah = false) {
 
     t = t.replace(/ ([=×−+±]) /gu, ' $1&nbsp;');
 
+    // __kata__ → kata bergaris bawah (soal TOEFL Written Expression)
+    t = t.replace(/__([^_\s](?:[^_]*[^_\s])?)__/g, '<u>$1</u>');
+
     // Kode gambar soal figural ([[matriks:...]] dst.) jadi SVG
     return gantiGambar(t);
 }

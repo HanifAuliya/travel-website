@@ -2,7 +2,7 @@
     $input = 'w-full rounded-xl bg-white border-2 border-charcoal-900 px-3 py-2.5 text-sm font-bold text-charcoal-900 focus:outline-none focus:ring-2 focus:ring-sunset-500';
     $chip = fn (bool $aktif) => 'px-3 py-1.5 rounded-xl text-xs sm:text-sm font-extrabold border-2 border-charcoal-900 transition-all '
         . ($aktif ? 'bg-charcoal-900 text-white -rotate-1' : 'bg-white text-charcoal-900 hover:bg-mustard-300');
-    $warnaSubtes = ['TWK' => 'bg-sunset-400', 'TIU' => 'bg-mustard-300', 'TKP' => 'bg-[#8DB89A]'];
+    $warnaSubtes = ['TWK' => 'bg-sunset-400', 'TIU' => 'bg-mustard-300', 'TKP' => 'bg-[#8DB89A]', 'TOEFL' => 'bg-[#9CC5E8]'];
     $miring = ['-rotate-2', 'rotate-1', '-rotate-1', 'rotate-2'];
 @endphp
 <main class="px-4 sm:px-8 pt-10 pb-20">
@@ -19,7 +19,7 @@
                     </span>
                 </h1>
                 <p class="text-charcoal-800/80 mt-4 max-w-xl">
-                    Bikin room, ajak geng, kerjain soal TWK · TIU · TKP bareng. Habis tiap soal langsung keluar
+                    Bikin room, ajak geng, kerjain soal TWK · TIU · TKP · TOEFL bareng. Habis tiap soal langsung keluar
                     <b>kunci jawaban, cara ngerjain, dan trik cepatnya</b>. Tiap beberapa soal ada <b>live score</b> biar makin panas 🔥
                 </p>
             </div>
@@ -29,11 +29,11 @@
                     <div class="washi-tape washi-tape-sage"></div>
                     <div class="text-center font-display font-extrabold tracking-wide">PASSING GRADE SKD</div>
                     <div class="text-center text-[11px] text-stone-500 mb-3">-------- target kita --------</div>
-                    @foreach ($subtesInfo as $kode => [$namaSubtes, $emoji, $pg])
+                    @foreach (\App\Models\SkdSoal::subtesSkd() as $kode => [$namaSubtes, $emoji, $pg])
                         <div class="flex justify-between"><span>{{ $emoji }} {{ $kode }}</span><span class="font-bold">≥ {{ $pg }}</span></div>
                     @endforeach
                     <div class="border-t-2 border-dashed border-charcoal-900 my-2"></div>
-                    <div class="flex justify-between font-bold"><span>TOTAL</span><span>{{ collect($subtesInfo)->sum(fn ($s) => $s[2]) }}</span></div>
+                    <div class="flex justify-between font-bold"><span>TOTAL</span><span>{{ collect(\App\Models\SkdSoal::subtesSkd())->sum(fn ($s) => $s[2]) }}</span></div>
                     <p class="font-hand text-xl text-sage-700 text-center mt-2 leading-none">semangat, calon ASN! ✨</p>
                 </div>
             </div>
@@ -57,7 +57,7 @@
                 {{-- 2. Subtes --}}
                 <div class="mb-6">
                     <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-2">2 · MAU LATIHAN APA? <span class="normal-case tracking-normal font-bold">(boleh lebih dari satu)</span></div>
-                    <div class="grid sm:grid-cols-3 gap-3">
+                    <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
                         @foreach ($subtesInfo as $kode => [$namaSubtes, $emoji, $pg])
                             @php $aktif = in_array($kode, $subtes, true); $n = array_sum($this->jumlahSoal[$kode] ?? []); @endphp
                             <button type="button" wire:click="pilihSubtes('{{ $kode }}')" @class([

@@ -4,7 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 
-/** Satu soal SKD. TWK/TIU punya satu kunci (benar = 5), TKP tiap opsi bernilai 1–5. */
+/** Satu soal latihan. TWK/TIU/TOEFL punya satu kunci (benar = 5), TKP tiap opsi bernilai 1–5. Soal TOEFL cukup 3–4 opsi. */
 class SkdSoal extends Model
 {
     protected $table = 'skd_soal';
@@ -17,7 +17,15 @@ class SkdSoal extends Model
         'TWK' => ['Tes Wawasan Kebangsaan', '🏛️', 65],
         'TIU' => ['Tes Intelegensi Umum', '🧠', 80],
         'TKP' => ['Tes Karakteristik Pribadi', '🤝', 166],
+        // Bukan bagian SKD: tanpa passing grade, nilainya diperkirakan ke skala TOEFL ITP
+        'TOEFL' => ['TOEFL ITP (Structure & Reading)', '📘', null],
     ];
+
+    /** Subtes yang memang bagian SKD (punya passing grade). */
+    public static function subtesSkd(): array
+    {
+        return array_filter(self::SUBTES, fn ($s) => $s[2] !== null);
+    }
 
     public const HURUF = ['A', 'B', 'C', 'D', 'E'];
 
@@ -29,6 +37,10 @@ class SkdSoal extends Model
         // Sidik (cegah soal ganda) selalu mengikuti isi soal; TKP tidak punya kunci tunggal
         static::saving(function (SkdSoal $soal) {
             $soal->kunci = $soal->subtes === 'TKP' ? null : ($soal->kunci ?: null);
+            // Kolom opsi tidak boleh null; opsi yang tidak dipakai (soal TOEFL 4 opsi) disimpan kosong
+            foreach (self::HURUF as $h) {
+                $soal->{'opsi_' . strtolower($h)} ??= '';
+            }
             $soal->sidik = self::sidikDari($soal->subtes, $soal->pertanyaan, $soal->opsi());
         });
     }
@@ -38,12 +50,15 @@ class SkdSoal extends Model
         return sha1($subtes . '|' . trim($pertanyaan) . '|' . implode('|', array_map('trim', $opsi)));
     }
 
-    /** @return array<string, string> huruf asli => teks opsi */
+    /** @return array<string, string> huruf asli => teks opsi (opsi kosong dilewati, mis. soal TOEFL yang hanya 4 opsi) */
     public function opsi(): array
     {
         $hasil = [];
         foreach (self::HURUF as $h) {
-            $hasil[$h] = (string) $this->{'opsi_' . strtolower($h)};
+            $isi = (string) $this->{'opsi_' . strtolower($h)};
+            if (trim($isi) !== '') {
+                $hasil[$h] = $isi;
+            }
         }
 
         return $hasil;
@@ -82,7 +97,7 @@ class SkdSoal extends Model
     /** Urutan opsi diacak tetap per room supaya kunci nggak selalu di huruf yang sama. */
     public function urutanOpsi(string $benih): array
     {
-        $huruf = self::HURUF;
+        $huruf = array_keys($this->opsi());
         mt_srand(crc32($benih . '#' . $this->id));
         shuffle($huruf);
         mt_srand();

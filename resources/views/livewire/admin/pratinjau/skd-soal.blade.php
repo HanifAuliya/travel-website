@@ -12,11 +12,12 @@
                 <span class="text-[11px] font-extrabold" :class="on(it, 'aktif') ? 'text-sage-700' : 'text-sunset-600'" x-text="on(it, 'aktif') ? '● aktif' : '○ nonaktif (tidak keluar)'"></span>
             </div>
             <div class="relative bg-white rounded-2xl p-4 border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] mb-3">
-                <p class="text-sm font-semibold text-charcoal-900 leading-relaxed whitespace-pre-line" x-html="mat(it, 'pertanyaan') || 'Pertanyaan…'"></p>
+                <p class="text-sm font-semibold text-charcoal-900 leading-relaxed whitespace-pre-line max-h-96 overflow-y-auto" x-html="mat(it, 'pertanyaan') || 'Pertanyaan…'"></p>
             </div>
             <div class="space-y-1.5">
                 <template x-for="h in ['A', 'B', 'C', 'D', 'E']" :key="h">
                     <div class="flex items-start gap-2.5 px-2.5 py-1.5 rounded-xl border-2 border-charcoal-900 text-sm"
+                         x-show="t(it, 'subtes') !== 'TOEFL' || h < 'D' || t(it, 'opsi_' + h.toLowerCase())"
                          :class="benar(h) ? 'bg-sage-600 text-white' : 'bg-white'">
                         <span class="w-6 h-6 shrink-0 rounded-lg border-2 border-charcoal-900 flex items-center justify-center font-extrabold text-xs bg-cream-100 text-charcoal-900" x-text="h"></span>
                         <span class="flex-1 whitespace-pre-line" x-html="mat(it, 'opsi_' + h.toLowerCase()) || '—'"></span>

@@ -242,7 +242,7 @@ class Resources
         return [
             'skd-soal' => [
                 'label' => 'Bank Soal SKD', 'ikon' => '📚', 'grup' => 'Latihan SKD',
-                'catatan' => 'Soal untuk halaman Latihan SKD. TWK/TIU pakai kunci jawaban (benar = 5). TKP pakai skor tiap opsi, format "A:3, B:1, C:5, D:4, E:2". Impor massal dari Excel: php artisan skd:impor file.xlsx',
+                'catatan' => 'Soal untuk halaman Latihan SKD. TWK/TIU/TOEFL pakai kunci jawaban (benar = 5). TKP pakai skor tiap opsi, format "A:3, B:1, C:5, D:4, E:2". Soal TOEFL boleh 3–4 opsi (D/E dikosongkan); bacaan ditulis di atas pertanyaan, dipisah baris "---". Garis bawah: __kata__. Impor massal dari Excel: php artisan skd:impor file.xlsx',
                 'query' => fn () => SkdSoal::query()->orderBy('subtes')->orderBy('id'),
                 'per_halaman' => 15,
                 'urut_pratinjau' => ['subtes'],
@@ -253,13 +253,13 @@ class Resources
                         'opsi' => fn () => array_combine(array_keys(SkdSoal::SUBTES), array_keys(SkdSoal::SUBTES)), 'default' => 'TIU',
                     ]),
                     'kategori' => self::f('Kategori', 'text', ['required', 'string', 'max:80'], ['bantuan' => 'mis. Numerik - Deret Angka']),
-                    'pertanyaan' => $teks('Pertanyaan'),
+                    'pertanyaan' => self::f('Pertanyaan', 'textarea', ['required', 'string', 'max:8000']),
                     'opsi_a' => $teks('Opsi A'),
                     'opsi_b' => $teks('Opsi B'),
                     'opsi_c' => $teks('Opsi C'),
-                    'opsi_d' => $teks('Opsi D'),
-                    'opsi_e' => $teks('Opsi E'),
-                    'kunci' => self::f('Kunci (TWK/TIU)', 'select', ['nullable', 'required_unless:data.subtes,TKP', Rule::in(SkdSoal::HURUF)], [
+                    'opsi_d' => self::f('Opsi D', 'textarea', ['nullable', 'required_unless:data.subtes,TOEFL', 'string', 'max:2000']),
+                    'opsi_e' => self::f('Opsi E', 'textarea', ['nullable', 'required_unless:data.subtes,TOEFL', 'string', 'max:2000']),
+                    'kunci' => self::f('Kunci (TWK/TIU/TOEFL)', 'select', ['nullable', 'required_unless:data.subtes,TKP', Rule::in(SkdSoal::HURUF)], [
                         'opsi' => fn () => ['' => '— (TKP)'] + array_combine(SkdSoal::HURUF, SkdSoal::HURUF),
                     ]),
                     'skor_tkp' => self::f('Skor tiap opsi (TKP)', 'text', ['nullable', 'required_if:data.subtes,TKP', 'regex:/^\s*([A-E]\s*:\s*[1-5]\s*,?\s*){5}$/i'], ['bantuan' => 'A:3, B:1, C:5, D:4, E:2']),

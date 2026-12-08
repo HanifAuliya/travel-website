@@ -630,6 +630,57 @@ Jawabannya...");
         $this->assertSame('[[gambar:x]] &lt;b&gt;', (string) Matematika::rapi('[[gambar:x]] <b>'));
     }
 
+    public function test_soal_toefl_empat_opsi_dengan_bacaan_dan_garis_bawah(): void
+    {
+        SkdSoal::create([
+            'subtes' => 'TOEFL', 'kategori' => 'Reading',
+            'pertanyaan' => "Beavers generally live in family clusters.\n---\nThe word __clusters__ is closest in meaning to",
+            'opsi_a' => 'groups', 'opsi_b' => 'rivers', 'opsi_c' => 'trees', 'opsi_d' => 'houses', 'opsi_e' => null,
+            'kunci' => 'A',
+        ]);
+        $soal = SkdSoal::query()->firstOrFail();
+        $this->assertSame('', $soal->opsi_e, 'opsi kosong disimpan sebagai string kosong');
+        $this->assertSame(['A', 'B', 'C', 'D'], array_keys($soal->opsi()));
+        $this->assertEqualsCanonicalizing(['A', 'B', 'C', 'D'], $soal->urutanOpsi('ABCD'), 'opsi E yang kosong tidak ikut diacak');
+
+        [$bacaan, $tanya] = Matematika::pisahBacaan($soal->pertanyaan);
+        $this->assertSame('Beavers generally live in family clusters.', $bacaan);
+        $this->assertSame('The word <u>clusters</u> is closest in meaning to', (string) Matematika::rapi($tanya));
+        $this->assertSame('Isi ____ di sini', (string) Matematika::rapi('Isi ____ di sini'), 'titik isian tidak jadi garis bawah');
+
+        [$room, [$hanif]] = $this->room(['subtes' => ['TOEFL'], 'jumlah' => 5], 1);
+        session(["skd.pemain.{$room->id}" => $hanif->id]);
+        Livewire::test(Main::class, ['room' => $room])
+            ->call('mulai')
+            ->assertSee('BACAAN')
+            ->assertSeeHtml('<u>clusters</u>')
+            ->assertSee('houses')
+            ->assertDontSeeHtml('data-opsi="4"')
+            ->call('jawab', 'A')
+            ->call('lanjut')
+            ->assertSee('Perkiraan skor TOEFL ITP ≈ 677');
+
+        // Lobi: TOEFL ikut jadi pilihan, tapi tidak masuk struk passing grade SKD (total tetap 311)
+        $this->get('/skd')->assertOk()->assertSee('TOEFL ITP')->assertSee('311');
+    }
+
+    public function test_impor_sheet_toefl_boleh_empat_opsi(): void
+    {
+        $judul = ['id_soal', 'kategori', 'pertanyaan', 'opsi_a', 'opsi_b', 'opsi_c', 'opsi_d', 'opsi_e', 'kunci_jawaban', 'bobot_benar', 'pembahasan', 'trik_cepat'];
+        $toefl = [
+            ['TFL-1', 'Structure', 'Bears cannot see well ____ small eyes.', 'because of bears', 'because having', 'because they have', 'bears have', '', 'C', '5', '', ''],
+            ['TFL-2', 'Structure', 'Kunci menunjuk opsi kosong', 'a', 'b', 'c', 'd', '', 'E', '5', '', ''],
+            ['TFL-3', 'Structure', 'Cuma dua opsi', 'a', 'b', '', '', '', 'A', '5', '', ''],
+        ];
+        $tiu = [['TIU-1', 'Verbal', 'TIU tetap wajib lima opsi', 'a', 'b', 'c', 'd', '', 'A', '5', '', '']];
+
+        $hasil = ImporSoal::dariFile($this->buatXlsx(['TOEFL' => [$judul, ...$toefl], 'TIU' => [$judul, ...$tiu]]));
+
+        $this->assertSame(['TOEFL' => 1], $hasil['per_subtes']);
+        $this->assertSame(3, $hasil['dilewati']);
+        $this->assertSame(['A', 'B', 'C', 'D'], array_keys(SkdSoal::query()->where('kode', 'TFL-1')->firstOrFail()->opsi()));
+    }
+
     private function buatXlsx(array $sheets): string
     {
         $path = tempnam(sys_get_temp_dir(), 'skd') . '.xlsx';

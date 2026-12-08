@@ -10,16 +10,22 @@
     <div class="grid sm:grid-cols-3 gap-4 mb-8">
         @foreach ($rekap['perSubtes'] as $kode => $r)
             @php
-                $estimasi = (int) round($r['skor'] / max(1, $r['maks']) * \App\Models\SkdSoal::SOAL_SKD[$kode] * 5);
+                $rasio = $r['skor'] / max(1, $r['maks']);
                 $pg = $r['info'][2];
-                $aman = $estimasi >= $pg;
+                // TOEFL ITP 310–677; anggap skor Listening setara dengan Structure & Reading
+                $estimasi = $pg === null ? (int) round(310 + 367 * $rasio) : (int) round($rasio * \App\Models\SkdSoal::SOAL_SKD[$kode] * 5);
+                $aman = $estimasi >= ($pg ?? 500);
             @endphp
             <div style="--i: {{ $loop->index + 3 }}" class="tempel-masuk relative bg-white rounded-2xl p-4 border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] {{ $loop->even ? 'rotate-1' : '-rotate-1' }}">
                 <div class="font-display font-extrabold text-lg">{{ $r['info'][1] }} {{ $kode }}</div>
                 <div class="text-3xl font-display font-extrabold">{{ $r['skor'] }}<span class="text-base text-stone-400">/{{ $r['maks'] }}</span></div>
                 <div class="text-xs font-bold text-stone-500">{{ $r['benar'] }} dari {{ $r['jumlah'] }} jawaban terbaik</div>
                 <div class="mt-2 text-xs font-bold {{ $aman ? 'text-sage-700' : 'text-sunset-600' }}">
-                    Kalau ini SKD beneran ≈ {{ $estimasi }} (PG {{ $pg }}) {{ $aman ? '✅' : '— ayo dikit lagi!' }}
+                    @if ($pg === null)
+                        Perkiraan skor TOEFL ITP ≈ {{ $estimasi }} (target umum 500) {{ $aman ? '✅' : '— ayo dikit lagi!' }}
+                    @else
+                        Kalau ini SKD beneran ≈ {{ $estimasi }} (PG {{ $pg }}) {{ $aman ? '✅' : '— ayo dikit lagi!' }}
+                    @endif
                 </div>
             </div>
         @endforeach
@@ -48,18 +54,24 @@
         <p class="font-hand text-xl text-stone-500 mb-4">klik buat lihat lagi pembahasannya</p>
         <div class="space-y-3">
             @foreach ($rekap['salah'] as $j)
-                @php $s = $j->soal; $opsi = $s->opsi(); $kunci = $s->jawabanTerbaik(); @endphp
+                @php $s = $j->soal; $opsi = $s->opsi(); $kunci = $s->jawabanTerbaik(); [$bacaanSoal, $teksSoal] = Matematika::pisahBacaan($s->pertanyaan); @endphp
                 <details class="group bg-white rounded-2xl border-2 border-charcoal-900 shadow-[3px_3px_0_#1E1E1E] overflow-hidden">
                     <summary class="cursor-pointer list-none px-4 py-3 flex gap-3 items-start">
                         <span class="shrink-0 px-2 py-0.5 rounded-md bg-charcoal-900 text-white text-xs font-extrabold mt-0.5">#{{ $j->nomor + 1 }}</span>
-                        <span class="flex-1 text-sm font-semibold line-clamp-2 group-open:line-clamp-none">{{ Matematika::rapi($s->pertanyaan) }}</span>
+                        <span class="flex-1 text-sm font-semibold line-clamp-2 group-open:line-clamp-none whitespace-pre-line">{{ Matematika::rapi($teksSoal) }}</span>
                         <span class="shrink-0 text-lg group-open:rotate-90 transition-transform">›</span>
                     </summary>
                     <div class="px-4 pb-4 space-y-2 text-sm">
+                        @if ($bacaanSoal)
+                            <details class="rounded-xl border border-charcoal-900/15 bg-cream-50">
+                                <summary class="cursor-pointer px-3 py-1.5 text-xs font-extrabold text-stone-500">📖 Lihat bacaan</summary>
+                                <div class="px-3 pb-3 max-h-72 overflow-y-auto whitespace-pre-line leading-relaxed">{{ Matematika::rapi($bacaanSoal) }}</div>
+                            </details>
+                        @endif
                         <p><b class="text-sunset-600">Jawabanmu:</b> {{ $j->pilihan ? Matematika::rapi($opsi[$j->pilihan]) : '(nggak sempat jawab)' }} @if ($s->subtes === 'TKP')<span class="text-xs font-bold">({{ $j->skor }} poin)</span>@endif</p>
                         <p><b class="text-sage-700">{{ $s->subtes === 'TKP' ? 'Jawaban terbaik' : 'Kunci' }}:</b> {{ Matematika::rapi($opsi[$kunci]) }}</p>
-                        <p class="bg-cream-100 rounded-xl p-3 border border-charcoal-900/10"><b>📝 Cara:</b> {{ Matematika::rapi($s->pembahasan) }}</p>
-                        <p class="bg-mustard-300/60 rounded-xl p-3 font-hand text-lg leading-6"><b>💡 Trik:</b> {{ Matematika::rapi($s->trik) }}</p>
+                        @if ($s->pembahasan)<p class="bg-cream-100 rounded-xl p-3 border border-charcoal-900/10"><b>📝 Cara:</b> {{ Matematika::rapi($s->pembahasan) }}</p>@endif
+                        @if ($s->trik)<p class="bg-mustard-300/60 rounded-xl p-3 font-hand text-lg leading-6"><b>💡 Trik:</b> {{ Matematika::rapi($s->trik) }}</p>@endif
                     </div>
                 </details>
             @endforeach
