@@ -12,8 +12,10 @@ use App\Models\Setoran;
 use App\Models\Setting;
 use App\Models\Trip;
 use App\Models\User;
+use App\Support\LinkMaps;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -308,5 +310,32 @@ class AdminTest extends TestCase
             ->set('unggah.image', UploadedFile::fake()->create('virus.pdf', 100, 'application/pdf'))
             ->call('simpan')
             ->assertHasErrors('unggah.image');
+    }
+
+    public function test_link_google_maps_dibaca_jadi_koordinat(): void
+    {
+        $tempat = 'https://www.google.com/maps/place/Pantai+Batakan/@-3.9790000,114.6500000,15z/data=!4m6!3m5!1s0x0:0x0!8m2!3d-3.9812345!4d114.6634567';
+        Http::fake([
+            'maps.app.goo.gl/*' => Http::response('', 302, ['Location' => $tempat]),
+            '*' => Http::response('jangan dibuka', 200),
+        ]);
+
+        $this->assertSame(['lat' => -3.9812345, 'lng' => 114.6634567, 'nama' => 'Pantai Batakan'], LinkMaps::baca('Lihat ya https://maps.app.goo.gl/AbC123xyz'));
+        $this->assertSame(['lat' => -3.3166, 'lng' => 114.5901, 'nama' => null], LinkMaps::baca('-3.3166, 114.5901'));
+        $this->assertSame(-6.2, LinkMaps::baca('https://maps.google.com/?q=-6.2,106.8')['lat']);
+        $this->assertNull(LinkMaps::baca('https://contoh.com/redirect?x=1'), 'domain selain Google tidak diikuti');
+        $this->assertNull(LinkMaps::baca('99, 500'));
+        Http::assertSentCount(1);
+
+        // Di form admin: lat/lng (dan nama yang masih kosong) langsung terisi
+        $this->actingAs($this->admin());
+        Livewire::test(Kelola::class, ['resource' => 'rencana'])
+            ->call('tambah')
+            ->assertSee('tempel link Google Maps')
+            ->call('bacaLokasi', 'https://maps.app.goo.gl/AbC123xyz')
+            ->assertSet('data.lat', -3.9812345)
+            ->assertSet('data.lng', 114.6634567)
+            ->assertSet('data.nama', 'Pantai Batakan')
+            ->assertDispatched('lokasi-terbaca');
     }
 }

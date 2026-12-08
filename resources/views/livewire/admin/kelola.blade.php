@@ -39,6 +39,9 @@
                 <h2 class="font-display font-extrabold text-lg mb-4">{{ $editId === 'baru' ? 'Tambah data' : 'Ubah data' }}</h2>
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     @foreach ($def['field'] as $k => $f)
+                        @if ($k === 'lat' && isset($def['field']['lng']))
+                            <div class="md:col-span-2" wire:key="pilih-lokasi">@include('livewire.admin.partials.pilih-lokasi')</div>
+                        @endif
                         <div @class(['md:col-span-2' => in_array($f['tipe'], ['textarea', 'gambar'])]) wire:key="field-{{ $k }}">
                             @if ($f['tipe'] === 'checkbox')
                                 <label class="flex items-center gap-2.5 font-bold text-sm mt-6">

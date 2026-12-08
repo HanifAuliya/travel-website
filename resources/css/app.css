@@ -576,3 +576,16 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
     text-underline-offset: 4px;
     text-decoration-color: #FF6B4A;
 }
+
+/*
+ * Kursor bergaya stiker: panah hitam berbayang oranye, berubah oranye saat menunjuk sesuatu yang bisa diklik.
+ * Hanya untuk mouse (bukan layar sentuh); kolom ketik tetap kursor teks, peta tetap kursor geser.
+ */
+@media (pointer: fine) {
+    html { cursor: url("/kursor/panah.svg") 3 2, auto; }
+    a[href], button:not(:disabled), [role="button"]:not([aria-disabled="true"]), summary, label[for], label:has(> input[type="checkbox"], > input[type="file"]),
+    select:not(:disabled), input[type="checkbox"]:not(:disabled), input[type="radio"]:not(:disabled), .cursor-pointer, .amplop, .tombol-semua-titik {
+        cursor: url("/kursor/tunjuk.svg") 3 2, pointer;
+    }
+    input:not([type="checkbox"], [type="radio"], [type="range"], [type="file"], [type="submit"], [type="button"]), textarea, [contenteditable="true"] { cursor: text; }
+}

@@ -6,6 +6,7 @@ use App\Admin\Resources;
 use App\Models\Member;
 use App\Models\Photo;
 use App\Support\Gambar;
+use App\Support\LinkMaps;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
@@ -180,6 +181,28 @@ class Kelola extends Component
 
         $this->batal();
         $this->dispatch('toast', pesan: $pesan);
+    }
+
+    /** Isi Latitude/Longitude dari link Google Maps (boleh link "Bagikan") atau teks koordinat. */
+    public function bacaLokasi(string $teks): void
+    {
+        abort_if($this->editId === null, 403);
+        abort_unless(isset($this->def()['field']['lat'], $this->def()['field']['lng']), 403);
+
+        $hasil = LinkMaps::baca(Str::limit($teks, 2000, ''));
+        if (! $hasil) {
+            $this->dispatch('toast', pesan: 'Koordinatnya nggak ketemu 😕 Coba link dari tombol "Bagikan" di Google Maps, atau klik titiknya di peta.');
+
+            return;
+        }
+
+        $this->data['lat'] = $hasil['lat'];
+        $this->data['lng'] = $hasil['lng'];
+        if ($hasil['nama'] && blank($this->data['nama'] ?? null) && isset($this->def()['field']['nama'])) {
+            $this->data['nama'] = Str::limit($hasil['nama'], 120, '');
+        }
+        $this->dispatch('lokasi-terbaca', lat: $hasil['lat'], lng: $hasil['lng']);
+        $this->dispatch('toast', pesan: 'Lokasi terisi 📍');
     }
 
     public function hapus(string|int $id): void
