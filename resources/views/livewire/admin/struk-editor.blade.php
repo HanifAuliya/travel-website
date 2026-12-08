@@ -61,9 +61,9 @@
                 <p class="text-sm text-charcoal-800/75 mt-1">Klik "+ Struk trip baru" buat mulai.</p>
             </div>
         @else
-            <div class="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+            <div class="grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_26rem] gap-6 items-start">
                 {{-- ==================== KIRI: EDITOR ==================== --}}
-                <div class="xl:col-span-7 space-y-6 min-w-0">
+                <div class="space-y-6 min-w-0">
 
                     {{-- Langkah 1: kepala struk --}}
                     <section class="bg-white rounded-2xl p-5 sticker-box">
@@ -190,7 +190,7 @@
                 </div>
 
                 {{-- ==================== KANAN: PRATINJAU STRUK ==================== --}}
-                <aside class="xl:col-span-5 xl:sticky xl:top-20">
+                <aside class="xl:sticky xl:top-6">
                     <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-2 text-center">👀 PRATINJAU • BEGINI TAMPILANNYA DI SITUS</div>
                     @php
                         $k = fn ($key) => "fokus === 'k-$key' && 'pratinjau-aktif'";

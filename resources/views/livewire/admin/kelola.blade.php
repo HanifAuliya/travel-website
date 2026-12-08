@@ -31,8 +31,8 @@
             $adaPratinjau = view()->exists("livewire.admin.pratinjau.{$resource}");
         @endphp
         <div x-data="pratinjauAdmin(@js($infoField), @js($def['urut_pratinjau']), @js($def['pratinjau_konteks'] ? ($def['pratinjau_konteks'])() : []))"
-             @class(['grid grid-cols-1 lg:grid-cols-12 gap-6 items-start' => $adaPratinjau])>
-        <div @class(['lg:col-span-7 min-w-0' => $adaPratinjau])>
+             @class(['grid grid-cols-1 xl:grid-cols-[minmax(0,1fr)_22rem] 2xl:grid-cols-[minmax(0,1fr)_26rem] gap-6 items-start' => $adaPratinjau])>
+        <div class="min-w-0">
         {{-- Form tambah / ubah --}}
         @if ($editId !== null)
             <form wire:key="form-{{ $editId }}" wire:submit="simpan" class="min-w-0 bg-mustard-300/60 rounded-2xl p-5 sticker-box mb-6">
@@ -174,7 +174,7 @@
 
         {{-- Pratinjau: semua item seperti di situs; yang sedang diubah/ditambah disorot --}}
         @if ($adaPratinjau)
-            <aside class="lg:col-span-5 lg:sticky lg:top-20">
+            <aside class="xl:sticky xl:top-6">
                 <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-2 text-center">👀 BEGINI TAMPILANNYA DI SITUS</div>
                 <div class="text-xs font-bold text-center mb-3 min-h-[1.25rem]">
                     <span x-show="editId == null" class="text-charcoal-800/60">Klik <b>Ubah</b> atau <b>+ Tambah</b>, nanti bagiannya disorot di sini.</span>
@@ -182,7 +182,7 @@
                     <span x-show="baru" x-cloak class="px-2 py-0.5 rounded-md bg-sage-500 text-white border border-charcoal-900">➕ Data baru disorot hijau di posisinya</span>
                 </div>
                 <div x-ref="panel" x-effect="ikutiSorotan()"
-                     class="pratinjau-situs bg-cream-100 rounded-2xl border-2 border-dashed border-charcoal-900/30 p-4 sm:p-5 lg:max-h-[calc(100vh-10rem)] overflow-y-auto overflow-x-hidden">
+                     class="pratinjau-situs bg-cream-100 rounded-2xl border-2 border-dashed border-charcoal-900/30 p-4 sm:p-5 xl:max-h-[calc(100vh-7rem)] overflow-y-auto overflow-x-hidden">
                     @include("livewire.admin.pratinjau.{$resource}")
                 </div>
                 <p x-show="editId != null" x-cloak class="text-[11px] text-center text-charcoal-800/60 mt-2">Belum tersimpan — pencet Simpan kalau udah oke.</p>

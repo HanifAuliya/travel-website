@@ -1,50 +1,60 @@
 <x-layouts.app title="Admin Geng — 8 Kepala, 1 Arah">
-    <header class="sticky top-0 z-40 bg-charcoal-900 text-white border-b-2 border-charcoal-900">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3 flex items-center justify-between gap-3">
-            <a href="{{ route('admin') }}" class="flex items-center gap-2 font-display font-extrabold">
-                <span class="w-8 h-8 rounded-lg bg-sunset-500 flex items-center justify-center">8</span> Admin Geng
-            </a>
-            <div class="flex items-center gap-2 text-xs font-bold">
-                <a href="{{ route('home') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-charcoal-800 hover:bg-sunset-500">Scrapbook ↗</a>
-                <a href="{{ route('next-trip') }}" target="_blank" class="px-3 py-1.5 rounded-lg bg-charcoal-800 hover:bg-sunset-500">Next Trip ↗</a>
-                <form method="POST" action="{{ route('logout') }}">
-                    @csrf
-                    <button type="submit" class="px-3 py-1.5 rounded-lg bg-mustard-400 text-charcoal-900 hover:bg-mustard-300">Keluar</button>
-                </form>
+    <div x-data="{ menu: false }" @keydown.escape.window="menu = false" class="min-h-screen">
+        {{-- Sidebar: tetap di kiri pada layar lebar, laci geser di HP/tablet --}}
+        <div x-show="menu" x-cloak x-transition.opacity @click="menu = false" class="fixed inset-0 z-40 bg-charcoal-900/40 lg:hidden"></div>
+        <aside :class="menu ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'"
+               class="fixed inset-y-0 left-0 z-50 w-64 flex flex-col bg-charcoal-900 text-white border-r-2 border-charcoal-900 transition-transform duration-200">
+            <div class="flex items-center justify-between gap-2 px-5 h-16 shrink-0 border-b border-white/10">
+                <a href="{{ route('admin') }}" class="flex items-center gap-2 font-display font-extrabold">
+                    <span class="w-8 h-8 rounded-lg bg-sunset-500 flex items-center justify-center">8</span> Admin Geng
+                </a>
+                <button type="button" @click="menu = false" class="lg:hidden w-8 h-8 rounded-lg bg-charcoal-800 font-extrabold" aria-label="Tutup menu">✕</button>
             </div>
-        </div>
-    </header>
 
-    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
-        <nav class="lg:col-span-3 lg:sticky lg:top-20 space-y-5" x-data="{ buka: false }">
-            <button type="button" @click="buka = !buka" class="lg:hidden w-full px-4 py-2.5 rounded-xl bg-white border-2 border-charcoal-900 font-bold text-sm text-left">☰ Menu data</button>
-            <div :class="buka ? 'block' : 'hidden lg:block'" class="space-y-5">
+            <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-5" aria-label="Menu data">
                 @foreach ($menu as $grup => $daftar)
                     <div>
-                        <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-2 px-1">{{ strtoupper($grup) }}</div>
-                        <div class="space-y-1">
+                        <div class="text-[10px] font-extrabold tracking-widest text-white/45 mb-1.5 px-3">{{ strtoupper($grup) }}</div>
+                        <div class="space-y-0.5">
                             @foreach ($daftar as $r)
-                                <a href="{{ route('admin', $r['key']) }}"
+                                <a href="{{ route('admin', $r['key']) }}" @if ($aktif === $r['key']) aria-current="page" @endif
                                    @class([
-                                       'flex items-center gap-2 px-3 py-2 rounded-xl text-sm font-bold border-2',
-                                       'bg-charcoal-900 text-white border-charcoal-900' => $aktif === $r['key'],
-                                       'border-transparent hover:border-charcoal-900 hover:bg-white' => $aktif !== $r['key'],
+                                       'flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm font-bold transition-colors',
+                                       'bg-mustard-400 text-charcoal-900 shadow-[2px_2px_0_#FF6B4A]' => $aktif === $r['key'],
+                                       'text-white/80 hover:bg-white/10 hover:text-white' => $aktif !== $r['key'],
                                    ])>
-                                    <span>{{ $r['ikon'] }}</span> {{ $r['label'] }}
+                                    <span class="w-5 text-center">{{ $r['ikon'] }}</span> {{ $r['label'] }}
                                 </a>
                             @endforeach
                         </div>
                     </div>
                 @endforeach
-            </div>
-        </nav>
+            </nav>
 
-        <main class="lg:col-span-9 min-w-0">
-            @if ($komponen = \App\Admin\Resources::find($aktif)['komponen'])
-                <livewire:admin.struk-editor :mode="$komponen" :key="$aktif" />
-            @else
-                <livewire:admin.kelola :resource="$aktif" :key="$aktif" />
-            @endif
+            <div class="shrink-0 p-3 border-t border-white/10 grid grid-cols-2 gap-2 text-xs font-bold">
+                <a href="{{ route('home') }}" target="_blank" class="px-3 py-2 rounded-lg bg-charcoal-800 hover:bg-sunset-500 text-center">Scrapbook ↗</a>
+                <a href="{{ route('next-trip') }}" target="_blank" class="px-3 py-2 rounded-lg bg-charcoal-800 hover:bg-sunset-500 text-center">Next Trip ↗</a>
+                <form method="POST" action="{{ route('logout') }}" class="col-span-2">
+                    @csrf
+                    <button type="submit" class="w-full px-3 py-2 rounded-lg bg-white/10 hover:bg-sunset-500">Keluar</button>
+                </form>
+            </div>
+        </aside>
+
+        {{-- Bilah atas khusus HP/tablet --}}
+        <header class="lg:hidden sticky top-0 z-30 h-14 bg-charcoal-900 text-white flex items-center gap-3 px-4">
+            <button type="button" @click="menu = true" class="w-9 h-9 rounded-lg bg-charcoal-800 font-extrabold" aria-label="Buka menu">☰</button>
+            <span class="font-display font-extrabold">Admin Geng</span>
+        </header>
+
+        <main class="lg:pl-64 min-w-0">
+            <div class="px-4 sm:px-6 xl:px-8 py-6 lg:py-8 max-w-[1920px]">
+                @if ($komponen = \App\Admin\Resources::find($aktif)['komponen'])
+                    <livewire:admin.struk-editor :mode="$komponen" :key="$aktif" />
+                @else
+                    <livewire:admin.kelola :resource="$aktif" :key="$aktif" />
+                @endif
+            </div>
         </main>
     </div>
 
