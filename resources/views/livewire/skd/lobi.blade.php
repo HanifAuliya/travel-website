@@ -56,7 +56,7 @@
 
                 {{-- 2. Subtes --}}
                 <div class="mb-6">
-                    <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-2">2 · MAU LATIHAN APA? <span class="normal-case tracking-normal font-bold">(boleh lebih dari satu)</span></div>
+                    <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-2">2 · MAU LATIHAN APA? <span class="normal-case tracking-normal font-bold">(TWK/TIU/TKP boleh digabung · TOEFL sendiri)</span></div>
                     <div class="grid grid-cols-2 xl:grid-cols-4 gap-3">
                         @foreach ($subtesInfo as $kode => [$namaSubtes, $emoji, $pg])
                             @php $aktif = in_array($kode, $subtes, true); $n = array_sum($this->jumlahSoal[$kode] ?? []); @endphp
@@ -78,7 +78,7 @@
                     </div>
                     @error('subtes') <p class="text-xs font-bold text-sunset-600 mt-1">{{ $message }}</p> @enderror
 
-                    @if (count($subtes) === 1)
+                    @if (count($subtes) === 1 && $jumlah !== \App\Models\SkdRoom::JUMLAH_TRYOUT)
                         <div class="mt-3 max-w-sm">
                             <select wire:model="kategori" class="{{ $input }}" aria-label="Kategori soal">
                                 <option value="">Semua kategori {{ $subtes[0] }} (acak)</option>
@@ -98,7 +98,17 @@
                             @foreach (\App\Livewire\Skd\Lobi::PILIHAN_JUMLAH as $n)
                                 <button type="button" wire:click="$set('jumlah', {{ $n }})" class="{{ $chip($jumlah === $n) }}">{{ $n }}</button>
                             @endforeach
+                            @if ($subtes === ['TOEFL'])
+                                <button type="button" wire:click="$set('jumlah', {{ \App\Models\SkdRoom::JUMLAH_TRYOUT }})" class="{{ $chip($jumlah === \App\Models\SkdRoom::JUMLAH_TRYOUT) }}">🎯 Try Out ({{ \App\Models\SkdRoom::JUMLAH_TRYOUT }})</button>
+                            @endif
                         </div>
+                        @if ($subtes === ['TOEFL'] && $jumlah === \App\Models\SkdRoom::JUMLAH_TRYOUT)
+                            <p class="text-[11px] font-semibold text-charcoal-800/70 mt-2 leading-snug">
+                                Susunan TOEFL ITP resmi (tanpa Listening), urut per bagian:
+                                @foreach (\App\Models\SkdRoom::TRYOUT_TOEFL as $bagian => $n)<b>{{ $bagian }} {{ $n }}</b>{{ $loop->last ? '.' : ' → ' }}@endforeach
+                                Waktu resminya ±80 menit, pilih <b>1 menit</b> per soal biar mirip.
+                            </p>
+                        @endif
                     </div>
                     <div>
                         <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-2">⏱️ WAKTU PER SOAL</div>

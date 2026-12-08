@@ -66,10 +66,18 @@ class Lobi extends Component
         if (! isset(SkdSoal::SUBTES[$s])) {
             return;
         }
-        $this->subtes = in_array($s, $this->subtes, true)
-            ? array_values(array_diff($this->subtes, [$s]))
-            : array_values(array_intersect(array_keys(SkdSoal::SUBTES), [...$this->subtes, $s]));
+        if (in_array($s, $this->subtes, true)) {
+            $this->subtes = array_values(array_diff($this->subtes, [$s]));
+        } elseif ($s === 'TOEFL' || in_array('TOEFL', $this->subtes, true)) {
+            // TOEFL berdiri sendiri, nggak dicampur dengan TWK/TIU/TKP
+            $this->subtes = [$s];
+        } else {
+            $this->subtes = array_values(array_intersect(array_keys(SkdSoal::SUBTES), [...$this->subtes, $s]));
+        }
         $this->kategori = '';
+        if ($this->jumlah === SkdRoom::JUMLAH_TRYOUT && $this->subtes !== ['TOEFL']) {
+            $this->jumlah = 10;
+        }
     }
 
     private function aturan(): array
@@ -79,7 +87,7 @@ class Lobi extends Component
             'subtes' => ['required', 'array', 'min:1'],
             'subtes.*' => [Rule::in(array_keys(SkdSoal::SUBTES))],
             'kategori' => ['nullable', 'string', 'max:80'],
-            'jumlah' => ['required', 'integer', Rule::in(self::PILIHAN_JUMLAH)],
+            'jumlah' => ['required', 'integer', Rule::in($this->subtes === ['TOEFL'] ? [...self::PILIHAN_JUMLAH, SkdRoom::JUMLAH_TRYOUT] : self::PILIHAN_JUMLAH)],
             'waktu' => ['required', 'integer', Rule::in(array_keys(self::PILIHAN_WAKTU))],
             'klasemenTiap' => ['required', 'integer', Rule::in(array_keys(self::PILIHAN_KLASEMEN))],
             'pembahasan' => ['boolean'],
@@ -92,6 +100,12 @@ class Lobi extends Component
             'subtes.required' => 'Pilih minimal satu subtes.',
             'karakter.required' => 'Pilih karakter dulu ya.',
         ]);
+        if (in_array('TOEFL', $this->subtes, true) && count($this->subtes) > 1) {
+            $this->addError('subtes', 'TOEFL nggak bisa digabung dengan TWK/TIU/TKP, pilih salah satu ya.');
+
+            return;
+        }
+        $tryout = $this->subtes === ['TOEFL'] && $this->jumlah === SkdRoom::JUMLAH_TRYOUT;
 
         $kunci = 'skd-room:' . request()->ip();
         if (RateLimiter::tooManyAttempts($kunci, 30)) {
@@ -103,7 +117,7 @@ class Lobi extends Component
 
         $room = SkdRoom::buat([
             'subtes' => $this->subtes,
-            'kategori' => count($this->subtes) === 1 && $this->kategori !== '' ? $this->kategori : null,
+            'kategori' => ! $tryout && count($this->subtes) === 1 && $this->kategori !== '' ? $this->kategori : null,
             'jumlah' => $this->jumlah,
             'waktu' => $this->waktu,
             'klasemen_tiap' => $this->klasemenTiap,

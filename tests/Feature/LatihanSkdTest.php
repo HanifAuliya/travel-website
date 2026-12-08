@@ -714,4 +714,64 @@ Jawabannya...");
 
         return $path;
     }
+
+    public function test_toefl_tidak_bisa_digabung_dengan_twk_tiu_tkp(): void
+    {
+        $lobi = Livewire::test(Lobi::class)->set('subtes', ['TWK', 'TIU']);
+        $lobi->call('pilihSubtes', 'TOEFL')->assertSet('subtes', ['TOEFL']);
+        $lobi->call('pilihSubtes', 'TKP')->assertSet('subtes', ['TKP']);
+        $lobi->call('pilihSubtes', 'TIU')->assertSet('subtes', ['TIU', 'TKP']);
+
+        // Kalau dipaksa lewat request tetap ditolak
+        $this->soal('TIU', 3);
+        $this->soal('TOEFL', 3);
+        Livewire::test(Lobi::class)->set('karakter', $this->karakter('Hanif'))
+            ->set('subtes', ['TIU', 'TOEFL'])->set('jumlah', 5)->call('buat')->assertHasErrors('subtes');
+    }
+
+    public function test_try_out_toefl_mengikuti_susunan_resmi_dan_bacaan_utuh(): void
+    {
+        foreach (['Structure' => 20, 'Written Expression' => 30] as $kategori => $n) {
+            for ($i = 0; $i < $n; $i++) {
+                $this->soal('TOEFL', 1, ['kategori' => $kategori, 'pertanyaan' => "$kategori soal $i ____ here."]);
+            }
+        }
+        // 8 bacaan x 10 pertanyaan
+        for ($b = 0; $b < 8; $b++) {
+            for ($i = 0; $i < 10; $i++) {
+                $this->soal('TOEFL', 1, ['kategori' => 'Reading', 'pertanyaan' => "Passage $b text.\n---\nQuestion $b-$i?"]);
+            }
+        }
+
+        // Pilihan try out hanya ada untuk TOEFL; pindah subtes mengembalikan jumlah biasa
+        $lobi = Livewire::test(Lobi::class)->set('karakter', $this->karakter('Hanif'));
+        $lobi->call('pilihSubtes', 'TOEFL')->call('pilihSubtes', 'TIU')->assertSet('subtes', ['TIU'])
+            ->assertDontSee('Try Out (90)');
+        $lobi->call('pilihSubtes', 'TOEFL')->assertSee('Try Out (90)')
+            ->set('jumlah', SkdRoom::JUMLAH_TRYOUT)->set('kategori', 'Reading')
+            ->call('buat', true)->assertHasNoErrors();
+
+        $room = SkdRoom::query()->latest('id')->first();
+        $this->assertTrue($room->tryout());
+        $this->assertNull($room->atur('kategori'));
+        $soal = SkdSoal::query()->findMany($room->soal_ids)->keyBy('id');
+        $urut = collect($room->soal_ids)->map(fn ($id) => $soal[$id]);
+        $this->assertCount(90, $urut);
+        $this->assertSame(['Structure' => 15, 'Written Expression' => 25, 'Reading' => 50], $urut->countBy('kategori')->all());
+        $this->assertSame(['Structure', 'Written Expression', 'Reading'], $urut->pluck('kategori')->unique()->values()->all());
+
+        // Reading: 5 bacaan utuh, pertanyaannya berurutan
+        $reading = $urut->where('kategori', 'Reading')->values();
+        $bacaan = $reading->map(fn ($s) => strtok($s->pertanyaan, '.'))->all();
+        $this->assertCount(5, array_unique($bacaan));
+        foreach (array_chunk($reading->all(), 10) as $blok) {
+            $this->assertCount(1, array_unique(array_map(fn ($s) => strtok($s->pertanyaan, '.'), $blok)));
+            $this->assertSame(collect($blok)->pluck('id')->sort()->values()->all(), collect($blok)->pluck('id')->all());
+        }
+
+        // Lobi biasa tetap menolak jumlah 90 untuk subtes selain TOEFL
+        $this->soal('TIU', 3);
+        Livewire::test(Lobi::class)->set('karakter', $this->karakter('Dita'))
+            ->set('subtes', ['TIU'])->set('jumlah', SkdRoom::JUMLAH_TRYOUT)->call('buat')->assertHasErrors('jumlah');
+    }
 }

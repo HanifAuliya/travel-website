@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Skd\Matematika;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -37,6 +38,20 @@ class SkdRoom extends Model
     ];
 
     public const MAKS_PEMAIN = 8; // satu karakter per orang, kita berdelapan
+
+    /**
+     * Try out TOEFL ITP: susunan seperti tes resmi tanpa Listening —
+     * Section 2 (Structure 15 + Written Expression 25) lalu Section 3 (Reading 50).
+     */
+    public const TRYOUT_TOEFL = ['Structure' => 15, 'Written Expression' => 25, 'Reading' => 50];
+
+    public const JUMLAH_TRYOUT = 90;
+
+    /** Room ini try out TOEFL lengkap (bukan latihan acak)? */
+    public function tryout(): bool
+    {
+        return (array) $this->atur('subtes') === ['TOEFL'] && (int) $this->atur('jumlah') === self::JUMLAH_TRYOUT;
+    }
 
     public function pemain(): HasMany
     {
@@ -90,6 +105,10 @@ class SkdRoom extends Model
     /** Ambil soal acak (tanpa soal kembar); kalau lebih dari satu subtes, dibagi rata & diurutkan TWK → TIU → TKP seperti SKD. */
     public function pilihSoal(): array
     {
+        if ($this->tryout()) {
+            return $this->pilihSoalTryout();
+        }
+
         $subtes = array_values(array_intersect(array_keys(SkdSoal::SUBTES), (array) $this->atur('subtes')));
         $jumlah = max(1, (int) $this->atur('jumlah'));
         $kategori = $this->atur('kategori');
@@ -107,6 +126,44 @@ class SkdRoom extends Model
         }
 
         return $ids;
+    }
+
+    /**
+     * Soal try out TOEFL urut per bagian. Reading diambil per bacaan utuh (semua pertanyaannya,
+     * berurutan) seperti tes aslinya, bacaan diacak sampai jatah 50 soal terpenuhi.
+     */
+    private function pilihSoalTryout(): array
+    {
+        $ids = [];
+        foreach (self::TRYOUT_TOEFL as $kategori => $jatah) {
+            $soal = SkdSoal::query()->where('aktif', true)->where('subtes', 'TOEFL')->where('kategori', $kategori)
+                ->orderBy('id')->get(['id', 'sidik', 'pertanyaan'])
+                ->unique('sidik');
+
+            if ($kategori !== 'Reading') {
+                $ids = array_merge($ids, $soal->shuffle()->take($jatah)->sortBy('id')->pluck('id')->all());
+
+                continue;
+            }
+
+            $bacaan = $soal->groupBy(fn (SkdSoal $s) => md5((string) Matematika::pisahBacaan($s->pertanyaan)[0]));
+            $terbaik = [];
+            // Acak urutan bacaan & ambil yang muat; ulangi beberapa kali sampai jatahnya pas
+            for ($coba = 0; $coba < 30 && count($terbaik) < $jatah; $coba++) {
+                $pilih = [];
+                foreach ($bacaan->shuffle() as $kelompok) {
+                    if (count($pilih) + $kelompok->count() <= $jatah) {
+                        $pilih = array_merge($pilih, $kelompok->pluck('id')->all());
+                    }
+                }
+                if (count($pilih) > count($terbaik)) {
+                    $terbaik = $pilih;
+                }
+            }
+            $ids = array_merge($ids, $terbaik);
+        }
+
+        return array_map('intval', $ids);
     }
 
     // ---------------------------------------------------------------- jalannya permainan
