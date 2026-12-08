@@ -18,6 +18,7 @@ import pratinjauAdmin from './components/pratinjau-admin';
 import kabarSkd, { setupKoneksi } from './components/kabar-skd';
 import obrolanSkd from './components/obrolan-skd';
 import pilihLokasi from './components/pilih-lokasi';
+import dengarSoal from './components/dengar-soal';
 import { setupReveal } from './components/reveal';
 import { setupCountdownChip } from './components/countdown-chip';
 import { setupKonfirmasi } from './components/konfirmasi';
@@ -42,6 +43,7 @@ Alpine.data('pratinjauAdmin', pratinjauAdmin);
 Alpine.data('kabarSkd', kabarSkd);
 Alpine.data('obrolanSkd', obrolanSkd);
 Alpine.data('pilihLokasi', pilihLokasi);
+Alpine.data('dengarSoal', dengarSoal);
 setupKoneksi();
 
 // Ikon Lucide: render ulang setiap kali Livewire memperbarui halaman

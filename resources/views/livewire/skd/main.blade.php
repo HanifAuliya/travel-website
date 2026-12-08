@@ -155,6 +155,34 @@
             <div wire:key="kartu-{{ $room->nomor }}" x-data x-init="suara('soal')" class="relative bg-white rounded-2xl p-5 sm:p-7 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] -rotate-[0.4deg] mb-6 tempel-masuk">
                 <div class="washi-tape selotip-tempel {{ $room->nomor % 2 ? 'washi-tape-sunset' : '' }}"></div>
                 @php [$bacaanSoal, $teksSoal] = Matematika::pisahBacaan($soal->pertanyaan); @endphp
+                @if ($soal->subtes === 'TOEFL')
+                    {{-- Soal dibacakan (bahasa Inggris), jatah putar maks. 3 kali per soal --}}
+                    <div x-data="dengarSoal({ kunci: @js('skd-dengar-' . $room->id . '-' . $soal->id), bacaan: @js($bacaanSoal), pertanyaan: @js($teksSoal) })"
+                         class="mb-4 flex flex-wrap items-center gap-2">
+                        <template x-if="didukung">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <button type="button" x-show="! bicara" @click="putar()" :disabled="sisa <= 0"
+                                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-charcoal-900 text-sm font-extrabold shadow-[3px_3px_0_#1E1E1E] transition"
+                                        :class="sisa > 0 ? 'bg-mustard-300 hover:bg-sunset-500 hover:text-white' : 'bg-stone-200 text-stone-500 shadow-none cursor-not-allowed'">
+                                    <span>🔊</span><span x-text="sisa > 0 ? (dipakai ? 'Putar ulang' : 'Dengarkan') : 'Jatah habis'"></span>
+                                </button>
+                                <button type="button" x-show="bicara" x-cloak @click="berhenti()"
+                                        class="inline-flex items-center gap-2 px-4 py-2 rounded-xl border-2 border-charcoal-900 bg-charcoal-900 text-white text-sm font-extrabold">
+                                    <span class="animate-pulse">🔊</span> Sedang dibacakan… <span class="opacity-70">(stop)</span>
+                                </button>
+                                <span class="flex gap-1" :title="`Sisa ${sisa} dari ${maks} kali putar`">
+                                    <template x-for="n in maks" :key="n">
+                                        <span class="w-2.5 h-2.5 rounded-full border-2 border-charcoal-900" :class="n <= sisa ? 'bg-sage-600' : 'bg-white'"></span>
+                                    </template>
+                                </span>
+                                <span class="text-xs font-bold text-stone-500" x-text="`sisa ${sisa}/${maks}`"></span>
+                            </div>
+                        </template>
+                        <template x-if="! didukung">
+                            <span class="text-xs font-bold text-stone-500">🔇 Browser ini belum bisa membacakan soal.</span>
+                        </template>
+                    </div>
+                @endif
                 @if ($bacaanSoal)
                     <details open class="group mb-4 rounded-xl border-2 border-charcoal-900/15 bg-cream-50">
                         <summary class="cursor-pointer list-none px-4 py-2 text-xs font-extrabold tracking-widest text-stone-500 flex justify-between">
