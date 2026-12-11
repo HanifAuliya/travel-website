@@ -859,6 +859,15 @@ Jawabannya...");
         [$room, [$hanif]] = $this->room(['simulasi' => true, 'jumlah' => SkdRoom::JUMLAH_SIMULASI, 'klasemen_tiap' => 0, 'pembahasan' => false], 1);
         $room->mulai();
 
+        // Klik opsi cuma menandai; jawaban terkirim setelah konfirmasi "Yakin"
+        session(["skd.pemain.{$room->id}" => $hanif->id]);
+        $this->get('/skd/' . $room->kode)->assertSee('Yakin, kunci')->assertSee('Enter buat ngunci')
+            ->assertDontSee('wire:click="jawab(', false);
+        [$biasa, [$dita]] = $this->room([], 1);
+        $biasa->mulai();
+        session(["skd.pemain.{$biasa->id}" => $dita->id]);
+        $this->get('/skd/' . $biasa->kode)->assertDontSee('Yakin, kunci')->assertSee('wire:click="jawab(', false);
+
         $room->fresh()->jawab($hanif, 'A');
         $room->refresh();
         $this->assertSame('soal', $room->fase, 'tanpa jeda pembahasan');

@@ -225,9 +225,10 @@
                 </div>
             @endif
 
-            {{-- Pilihan jawaban --}}
-            <div class="space-y-3"
-                 @if (! $bahas && ! $jawabSaya) x-data @keydown.window="const i = 'abcde'.indexOf($event.key.toLowerCase()); const j = i >= 0 ? i : '12345'.indexOf($event.key); if (j >= 0 && ! $event.target.closest('input,textarea')) document.querySelector('[data-opsi=\'' + j + '\']')?.click()" @endif>
+            {{-- Pilihan jawaban. Simulasi CAT: klik opsi = tandai dulu, jawaban baru terkirim setelah "Yakin" --}}
+            @php $konfirmasi = $room->simulasi() && ! $bahas && ! $jawabSaya; @endphp
+            <div class="space-y-3" wire:key="wadah-opsi-{{ $room->nomor }}-{{ $jawabSaya ? 'sudah' : 'belum' }}"
+                 @if (! $bahas && ! $jawabSaya) x-data="{ pilih: null, huruf: '' }" @keydown.window="if ($event.target.closest('input,textarea')) return; @if ($konfirmasi) if ($event.key === 'Enter' && pilih) { $event.preventDefault(); $refs.yakin.click(); return; } if ($event.key === 'Escape') { pilih = null; return; } @endif const i = 'abcde'.indexOf($event.key.toLowerCase()); const j = i >= 0 ? i : '12345'.indexOf($event.key); if (j >= 0) document.querySelector('[data-opsi=\'' + j + '\']')?.click()" @endif>
                 @foreach ($urutan as $i => $asli)
                     @php
                         $tampil = chr(65 + $i);
@@ -237,7 +238,8 @@
                         $salahSaya = $bahas && $dipilihSaya && ! $benar;
                     @endphp
                     <button type="button" data-opsi="{{ $i }}" wire:key="opsi-{{ $room->nomor }}-{{ $i }}" style="--i: {{ $i }}"
-                            @if (! $bahas && ! $jawabSaya) wire:click="jawab('{{ $asli }}')" x-data @click="suara('klik')" @else disabled @endif
+                            @if ($konfirmasi) @click="suara('klik'); pilih = '{{ $asli }}'; huruf = '{{ $tampil }}'" :class="pilih === '{{ $asli }}' && '!bg-cream-200 ring-4 ring-sunset-500/60 -translate-y-0.5'"
+                            @elseif (! $bahas && ! $jawabSaya) wire:click="jawab('{{ $asli }}')" x-data @click="suara('klik')" @else disabled @endif
                             @class([
                                 'w-full flex items-stretch text-left rounded-2xl border-2 border-charcoal-900 overflow-hidden transition-all bg-white geser-masuk',
                                 $miringOpsi[$i],
@@ -269,6 +271,17 @@
                         @endif
                     </button>
                 @endforeach
+
+                @if ($konfirmasi)
+                    <div x-show="pilih" x-cloak x-transition
+                         class="sticky bottom-3 z-10 flex flex-wrap items-center justify-between gap-3 bg-charcoal-900 text-white rounded-2xl px-4 py-3 border-2 border-charcoal-900 shadow-[4px_4px_0_#E8A33D]">
+                        <span class="font-display font-extrabold">Yakin dengan jawaban <span class="text-mustard-300" x-text="huruf"></span>? <span class="text-xs font-semibold opacity-75">nggak bisa diubah lagi</span></span>
+                        <span class="flex gap-2">
+                            <button type="button" @click="pilih = null" class="px-3 py-2 rounded-xl bg-white text-charcoal-900 text-sm font-extrabold border-2 border-charcoal-900">↩️ Ganti</button>
+                            <button type="button" x-ref="yakin" @click="if (pilih) { $wire.jawab(pilih); pilih = null }" class="px-4 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-extrabold border-2 border-white">✅ Yakin, kunci</button>
+                        </span>
+                    </div>
+                @endif
             </div>
 
             @if (! $bahas)
@@ -276,7 +289,7 @@
                     @if ($jawabSaya)
                         <p class="font-hand text-2xl text-sage-700 font-bold">✅ Jawabanmu dikunci! Nunggu yang lain…</p>
                     @else
-                        <p class="text-xs font-bold text-stone-500 hidden sm:block">Tips: bisa pencet tombol A–E di keyboard</p>
+                        <p class="text-xs font-bold text-stone-500 hidden sm:block">{{ $room->simulasi() ? 'Tips: A–E buat milih, Enter buat ngunci, Esc buat batal' : 'Tips: bisa pencet tombol A–E di keyboard' }}</p>
                     @endif
                     <div class="flex justify-center flex-wrap gap-2 mt-3">
                         @foreach ($aktif as $p)
