@@ -35,6 +35,7 @@ class SkdRoom extends Model
         'waktu' => 0,          // detik per soal, 0 = tanpa batas waktu
         'klasemen_tiap' => 5,  // tampilkan live score tiap N soal, 0 = hanya di akhir
         'pembahasan' => true,
+        'simulasi' => false,   // simulasi CAT CPNS: 110 soal, 100 menit total, aturan tetap
     ];
 
     public const MAKS_PEMAIN = 8; // satu karakter per orang, kita berdelapan
@@ -48,8 +49,19 @@ class SkdRoom extends Model
 
     public const JUMLAH_TRYOUT = 140;
 
+    /** Simulasi CAT CPNS: susunan & waktu SKD asli (TWK 30 · TIU 35 · TKP 45 dalam 100 menit). */
+    public const JUMLAH_SIMULASI = 110;
+
+    public const WAKTU_SIMULASI = 100 * 60;
+
     /** Jatah Listening Part B + C (percakapan/talk panjang yang dipakai beberapa pertanyaan). */
     private const LISTENING_PANJANG = 20;
+
+    /** Room ini simulasi CAT CPNS (aturan tetap, waktu total, tanpa jeda antarsoal)? */
+    public function simulasi(): bool
+    {
+        return (bool) $this->atur('simulasi');
+    }
 
     /** Room ini try out TOEFL lengkap (bukan latihan acak)? */
     public function tryout(): bool
@@ -117,9 +129,14 @@ class SkdRoom extends Model
         $jumlah = max(1, (int) $this->atur('jumlah'));
         $kategori = $this->atur('kategori');
         $ids = [];
+        if ($this->simulasi()) {
+            [$subtes, $kategori] = [array_keys(SkdSoal::SOAL_SKD), null];
+        }
 
         foreach ($subtes as $i => $s) {
-            $jatah = intdiv($jumlah, count($subtes)) + ($i < $jumlah % count($subtes) ? 1 : 0);
+            $jatah = $this->simulasi()
+                ? SkdSoal::SOAL_SKD[$s]
+                : intdiv($jumlah, count($subtes)) + ($i < $jumlah % count($subtes) ? 1 : 0);
             // Satu wakil per isi soal (sidik) atau per kasus (kelompok), jadi soal kembar
             // maupun varian dari kasus yang sama nggak keluar dua kali dalam satu room
             $ids = array_merge($ids, SkdSoal::query()
@@ -197,6 +214,13 @@ class SkdRoom extends Model
 
     public function batasWaktu(): ?Carbon
     {
+        if ($this->simulasi()) {
+            $mulai = ($this->pengaturan ?? [])['mulai_at'] ?? null;
+
+            return $this->status === 'main' && $this->fase === 'soal' && $mulai
+                ? Carbon::parse($mulai)->addSeconds(self::WAKTU_SIMULASI)
+                : null;
+        }
         $detik = (int) $this->atur('waktu');
 
         return $this->status === 'main' && $this->fase === 'soal' && $detik > 0 && $this->fase_at
@@ -214,7 +238,11 @@ class SkdRoom extends Model
             if (! $ids) {
                 return false;
             }
-            $room->update(['soal_ids' => $ids, 'status' => 'main', 'nomor' => 0, 'fase' => 'soal', 'fase_at' => now()]);
+            $room->update([
+                'soal_ids' => $ids, 'status' => 'main', 'nomor' => 0, 'fase' => 'soal', 'fase_at' => now(),
+                // Waktu simulasi dihitung total sejak tes dimulai
+                'pengaturan' => [...($room->pengaturan ?? []), 'mulai_at' => now()->toIso8601String()],
+            ]);
 
             return true;
         });
@@ -357,7 +385,18 @@ class SkdRoom extends Model
                 ]);
                 $p->update(['waktu_ms' => $p->waktu_ms + $penuh, 'beruntun' => 0]);
             }
-            $room->update(['fase' => 'bahas', 'fase_at' => now()]);
+            if (! $room->simulasi()) {
+                $room->update(['fase' => 'bahas', 'fase_at' => now()]);
+
+                return;
+            }
+            // Simulasi CAT: tanpa pembahasan di tengah, langsung soal berikutnya; waktu habis = tes selesai
+            $habis = ($batas = $room->batasWaktu()) && now()->greaterThanOrEqualTo($batas);
+            if ($habis || $room->nomor >= $room->jumlahSoal() - 1) {
+                $room->update(['status' => 'selesai', 'fase' => 'klasemen', 'fase_at' => now()]);
+            } else {
+                $room->update(['nomor' => $room->nomor + 1, 'fase' => 'soal', 'fase_at' => now()]);
+            }
         });
     }
 

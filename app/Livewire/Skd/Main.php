@@ -282,14 +282,14 @@ class Main extends Component
             $data['naikTurun'] = $room->status === 'selesai' ? [] : $room->perubahanPosisi();
         }
         if ($room->status === 'selesai' && $saya) {
-            $data['rekap'] = $this->rekap($saya);
+            $data['rekap'] = $this->rekap($saya, $room);
         }
 
         return view('livewire.skd.main', $data);
     }
 
     /** Rekap pribadi di akhir: nilai per subtes, akurasi per kategori, daftar soal yang belum tepat. */
-    private function rekap(SkdPemain $saya): array
+    private function rekap(SkdPemain $saya, SkdRoom $room): array
     {
         $jawaban = SkdJawaban::query()->with('soal')->where('pemain_id', $saya->id)->orderBy('nomor')->get();
 
@@ -300,6 +300,21 @@ class Main extends Component
             'benar' => $g->where('skor', 5)->count(),
             'info' => SkdSoal::SUBTES[$s],
         ]);
+        $simulasi = null;
+        if ($room->simulasi()) {
+            // Nilai asli SKD: soal yang nggak sempat dikerjakan tetap dihitung (nilainya 0)
+            $perSubtes = collect(SkdSoal::SOAL_SKD)->map(fn ($n, $s) => [
+                'skor' => (int) ($perSubtes[$s]['skor'] ?? 0),
+                'maks' => $n * 5,
+                'jumlah' => $n,
+                'benar' => (int) ($perSubtes[$s]['benar'] ?? 0),
+                'info' => SkdSoal::SUBTES[$s],
+            ]);
+            $simulasi = [
+                'lulus' => $perSubtes->every(fn ($r) => $r['skor'] >= $r['info'][2]),
+                'dikerjakan' => $jawaban->whereNotNull('pilihan')->count(),
+            ];
+        }
         $perKategori = $jawaban->groupBy(fn ($j) => $j->soal->subtes . ' · ' . $j->soal->kategori)->map(fn ($g) => [
             'benar' => $g->where('skor', 5)->count(),
             'jumlah' => $g->count(),
@@ -310,7 +325,8 @@ class Main extends Component
             'perKategori' => $perKategori,
             'salah' => $jawaban->filter(fn ($j) => $j->skor < 5)->values(),
             'total' => (int) $jawaban->sum('skor'),
-            'maks' => $jawaban->count() * 5,
+            'maks' => $simulasi ? SkdRoom::JUMLAH_SIMULASI * 5 : $jawaban->count() * 5,
+            'simulasi' => $simulasi,
         ];
     }
 }

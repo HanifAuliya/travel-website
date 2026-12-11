@@ -820,4 +820,64 @@ Jawabannya...");
             ->assertDontSee('Belum ada pembahasan', 'soal TOEFL tanpa pembahasan tidak diberi teks berbahasa Indonesia')
             ->assertDontSee('Baca pelan-pelan');
     }
+
+    public function test_simulasi_cat_aturannya_terkunci_dan_susunannya_seperti_skd_asli(): void
+    {
+        $this->soal('TWK', 32);
+        $this->soal('TIU', 37);
+        $this->soal('TKP', 47);
+
+        // Pengaturan lain diabaikan walau dikirim, semuanya ikut aturan CAT
+        Livewire::test(Lobi::class)->set('karakter', $this->karakter('Hanif'))
+            ->set('simulasi', true)->set('subtes', ['TIU'])->set('jumlah', 5)->set('waktu', 30)->set('pembahasan', true)
+            ->call('buat')->assertHasNoErrors();
+
+        $room = SkdRoom::query()->latest('id')->first();
+        $this->assertTrue($room->simulasi());
+        $this->assertSame(['TWK', 'TIU', 'TKP'], $room->atur('subtes'));
+        $this->assertFalse($room->atur('pembahasan'));
+        $this->assertSame(0, $room->atur('klasemen_tiap'));
+        $this->get('/skd/' . $room->kode)->assertSee('Simulasi CAT CPNS')->assertSee('100 menit total');
+        $room->mulai();
+        $room->refresh();
+        $this->assertCount(110, $room->soal_ids);
+
+        $urutan = SkdSoal::query()->whereIn('id', $room->soal_ids)->pluck('subtes', 'id');
+        $subtes = array_map(fn ($id) => $urutan[$id], $room->soal_ids);
+        $this->assertSame(
+            [...array_fill(0, 30, 'TWK'), ...array_fill(0, 35, 'TIU'), ...array_fill(0, 45, 'TKP')],
+            $subtes,
+        );
+        $this->assertEqualsWithDelta(100 * 60, now()->diffInSeconds($room->batasWaktu()), 2, 'waktunya 100 menit total');
+    }
+
+    public function test_simulasi_langsung_lanjut_tanpa_pembahasan_dan_waktu_habis_mengakhiri_tes(): void
+    {
+        $this->soal('TWK', 30);
+        $this->soal('TIU', 35);
+        $this->soal('TKP', 45);
+        [$room, [$hanif]] = $this->room(['simulasi' => true, 'jumlah' => SkdRoom::JUMLAH_SIMULASI, 'klasemen_tiap' => 0, 'pembahasan' => false], 1);
+        $room->mulai();
+
+        $room->fresh()->jawab($hanif, 'A');
+        $room->refresh();
+        $this->assertSame('soal', $room->fase, 'tanpa jeda pembahasan');
+        $this->assertSame(1, $room->nomor);
+
+        $this->travel(60)->minutes();
+        $room->fresh()->jawab($hanif, 'A');
+        $this->assertSame(2, $room->fresh()->nomor, 'batas waktunya total, bukan per soal');
+
+        $this->travel(41)->minutes();
+        $this->assertNull($room->fresh()->jawab($hanif, 'A'), 'lewat 100 menit ditolak');
+        $room->fresh()->periksa();
+        $room->refresh();
+        $this->assertSame('selesai', $room->status);
+
+        session(["skd.pemain.{$room->id}" => $hanif->id]);
+        $this->get('/skd/' . $room->kode)
+            ->assertSee('BELUM LULUS PASSING GRADE')
+            ->assertSee('2 dari 110 soal dikerjakan')
+            ->assertSee('/ 550 poin', false);
+    }
 }

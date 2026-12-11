@@ -5,6 +5,16 @@
     <div class="text-center mb-6">
         <span class="font-hand text-3xl text-sage-700 font-bold">rapor kamu, {{ $saya->nama }} ✏️</span>
         <h2 class="font-display text-3xl sm:text-4xl font-extrabold text-charcoal-900">{{ $rekap['total'] }} <span class="text-stone-400 text-2xl">/ {{ $rekap['maks'] }} poin</span></h2>
+        @if ($sim = $rekap['simulasi'] ?? null)
+            <div @class([
+                'inline-block mt-3 px-5 py-2 rounded-2xl border-2 border-charcoal-900 font-display text-xl sm:text-2xl font-extrabold shadow-[4px_4px_0_#1E1E1E] -rotate-1',
+                'bg-sage-600 text-white' => $sim['lulus'],
+                'bg-sunset-500 text-white' => ! $sim['lulus'],
+            ])>
+                {{ $sim['lulus'] ? '🎉 LULUS PASSING GRADE' : '💪 BELUM LULUS PASSING GRADE' }}
+            </div>
+            <p class="text-xs font-bold text-stone-500 mt-2">Simulasi CAT · {{ $sim['dikerjakan'] }} dari {{ \App\Models\SkdRoom::JUMLAH_SIMULASI }} soal dikerjakan · lulus kalau TWK, TIU, dan TKP semuanya tembus PG</p>
+        @endif
     </div>
 
     <div class="grid sm:grid-cols-3 gap-4 mb-8">
@@ -21,7 +31,9 @@
                 <div class="text-3xl font-display font-extrabold">{{ $r['skor'] }}<span class="text-base text-stone-400">/{{ $r['maks'] }}</span></div>
                 <div class="text-xs font-bold text-stone-500">{{ $r['benar'] }} dari {{ $r['jumlah'] }} jawaban terbaik</div>
                 <div class="mt-2 text-xs font-bold {{ $aman ? 'text-sage-700' : 'text-sunset-600' }}">
-                    @if ($pg === null)
+                    @if (isset($rekap['simulasi']) && $rekap['simulasi'])
+                        Passing grade {{ $pg }} {{ $r['skor'] >= $pg ? '✅ tembus' : '❌ kurang ' . ($pg - $r['skor']) }}
+                    @elseif ($pg === null)
                         Perkiraan skor TOEFL ITP ≈ {{ $estimasi }} (target umum 500) {{ $aman ? '✅' : '— ayo dikit lagi!' }}
                     @else
                         Kalau ini SKD beneran ≈ {{ $estimasi }} (PG {{ $pg }}) {{ $aman ? '✅' : '— ayo dikit lagi!' }}

@@ -28,6 +28,9 @@ class Lobi extends Component
 
     public bool $pembahasan = true;
 
+    /** Mode simulasi CAT CPNS: semua pengaturan dikunci seperti tes aslinya. */
+    public bool $simulasi = false;
+
     public string $kodeGabung = '';
 
     public const PILIHAN_JUMLAH = [5, 10, 20, 30, 50];
@@ -96,6 +99,10 @@ class Lobi extends Component
 
     public function buat(bool $sendiri = false): void
     {
+        if ($this->simulasi) {
+            // Nggak bisa diatur: susunan, waktu, dan skor mengikuti SKD asli
+            [$this->subtes, $this->kategori, $this->jumlah] = [array_keys(SkdSoal::SOAL_SKD), '', 10];
+        }
         $this->validate($this->aturan(), [
             'subtes.required' => 'Pilih minimal satu subtes.',
             'karakter.required' => 'Pilih karakter dulu ya.',
@@ -115,14 +122,17 @@ class Lobi extends Component
         }
         RateLimiter::hit($kunci, 3600);
 
-        $room = SkdRoom::buat([
+        $room = SkdRoom::buat(array_merge([
             'subtes' => $this->subtes,
             'kategori' => ! $tryout && count($this->subtes) === 1 && $this->kategori !== '' ? $this->kategori : null,
             'jumlah' => $this->jumlah,
             'waktu' => $this->waktu,
             'klasemen_tiap' => $this->klasemenTiap,
             'pembahasan' => $this->pembahasan,
-        ]);
+            'simulasi' => false,
+        ], $this->simulasi ? [
+            'jumlah' => SkdRoom::JUMLAH_SIMULASI, 'waktu' => 0, 'klasemen_tiap' => 0, 'pembahasan' => false, 'simulasi' => true,
+        ] : []));
         if (! $room->pilihSoal()) {
             $room->delete();
             $this->addError('subtes', 'Belum ada soal untuk pilihan ini.');

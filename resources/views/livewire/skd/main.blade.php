@@ -141,7 +141,7 @@
                                         destroy() { clearInterval(this.t); } }"
                               :class="sisa < 10000 ? 'bg-sunset-500 text-white animate-pulse' : 'bg-mustard-300'"
                               class="px-3 py-1 rounded-lg border-2 border-charcoal-900 font-mono font-extrabold text-sm">
-                            ⏱️ <span x-text="Math.ceil(sisa / 1000) + ' dtk'"></span>
+                            ⏱️ <span x-text="(d => d >= 60 ? Math.floor(d / 60) + ':' + String(d % 60).padStart(2, '0') : d + ' dtk')(Math.ceil(sisa / 1000))"></span>
                         </span>
                     @endif
                     <span class="px-3 py-1 rounded-lg bg-white border-2 border-charcoal-900 text-xs font-extrabold">✍️ {{ $jawabanSoal->whereNotNull('pilihan')->whereIn('pemain_id', $aktif->pluck('id'))->count() }}/{{ $aktif->count() }} jawab</span>

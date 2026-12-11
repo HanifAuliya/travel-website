@@ -54,6 +54,36 @@
                     @error('karakter') <p class="text-xs font-bold text-sunset-600 mt-1">{{ $message }}</p> @enderror
                 </div>
 
+                {{-- Mode: latihan bebas atau simulasi CAT (aturan dikunci) --}}
+                <div class="mb-6">
+                    <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-2">MODE</div>
+                    <div class="grid sm:grid-cols-2 gap-3">
+                        @foreach ([false => ['🎲', 'Latihan Bebas', 'atur subtes, jumlah, waktu & pembahasan sendiri'], true => ['🎯', 'Simulasi CAT CPNS', 'kayak tes beneran, nggak bisa diatur']] as $mode => [$emoji, $judul, $ket])
+                            <button type="button" wire:click="$set('simulasi', {{ $mode ? 'true' : 'false' }})" @class([
+                                'text-left rounded-2xl p-3 border-2 border-charcoal-900 transition',
+                                'bg-charcoal-900 text-white shadow-[4px_4px_0_#E8A33D]' => $simulasi === (bool) $mode,
+                                'bg-white hover:bg-cream-100' => $simulasi !== (bool) $mode,
+                            ])>
+                                <div class="font-display font-extrabold">{{ $emoji }} {{ $judul }}</div>
+                                <div class="text-xs font-semibold opacity-75">{{ $ket }}</div>
+                            </button>
+                        @endforeach
+                    </div>
+                </div>
+
+                @if ($simulasi)
+                    <div class="mb-7 relative bg-white rounded-2xl p-5 border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] -rotate-[0.3deg]">
+                        <div class="washi-tape washi-tape-sunset"></div>
+                        <div class="font-display text-xl font-extrabold mb-2">🎯 Aturan simulasi (sama kayak CAT BKN)</div>
+                        <ul class="text-sm font-semibold text-charcoal-800 space-y-1.5">
+                            <li>📚 <b>110 soal</b>, urut: TWK {{ \App\Models\SkdSoal::SOAL_SKD['TWK'] }} → TIU {{ \App\Models\SkdSoal::SOAL_SKD['TIU'] }} → TKP {{ \App\Models\SkdSoal::SOAL_SKD['TKP'] }}</li>
+                            <li>⏱️ <b>100 menit</b> untuk semua soal. Waktu habis = tes selesai, soal yang belum dikerjakan nilainya 0</li>
+                            <li>🔒 Nggak ada pembahasan & live score di tengah tes, langsung lanjut ke soal berikutnya</li>
+                            <li>✅ Nilai: TWK/TIU benar 5 · salah 0, TKP 1–5. Lulus kalau ketiganya tembus passing grade: TWK ≥ 65 · TIU ≥ 80 · TKP ≥ 166</li>
+                            <li>📝 Pembahasan semua soal keluar setelah tes selesai</li>
+                        </ul>
+                    </div>
+                @else
                 {{-- 2. Subtes --}}
                 <div class="mb-6">
                     <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-2">2 · MAU LATIHAN APA? <span class="normal-case tracking-normal font-bold">(TWK/TIU/TKP boleh digabung · TOEFL sendiri)</span></div>
@@ -134,6 +164,7 @@
                         </label>
                     </div>
                 </div>
+                @endif
 
                 <div class="flex flex-wrap gap-3">
                     <button type="submit" wire:loading.attr="disabled" class="px-6 py-3 rounded-2xl bg-sunset-500 hover:bg-sunset-600 text-white font-display font-extrabold sticker-box">
