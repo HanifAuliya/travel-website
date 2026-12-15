@@ -27,6 +27,38 @@ class GameRoom extends Model
 
     public const MAKS_PEMAIN = 8;
 
+    /**
+     * Keterangan buat menu Game, biar langsung kebayang ini game apa:
+     * jenis => [mirip game apa, kategori, lama main, cara main singkat (3 langkah)]
+     */
+    public const KENALAN = [
+        'penyusup' => ['Undercover / Spyfall', 'Tebak kata', '10–15 menit', [
+            'Semua dapat kata rahasia yang sama, kecuali satu penyusup yang dapat kata mirip tapi beda.',
+            'Gantian jelasin katamu tanpa nyebut langsung (bisa ngomong langsung atau diketik kalau online).',
+            'Voting siapa penyusupnya. Ketahuan → warga menang; bertahan sampai tinggal 2 orang → penyusup menang.',
+        ]],
+        'desa' => ['Werewolf / Mafia', 'Peran rahasia', '15–25 menit', [
+            'Tiap orang dapat peran rahasia: Pengkhianat, Peramal, Penjaga, atau Warga.',
+            'Malam: pengkhianat ngincar korban, peramal nerawang, penjaga melindungi, semua diam-diam lewat HP.',
+            'Siang: debat dan voting siapa yang diusir. Pengkhianat habis → warga menang.',
+        ]],
+        'gaya' => ['Charades / tebak gaya', 'Akting', '10 menit', [
+            'Dibagi dua tim, gantian satu orang memperagakan.',
+            'Katanya cuma muncul di HP yang memperagakan, dan nggak boleh ngomong!',
+            '60 detik per giliran, timnya nebak sebanyak mungkin. Skor tim terbanyak menang.',
+        ]],
+        'truthdare' => ['Truth or Dare klasik', 'Ngobrol & tantangan', 'bebas', [
+            'Botol diputar, yang kena pilih Truth (jawab jujur) atau Dare (lakukan tantangan).',
+            'Pertanyaan atau tantangannya muncul di semua HP, yang lain jadi saksi: sah atau nggak.',
+            'Tiap orang kebagian 3 putaran, yang paling banyak sah menang.',
+        ]],
+        'habisin' => ['UNO', 'Game kartu', '10–20 menit', [
+            'Tiap orang pegang 7 kartu, kartunya cuma kelihatan di HP sendiri.',
+            'Buang kartu yang warna atau angkanya sama. Pakai +2, +4, Lompat, Balik, dan Bebas buat ngerjain temen.',
+            'Sisa satu kartu wajib teriak "Sisa satu!". Yang pertama habis kartunya menang.',
+        ]],
+    ];
+
     /** jenis => [nama, emoji, min pemain, ringkasan, kelas aturan] */
     public const JENIS = [
         'penyusup' => ['Penyusup', '🕵️', 3, 'Semua dapat kata rahasia yang sama, kecuali satu penyusup yang katanya mirip tapi beda. Jelaskan katamu tanpa nyebut langsung, lalu voting siapa penyusupnya. Bisa main online juga, tanpa ketemu.', Penyusup::class],

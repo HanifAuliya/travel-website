@@ -61,6 +61,29 @@ class GameKumpulTest extends TestCase
         $this->assertNotNull(Resources::find('game-kata'));
     }
 
+    public function test_menu_game_pilih_jenis_dulu_baru_bikin_ruangan(): void
+    {
+        // Langkah 1: daftar game lengkap dengan "mirip apa", belum ada form bikin ruangan
+        $this->get('/game')->assertOk()
+            ->assertSee('MAU MAIN APA?')->assertSee('mirip UNO')->assertSee('mirip Werewolf / Mafia')
+            ->assertSee('Gabung Ruangan')->assertDontSee('Buat Ruangan');
+
+        // Klik game → langkah 2: cara main + form, tersimpan di URL
+        Livewire::test(Lobi::class)
+            ->call('pilihJenis', 'habisin')
+            ->assertSet('jenis', 'habisin')
+            ->assertSee('Bikin Ruangan Habisin!')->assertSee('Sisa satu kartu wajib teriak')->assertDontSee('Main bareng')
+            ->call('gantiGame')->assertSet('jenis', '')->assertSee('mirip UNO');
+        Livewire::withQueryParams(['main' => 'penyusup'])->test(Lobi::class)
+            ->assertSee('Bikin Ruangan Penyusup')->assertSee('Main bareng');
+        Livewire::withQueryParams(['main' => 'ngawur'])->test(Lobi::class)->assertSet('jenis', '');
+        Livewire::test(Lobi::class)->call('pilihJenis', 'ngawur')->assertSet('jenis', '');
+
+        // Belum pilih game → nggak bisa bikin ruangan
+        $hanif = Member::query()->where('name', 'Hanif')->first();
+        Livewire::test(Lobi::class)->set('karakter', Karakter::kunci($hanif))->call('buat')->assertHasErrors('jenis');
+    }
+
     public function test_belum_cukup_orang_nggak_bisa_mulai(): void
     {
         [$room] = $this->room('desa', 4);

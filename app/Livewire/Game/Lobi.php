@@ -8,6 +8,7 @@ use App\Models\SkdPemain;
 use App\Support\Skd\Karakter;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\Rule;
+use Livewire\Attributes\Url;
 use Livewire\Component;
 
 /** Halaman menu Game: pilih game + karakter → bikin room, atau gabung pakai kode. */
@@ -15,7 +16,9 @@ class Lobi extends Component
 {
     public string $karakter = '';
 
-    public string $jenis = 'penyusup';
+    /** Game yang dipilih (kosong = masih di daftar game). Disimpan di URL biar bisa di-share & tombol back jalan. */
+    #[Url(as: 'main', except: '')]
+    public string $jenis = '';
 
     public string $kodeGabung = '';
 
@@ -25,6 +28,21 @@ class Lobi extends Component
     public function mount(): void
     {
         $this->karakter = (string) session('game.karakter', session('skd.karakter', ''));
+    }
+
+    public function pilihJenis(string $kode): void
+    {
+        if (isset(GameRoom::JENIS[$kode])) {
+            $this->jenis = $kode;
+            $this->online = false;
+            $this->resetErrorBag();
+        }
+    }
+
+    public function gantiGame(): void
+    {
+        $this->jenis = '';
+        $this->resetErrorBag();
     }
 
     public function buat(): void
@@ -66,6 +84,10 @@ class Lobi extends Component
 
     public function render()
     {
+        if ($this->jenis !== '' && ! isset(GameRoom::JENIS[$this->jenis])) {
+            $this->jenis = ''; // ?main=… ngawur → balik ke daftar game
+        }
+
         return view('livewire.game.lobi', ['karakterList' => Karakter::semua(), 'dipakai' => []]);
     }
 }
