@@ -2,10 +2,12 @@
 @php
     $diHome = request()->routeIs('home');
     $diSkd = request()->routeIs('skd*');
-    $menu = $diSkd
+    $diGame = request()->routeIs('game*');
+    $menu = $diSkd || $diGame
         ? [
             [route('home'), '← Scrapbook', '📒 Balik ke Scrapbook Geng'],
-            [route('skd'), 'Buat Room', '📚 Latihan SKD: Buat / Gabung Room'],
+            [route('game'), 'Game', '🎮 Game Kumpul: Penyusup, Malam di Desa, Tebak Gaya'],
+            [route('skd'), 'Latihan SKD', '📚 Latihan SKD: Buat / Gabung Room'],
             [route('next-trip'), 'Next Trip', '✈️ Next Trip: Hitung Mundur & Rute'],
         ]
         : ($diHome
@@ -18,6 +20,7 @@
             ['#award', 'Award', '🏆 Malam Penghargaan Geng'],
             ['#bukutamu', 'Catatan', '✍️ Papan Catatan Geng'],
             ['#kuis', 'Kuis', '🧠 Kuis: Seberapa Kenal Sama Squad?'],
+            [route('game'), null, '🎮 Game Kumpul: Penyusup, Malam di Desa, Tebak Gaya'],
             [route('next-trip'), null, '✈️ Next Trip: Hitung Mundur & Rute'],
         ]
         : [
@@ -51,12 +54,17 @@
         </nav>
 
         <div class="flex items-center gap-2">
+            @unless ($diGame)
+                <a href="{{ route('game') }}" class="flex whitespace-nowrap items-center gap-1.5 px-3 py-2 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-white text-xs font-extrabold border-2 border-charcoal-900 rotate-1 hover:rotate-0 transition-transform" title="Game buat dimainin pas kumpul">
+                    <span>🎮</span><span class="hidden md:inline">Game</span>
+                </a>
+            @endunless
             @unless ($diSkd)
                 <a href="{{ route('skd') }}" class="flex whitespace-nowrap items-center gap-1.5 px-3 py-2 rounded-xl bg-mustard-400 hover:bg-mustard-300 text-charcoal-900 text-xs font-extrabold border-2 border-charcoal-900 -rotate-1 hover:rotate-0 transition-transform" title="Latihan soal SKD CPNS bareng">
                     <span>📚</span><span class="hidden md:inline">Latihan SKD</span><span class="md:hidden">SKD</span>
                 </a>
             @endunless
-            @if ($trip && ! $diSkd)
+            @if ($trip && ! $diSkd && ! $diGame)
                 <a href="{{ $diHome ? route('next-trip') : '#boarding' }}" class="hidden sm:flex whitespace-nowrap items-center gap-1.5 px-3 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-extrabold border-2 border-charcoal-900 rotate-1 hover:rotate-0 transition-transform" title="Hitung mundur trip berikutnya">
                     <span>✈️</span><span data-countdown-chip data-berangkat="{{ $trip->berangkat_at->toIso8601String() }}">Next trip</span>
                 </a>

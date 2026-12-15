@@ -1,0 +1,195 @@
+<?php
+
+namespace App\Models;
+
+use App\Support\Game\Aturan;
+use App\Support\Game\Desa;
+use App\Support\Game\Gaya;
+use App\Support\Game\Penyusup;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Room game kumpul-kumpul (Penyusup, Malam di Desa, Tebak Gaya). Tiap orang buka web di HP sendiri:
+ * HP buat lihat peran / kata rahasia & voting, keseruannya ngobrol langsung.
+ * Perubahan fase selalu lewat kunci() supaya dua HP nggak memajukan game bersamaan.
+ */
+class GameRoom extends Model
+{
+    protected $table = 'game_room';
+
+    protected $guarded = [];
+
+    protected $casts = ['data' => 'array', 'fase_at' => 'datetime'];
+
+    public const MAKS_PEMAIN = 8;
+
+    /** jenis => [nama, emoji, min pemain, ringkasan, kelas aturan] */
+    public const JENIS = [
+        'penyusup' => ['Penyusup', '🕵️', 3, 'Semua dapat kata rahasia yang sama, kecuali satu penyusup yang katanya mirip tapi beda. Jelaskan katamu tanpa nyebut langsung, lalu voting siapa penyusupnya.', Penyusup::class],
+        'desa' => ['Malam di Desa', '🌙', 5, 'Ada pengkhianat di antara warga. Malam hari pengkhianat beraksi, peramal menerawang, penjaga melindungi. Siang hari semua debat & voting siapa yang diusir.', Desa::class],
+        'gaya' => ['Tebak Gaya', '🎭', 4, 'Dua tim gantian. Yang dapat giliran memperagakan kata di HP-nya tanpa ngomong, timnya nebak sebanyak mungkin dalam 60 detik.', Gaya::class],
+    ];
+
+    public function pemain(): HasMany
+    {
+        return $this->hasMany(GamePemain::class, 'room_id');
+    }
+
+    /** Masih di room (belum pencet Keluar). */
+    public function aktif(): HasMany
+    {
+        return $this->pemain()->where('keluar', false);
+    }
+
+    /** Masih di room & belum tersingkir. */
+    public function hidup(): HasMany
+    {
+        return $this->aktif()->where('hidup', true);
+    }
+
+    public function suara(): HasMany
+    {
+        return $this->hasMany(GameSuara::class, 'room_id');
+    }
+
+    public function info(): array
+    {
+        return self::JENIS[$this->jenis];
+    }
+
+    public function aturan(): Aturan
+    {
+        return app(self::JENIS[$this->jenis][4]);
+    }
+
+    public function isi(string $kunci, mixed $bawaan = null): mixed
+    {
+        return ($this->data ?? [])[$kunci] ?? $bawaan;
+    }
+
+    // ---------------------------------------------------------------- membuat room
+
+    public static function buat(string $jenis): self
+    {
+        return self::create(['kode' => self::kodeBaru(), 'jenis' => $jenis, 'status' => 'lobi', 'data' => []]);
+    }
+
+    private static function kodeBaru(): string
+    {
+        $huruf = 'ABCDEFGHJKLMNPRSTUVWXYZ'; // tanpa I, O, Q biar nggak ketuker angka
+        do {
+            $kode = '';
+            for ($i = 0; $i < 4; $i++) {
+                $kode .= $huruf[random_int(0, strlen($huruf) - 1)];
+            }
+        } while (self::query()->where('kode', $kode)->exists());
+
+        return $kode;
+    }
+
+    // ---------------------------------------------------------------- jalannya game
+
+    /** Mulai (atau main lagi). Mengembalikan pesan kalau belum bisa mulai. */
+    public function mulai(): ?string
+    {
+        return $this->kunci(function (self $room) {
+            if ($room->status === 'main') {
+                return null;
+            }
+            $pemain = $room->aktif()->orderBy('id')->get();
+            $min = $room->info()[2];
+            if ($pemain->count() < $min) {
+                return "{$room->info()[0]} butuh minimal $min orang, sekarang baru {$pemain->count()}.";
+            }
+            $room->suara()->delete();
+            $room->pemain()->update(['hidup' => true, 'peran' => null, 'kata' => null, 'tim' => null]);
+            $room->forceFill(['status' => 'main', 'ronde' => 1, 'data' => [], 'fase_at' => now()]);
+
+            return $room->aturan()->mulai($room, $pemain->each->refresh());
+        });
+    }
+
+    /** Aksi pemain (voting, aksi malam, "benar"/"lewat", dll.). */
+    public function aksi(GamePemain $pemain, string $aksi, ?int $target = null): void
+    {
+        if ($pemain->room_id !== $this->id) {
+            return;
+        }
+        $this->kunci(function (self $room) use ($pemain, $aksi, $target) {
+            $pemain->refresh();
+            if ($room->status === 'main' && ! $pemain->keluar) {
+                $room->aturan()->aksi($room, $pemain, $aksi, $target);
+            }
+        });
+    }
+
+    /** Tombol host: lanjut ke fase berikutnya (atau paksa hitung suara kalau ada yang kelamaan). */
+    public function lanjut(): void
+    {
+        $this->kunci(function (self $room) {
+            if ($room->status === 'main') {
+                $room->aturan()->lanjut($room);
+            }
+        });
+    }
+
+    /** Dipanggil tiap polling: maju sendiri kalau semua sudah memilih / waktu habis. */
+    public function periksa(): void
+    {
+        if ($this->status !== 'main') {
+            return;
+        }
+        $this->kunci(function (self $room) {
+            if ($room->status === 'main') {
+                $room->aturan()->periksa($room);
+            }
+        });
+    }
+
+    /** Ganti fase (dipanggil aturan, di dalam kunci). */
+    public function fase(string $fase, array $data = []): void
+    {
+        $this->forceFill(['fase' => $fase, 'fase_at' => now(), 'data' => array_merge($this->data ?? [], $data)])->save();
+    }
+
+    /** Game selesai: $pemenang = nama pihak/tim yang menang, $ids = pemain yang dapat poin. */
+    public function selesai(string $pemenang, array $ids): void
+    {
+        $this->pemain()->whereIn('id', $ids)->increment('skor');
+        $this->forceFill([
+            'status' => 'selesai', 'fase' => 'selesai', 'fase_at' => now(),
+            'data' => array_merge($this->data ?? [], ['pemenang' => $pemenang, 'pemenang_ids' => array_values($ids)]),
+        ])->save();
+    }
+
+    /** Suara di ronde ini untuk satu fase: [pemain_id => target_id|null]. */
+    public function suaraFase(string $fase): array
+    {
+        return $this->suara()->where('ronde', $this->ronde)->where('fase', $fase)->pluck('target_id', 'pemain_id')->all();
+    }
+
+    public function keluar(GamePemain $pemain): void
+    {
+        $this->kunci(function (self $room) use ($pemain) {
+            $pemain->update(['keluar' => true]);
+            if ($room->host_id === $pemain->id) {
+                $room->update(['host_id' => $room->aktif()->orderBy('id')->value('id')]);
+            }
+        });
+    }
+
+    /** Jalankan perubahan dengan baris room terkunci. */
+    private function kunci(callable $aksi): mixed
+    {
+        $hasil = DB::transaction(function () use ($aksi) {
+            $room = self::query()->lockForUpdate()->findOrFail($this->id);
+
+            return $aksi($room);
+        });
+        $this->refresh();
+
+        return $hasil;
+    }
+}

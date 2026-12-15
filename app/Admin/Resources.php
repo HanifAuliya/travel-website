@@ -14,6 +14,7 @@ use App\Models\QuizScore;
 use App\Models\Receipt;
 use App\Models\Setoran;
 use App\Models\Setting;
+use App\Models\GameKata;
 use App\Models\SkdSoal;
 use App\Models\Stop;
 use App\Models\TimelineEntry;
@@ -33,7 +34,7 @@ class Resources
 {
     public static function all(): array
     {
-        return self::nextTrip() + self::scrapbook() + self::latihanSkd();
+        return self::nextTrip() + self::scrapbook() + self::latihanSkd() + self::gameKumpul();
     }
 
     public static function find(string $key): ?array
@@ -270,6 +271,30 @@ class Resources
                     'trik' => $teks('Tips & trik cepat', false),
                     'kode' => self::f('Kode soal', 'text', ['nullable', 'string', 'max:20']),
                     'aktif' => self::f('Aktif (ikut keluar di latihan)', 'checkbox', ['boolean'], ['default' => true]),
+                ],
+            ],
+        ];
+    }
+
+    private static function gameKumpul(): array
+    {
+        return [
+            'game-kata' => [
+                'label' => 'Bank Kata Game', 'ikon' => '🎮', 'grup' => 'Game Kumpul',
+                'catatan' => 'Penyusup: isi Kata dan Kata pasangan yang mirip tapi beda (mis. Bakso / Mie Ayam); mana yang jadi kata warga diacak tiap main. Tebak Gaya: cukup isi Kata (kegiatan, pekerjaan, hewan, benda yang gampang diperagakan).',
+                'query' => fn () => GameKata::query()->orderBy('jenis')->orderBy('kategori')->orderBy('kata'),
+                'per_halaman' => 30,
+                'urut_pratinjau' => ['jenis'],
+                'cari' => ['kata', 'kata_lain', 'kategori'],
+                'kolom' => ['jenis', 'kategori', 'kata', 'kata_lain', 'aktif'],
+                'field' => [
+                    'jenis' => self::f('Game', 'select', ['required', Rule::in(array_keys(GameKata::JENIS))], [
+                        'opsi' => fn () => GameKata::JENIS, 'default' => 'penyusup',
+                    ]),
+                    'kategori' => self::f('Kategori', 'text', ['nullable', 'string', 'max:40'], ['bantuan' => 'mis. Makanan, Tempat, Kegiatan']),
+                    'kata' => self::f('Kata', 'text', ['required', 'string', 'max:80']),
+                    'kata_lain' => self::f('Kata pasangan (Penyusup)', 'text', ['nullable', 'required_if:data.jenis,penyusup', 'string', 'max:80'], ['bantuan' => 'Wajib untuk Penyusup, kosongkan untuk Tebak Gaya']),
+                    'aktif' => self::f('Aktif (ikut keluar di game)', 'checkbox', ['boolean'], ['default' => true]),
                 ],
             ],
         ];

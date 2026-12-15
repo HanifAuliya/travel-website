@@ -1,0 +1,68 @@
+<?php
+
+namespace App\Livewire\Game;
+
+use App\Models\GamePemain;
+use App\Models\GameRoom;
+use App\Models\SkdPemain;
+use App\Support\Skd\Karakter;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Validation\Rule;
+use Livewire\Component;
+
+/** Halaman menu Game: pilih game + karakter → bikin room, atau gabung pakai kode. */
+class Lobi extends Component
+{
+    public string $karakter = '';
+
+    public string $jenis = 'penyusup';
+
+    public string $kodeGabung = '';
+
+    public function mount(): void
+    {
+        $this->karakter = (string) session('game.karakter', session('skd.karakter', ''));
+    }
+
+    public function buat(): void
+    {
+        $this->validate([
+            'karakter' => ['required', Rule::in(array_keys(Karakter::semua()))],
+            'jenis' => ['required', Rule::in(array_keys(GameRoom::JENIS))],
+        ], ['karakter.required' => 'Pilih karakter dulu ya.', 'karakter.in' => 'Pilih karakter dulu ya.']);
+
+        $kunci = 'game-room:' . request()->ip();
+        if (RateLimiter::tooManyAttempts($kunci, 30)) {
+            $this->addError('karakter', 'Kebanyakan bikin room, istirahat sebentar ya 😄');
+
+            return;
+        }
+        RateLimiter::hit($kunci, 3600);
+
+        $room = GameRoom::buat($this->jenis);
+        $pemain = GamePemain::create([
+            'room_id' => $room->id, 'nama' => Karakter::cari($this->karakter)['nama'], 'karakter' => $this->karakter,
+            'sesi' => SkdPemain::tokenSesi(), 'terlihat_at' => now(),
+        ]);
+        $room->update(['host_id' => $pemain->id]);
+        session(['game.karakter' => $this->karakter, "game.pemain.{$room->id}" => $pemain->id]);
+
+        $this->redirectRoute('game.room', ['kode' => $room->kode]);
+    }
+
+    public function gabung(): void
+    {
+        $kode = strtoupper(trim($this->kodeGabung));
+        if (! GameRoom::query()->where('kode', $kode)->exists()) {
+            $this->addError('kodeGabung', 'Kode room nggak ketemu. Cek lagi ya!');
+
+            return;
+        }
+        $this->redirectRoute('game.room', ['kode' => $kode]);
+    }
+
+    public function render()
+    {
+        return view('livewire.game.lobi', ['karakterList' => Karakter::semua(), 'dipakai' => []]);
+    }
+}
