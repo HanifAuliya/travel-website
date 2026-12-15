@@ -4,6 +4,10 @@
     $terakhir = $room->isi('terakhir');
     $selesai = $room->status === 'selesai';
     $penyusup = $pemain->firstWhere('peran', 'penyusup');
+    $semuaPetunjuk = collect($room->isi('petunjuk', []));
+    $petunjukRonde = $semuaPetunjuk->where('ronde', $room->ronde)->keyBy('pemain');
+    $idPenulis = \App\Support\Game\Penyusup::penulis($room);
+    $batasTulis = \App\Support\Game\Penyusup::batasTulis($room);
 @endphp
 
 {{-- Kartu kata rahasia (ketuk buat lihat, biar nggak keintip) --}}
@@ -18,7 +22,63 @@
     </div>
 @endif
 
-@if ($room->status === 'main' && $room->fase === 'jelaskan')
+@if ($room->status === 'main' && $room->fase === 'jelaskan' && $room->online)
+    {{-- Mode online: gantian ngetik petunjuk --}}
+    <div class="relative bg-cream-50 rounded-3xl p-6 sticker-box !transform-none">
+        <div class="washi-tape washi-tape-sage"></div>
+        <h2 class="font-display text-2xl font-extrabold">✍️ Gantian tulis petunjuk</h2>
+        <p class="text-sm font-semibold text-charcoal-800 mb-4">Satu kata atau satu kalimat pendek, <b>jangan sebut katanya langsung</b>. Penyusup nggak tahu kata warga, jadi dia harus pinter nyamar. Tiap orang punya {{ \App\Support\Game\Penyusup::WAKTU_PETUNJUK }} detik.</p>
+        <ol class="space-y-2">
+            @foreach ($room->isi('urutan', []) as $id)
+                @php $p = $pemain->firstWhere('id', $id); $tulisan = $petunjukRonde->get($id); @endphp
+                @if ($p)
+                    <li wire:key="urut-{{ $id }}" @class([
+                        'flex items-center gap-3 rounded-xl border-2 border-charcoal-900 px-3 py-2',
+                        'bg-mustard-300 shadow-[3px_3px_0_#1E1E1E]' => $id === $idPenulis,
+                        'bg-white' => $id !== $idPenulis,
+                        'opacity-40' => ! $p->hidup || $p->keluar,
+                    ])>
+                        @include('livewire.skd.partials.avatar', ['k' => $tokoh($p), 'ukuran' => 'w-9 h-9 text-lg'])
+                        <div class="flex-1 min-w-0">
+                            <div class="text-xs font-extrabold text-stone-500">{{ $p->nama }}{{ $p->id === $saya->id ? ' (kamu)' : '' }}</div>
+                            @if ($tulisan)
+                                <div class="font-display font-extrabold text-lg break-words {{ $tulisan['isi'] === null ? 'text-stone-400 italic !font-semibold !text-sm' : '' }}">{{ $tulisan['isi'] ?? 'nggak nulis (dilewati)' }}</div>
+                            @elseif ($id === $idPenulis)
+                                <div class="font-hand text-xl text-charcoal-800">{{ $id === $saya->id ? 'giliranmu!' : 'lagi ngetik…' }} ✍️</div>
+                            @else
+                                <div class="text-sm font-semibold text-stone-400">nunggu giliran</div>
+                            @endif
+                        </div>
+                        @if ($id === $idPenulis && $batasTulis)
+                            <span wire:key="timer-tulis-{{ $room->isi('giliran') }}"
+                                  x-data="{ sisa: {{ max(0, (int) now()->diffInMilliseconds($batasTulis)) }}, t: null,
+                                            init() { const akhir = Date.now() + this.sisa; this.t = setInterval(() => { this.sisa = Math.max(0, akhir - Date.now()); if (! this.sisa) { clearInterval(this.t); $wire.segarkan(); } }, 250); },
+                                            destroy() { clearInterval(this.t); } }"
+                                  :class="sisa < 10000 ? 'bg-sunset-500 text-white' : 'bg-white'"
+                                  class="shrink-0 px-2 py-1 rounded-lg border-2 border-charcoal-900 font-mono font-extrabold text-sm">⏱️ <span x-text="Math.ceil(sisa / 1000)"></span></span>
+                        @endif
+                    </li>
+                @endif
+            @endforeach
+        </ol>
+
+        @if ($idPenulis === $saya->id)
+            <form wire:key="form-petunjuk-{{ $room->ronde }}" x-data="{ teks: '', kirim: false }"
+                  @submit.prevent="if (! teks.trim() || kirim) return; kirim = true; $wire.tulisPetunjuk(teks).then(ok => { if (ok) teks = '' }).finally(() => kirim = false)"
+                  class="mt-5 flex gap-2">
+                <input x-model="teks" x-init="$nextTick(() => $el.focus({ preventScroll: true }))" type="text" maxlength="{{ \App\Support\Game\Penyusup::BATAS_PETUNJUK }}" placeholder="Petunjuk buat katamu…" aria-label="Petunjuk" autocomplete="off"
+                       class="flex-1 min-w-0 rounded-xl border-2 border-charcoal-900 bg-white px-4 py-3 font-semibold focus:outline-none focus:ring-2 focus:ring-sunset-500">
+                <button type="submit" :disabled="! teks.trim() || kirim" class="px-5 rounded-xl bg-sunset-500 hover:bg-sunset-600 text-white font-display font-extrabold border-2 border-charcoal-900 disabled:opacity-40">Kirim</button>
+            </form>
+        @elseif ($host && $idPenulis)
+            <div class="mt-5 text-center">
+                <button type="button" wire:click="lanjut" wire:confirm="Lewati giliran {{ $pemain->firstWhere('id', $idPenulis)?->nama }}?" class="px-4 py-2 rounded-xl bg-white text-xs font-extrabold border-2 border-charcoal-900">⏭️ Lewati giliran ini</button>
+            </div>
+        @endif
+        <p class="text-xs font-bold text-stone-500 text-center mt-4">Kalau semua udah nulis, voting kebuka sendiri.</p>
+    </div>
+
+@elseif ($room->status === 'main' && $room->fase === 'jelaskan')
     <div class="relative bg-cream-50 rounded-3xl p-6 sticker-box !transform-none">
         <div class="washi-tape washi-tape-sage"></div>
         <h2 class="font-display text-2xl font-extrabold">🗣️ Gantian jelasin katamu</h2>
@@ -48,7 +108,15 @@
     <div class="relative bg-cream-50 rounded-3xl p-6 sticker-box !transform-none">
         <div class="washi-tape"></div>
         <h2 class="font-display text-2xl font-extrabold">🗳️ Siapa penyusupnya?</h2>
-        <p class="text-sm font-semibold text-charcoal-800 mb-4">Suara terbanyak tersingkir. Kalau seri, nggak ada yang keluar.</p>
+        <p class="text-sm font-semibold text-charcoal-800 mb-4">Suara terbanyak tersingkir. Kalau seri, nggak ada yang keluar.@if ($room->online) Debat dulu di obrolan di bawah, pilihan masih bisa diganti sampai semua milih.@endif</p>
+        @if ($room->online && $petunjukRonde->isNotEmpty())
+            <div class="flex flex-wrap gap-2 mb-4">
+                @foreach ($petunjukRonde as $id => $t)
+                    @php $p = $pemain->firstWhere('id', $id); @endphp
+                    <span class="px-3 py-1.5 rounded-xl bg-white border-2 border-charcoal-900 text-sm"><b class="text-xs text-stone-500">{{ $p?->nama }}:</b> <span class="font-bold {{ $t['isi'] === null ? 'text-stone-400 italic' : '' }}">{{ $t['isi'] ?? 'dilewati' }}</span></span>
+                @endforeach
+            </div>
+        @endif
         @if ($saya->hidup)
             @include('livewire.game.partials.pilih-orang', ['calon' => $hidup->where('id', '!=', $saya->id), 'aksi' => 'vote'])
         @else
@@ -98,5 +166,27 @@
             Penyusupnya <b>{{ $penyusup?->nama ?? '?' }}</b>.
             Kata warga: <b>{{ $room->isi('warga') }}</b> · kata penyusup: <b>{{ $room->isi('penyusup') }}</b>
         </p>
+    </div>
+@endif
+
+{{-- Mode online: petunjuk ronde-ronde yang sudah lewat, buat dibandingin --}}
+@php
+    $sampaiRonde = $selesai || $room->fase === 'hasil' ? $room->ronde : $room->ronde - 1;
+    $riwayatPetunjuk = $semuaPetunjuk->where('ronde', '<=', $sampaiRonde);
+@endphp
+@if ($room->online && $riwayatPetunjuk->isNotEmpty())
+    <div class="relative bg-cream-50 rounded-3xl p-5 sticker-box !transform-none mt-6">
+        <h3 class="font-display text-lg font-extrabold mb-3">📝 Petunjuk sejauh ini</h3>
+        @foreach ($riwayatPetunjuk->groupBy('ronde')->sortKeysDesc() as $ronde => $daftar)
+            <div class="mb-3">
+                <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-1">RONDE {{ $ronde }}</div>
+                <div class="flex flex-wrap gap-2">
+                    @foreach ($daftar as $t)
+                        @php $p = $pemain->firstWhere('id', $t['pemain']); $ketahuan = $selesai && $p?->peran === 'penyusup'; @endphp
+                        <span @class(['px-3 py-1.5 rounded-xl bg-white border-2 border-charcoal-900 text-sm', 'ring-2 ring-sunset-500' => $ketahuan])><b class="text-xs text-stone-500">{{ $p?->nama }}{{ $ketahuan ? ' 🕵️' : '' }}:</b> <span class="font-bold {{ $t['isi'] === null ? 'text-stone-400 italic' : '' }}">{{ $t['isi'] ?? 'dilewati' }}</span></span>
+                    @endforeach
+                </div>
+            </div>
+        @endforeach
     </div>
 @endif

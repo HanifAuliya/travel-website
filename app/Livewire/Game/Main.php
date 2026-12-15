@@ -2,11 +2,14 @@
 
 namespace App\Livewire\Game;
 
+use App\Models\GameObrolan;
 use App\Models\GamePemain;
 use App\Models\GameRoom;
 use App\Models\SkdPemain;
 use App\Support\Skd\Karakter;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Locked;
 use Livewire\Component;
@@ -124,6 +127,50 @@ class Main extends Component
         }
     }
 
+    /** Mode online: kirim petunjuk saat giliran. Mengembalikan true kalau tersimpan (kolom ketik dikosongkan). */
+    public function tulisPetunjuk(string $isi): bool
+    {
+        $saya = $this->saya();
+        if (! $saya) {
+            return false;
+        }
+        if ($pesan = $this->room()->tulis($saya, $isi)) {
+            $this->dispatch('toast', pesan: $pesan);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    /** Mode online: kirim pesan ke obrolan room. */
+    public function kirimObrolan(string $isi): bool
+    {
+        $saya = $this->saya();
+        $isi = trim(preg_replace('/\s+/u', ' ', $isi));
+        if (! $saya || $isi === '' || ! $this->room()->online) {
+            return false;
+        }
+        if (! RateLimiter::attempt("game-obrolan:{$saya->id}", 6, fn () => true, 10)) {
+            $this->dispatch('toast', pesan: 'Pelan-pelan ngetiknya 😅');
+
+            return false;
+        }
+        GameObrolan::query()->create(['room_id' => $this->roomId, 'pemain_id' => $saya->id, 'isi' => Str::limit($isi, GameObrolan::BATAS_HURUF, '')]);
+
+        return true;
+    }
+
+    /** Host, di lobi: ganti main bareng ↔ online. */
+    public function gantiMode(): void
+    {
+        $room = $this->room();
+        abort_unless($this->sayaHost($room), 403);
+        if ($room->status !== 'main' && in_array($room->jenis, GameRoom::BISA_ONLINE, true)) {
+            $room->update(['online' => ! $room->online]);
+        }
+    }
+
     /** Host: lanjut ke fase berikutnya (atau paksa tutup voting kalau ada yang kelamaan). */
     public function lanjut(): void
     {
@@ -172,6 +219,9 @@ class Main extends Component
             'suara' => $suara,
             'pilihanSaya' => $saya ? $suara->where('pemain_id', $saya->id)->pluck('target_id', 'fase')->all() : [],
             'namaHost' => $pemain->firstWhere('id', $room->host_id)?->nama ?? 'host',
+            'obrolan' => $room->online
+                ? $room->obrolan()->latest('id')->limit(60)->get()->reverse()->values()
+                : collect(),
         ]);
     }
 }

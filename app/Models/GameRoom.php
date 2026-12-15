@@ -22,13 +22,13 @@ class GameRoom extends Model
 
     protected $guarded = [];
 
-    protected $casts = ['data' => 'array', 'fase_at' => 'datetime'];
+    protected $casts = ['data' => 'array', 'fase_at' => 'datetime', 'online' => 'boolean'];
 
     public const MAKS_PEMAIN = 8;
 
     /** jenis => [nama, emoji, min pemain, ringkasan, kelas aturan] */
     public const JENIS = [
-        'penyusup' => ['Penyusup', '🕵️', 3, 'Semua dapat kata rahasia yang sama, kecuali satu penyusup yang katanya mirip tapi beda. Jelaskan katamu tanpa nyebut langsung, lalu voting siapa penyusupnya.', Penyusup::class],
+        'penyusup' => ['Penyusup', '🕵️', 3, 'Semua dapat kata rahasia yang sama, kecuali satu penyusup yang katanya mirip tapi beda. Jelaskan katamu tanpa nyebut langsung, lalu voting siapa penyusupnya. Bisa main online juga, tanpa ketemu.', Penyusup::class],
         'desa' => ['Malam di Desa', '🌙', 5, 'Ada pengkhianat di antara warga. Malam hari pengkhianat beraksi, peramal menerawang, penjaga melindungi. Siang hari semua debat & voting siapa yang diusir.', Desa::class],
         'gaya' => ['Tebak Gaya', '🎭', 4, 'Dua tim gantian. Yang dapat giliran memperagakan kata di HP-nya tanpa ngomong, timnya nebak sebanyak mungkin dalam 60 detik.', Gaya::class],
         'truthdare' => ['Truth or Dare', '🍾', 3, 'Botol diputar, yang kena pilih Truth (jawab jujur) atau Dare (lakukan tantangan). Yang lain jadi saksi: sah atau nggak. Paling banyak tantangan sah, menang.', TruthDare::class],
@@ -73,9 +73,20 @@ class GameRoom extends Model
 
     // ---------------------------------------------------------------- membuat room
 
-    public static function buat(string $jenis): self
+    /** Game yang bisa dimainkan online (tanpa ketemu): petunjuk diketik & ada obrolan di room. */
+    public const BISA_ONLINE = ['penyusup'];
+
+    public static function buat(string $jenis, bool $online = false): self
     {
-        return self::create(['kode' => self::kodeBaru(), 'jenis' => $jenis, 'status' => 'lobi', 'data' => []]);
+        return self::create([
+            'kode' => self::kodeBaru(), 'jenis' => $jenis, 'status' => 'lobi', 'data' => [],
+            'online' => $online && in_array($jenis, self::BISA_ONLINE, true),
+        ]);
+    }
+
+    public function obrolan(): HasMany
+    {
+        return $this->hasMany(GameObrolan::class, 'room_id');
     }
 
     private static function kodeBaru(): string
@@ -124,6 +135,24 @@ class GameRoom extends Model
             if ($room->status === 'main' && ! $pemain->keluar) {
                 $room->aturan()->aksi($room, $pemain, $aksi, $target);
             }
+        });
+    }
+
+    /** Mode online: pemain mengetik petunjuk. Mengembalikan pesan kalau ditolak. */
+    public function tulis(GamePemain $pemain, string $isi): ?string
+    {
+        if ($pemain->room_id !== $this->id) {
+            return null;
+        }
+
+        return $this->kunci(function (self $room) use ($pemain, $isi) {
+            $pemain->refresh();
+            $aturan = $room->aturan();
+            if ($room->status !== 'main' || $pemain->keluar || ! method_exists($aturan, 'tulis')) {
+                return null;
+            }
+
+            return $aturan->tulis($room, $pemain, $isi);
         });
     }
 

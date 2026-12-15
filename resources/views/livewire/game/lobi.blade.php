@@ -28,6 +28,23 @@
                             </button>
                         @endforeach
                     </div>
+                    @if (in_array($jenis, \App\Models\GameRoom::BISA_ONLINE, true))
+                        <div class="mt-4 rounded-2xl bg-cream-100 border-2 border-charcoal-900 p-3">
+                            <div class="text-xs font-extrabold mb-2">Mainnya gimana?</div>
+                            <div class="grid grid-cols-2 gap-2">
+                                @foreach ([false => ['🗣️ Main bareng', 'Kumpul di satu tempat, jelasin kata pakai ngomong'], true => ['💻 Online', 'Nggak perlu ketemu: petunjuk diketik, ada obrolan di room']] as $mode => [$judul, $ket])
+                                    <button type="button" wire:click="$set('online', {{ $mode ? 'true' : 'false' }})" @class([
+                                        'text-left rounded-xl px-3 py-2 border-2 border-charcoal-900 transition',
+                                        'bg-sage-600 text-white shadow-[3px_3px_0_#1E1E1E]' => $online === (bool) $mode,
+                                        'bg-white hover:bg-cream-50' => $online !== (bool) $mode,
+                                    ])>
+                                        <div class="font-display font-extrabold text-sm">{{ $judul }}</div>
+                                        <div class="text-[11px] font-semibold opacity-80 leading-snug">{{ $ket }}</div>
+                                    </button>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
                     @error('jenis') <p class="text-xs font-bold text-sunset-600 mt-1">{{ $message }}</p> @enderror
                 </div>
 

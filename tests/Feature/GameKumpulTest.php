@@ -20,9 +20,9 @@ class GameKumpulTest extends TestCase
     protected bool $seed = true;
 
     /** @return array{0: GameRoom, 1: list<GamePemain>} */
-    private function room(string $jenis, int $n): array
+    private function room(string $jenis, int $n, bool $online = false): array
     {
-        $room = GameRoom::buat($jenis);
+        $room = GameRoom::buat($jenis, $online);
         $orang = Member::query()->orderBy('urutan')->take($n)->get()->map(fn (Member $m) => GamePemain::create([
             'room_id' => $room->id, 'nama' => $m->name, 'karakter' => Karakter::kunci($m), 'terlihat_at' => now(),
         ]))->all();
@@ -362,6 +362,79 @@ class GameKumpulTest extends TestCase
         $this->assertCount(9, $room->isi('riwayat'));
         // Tiap orang kebagian rata: 3 kali
         $this->assertSame([3, 3, 3], collect($room->isi('riwayat'))->countBy('pemain')->values()->all());
+    }
+
+    public function test_penyusup_online_gantian_ngetik_petunjuk_lalu_voting(): void
+    {
+        // Pilih mode online waktu bikin room
+        $hanif = Member::query()->where('name', 'Hanif')->first();
+        Livewire::test(Lobi::class)->set('karakter', Karakter::kunci($hanif))->set('jenis', 'penyusup')
+            ->assertSee('Online')->set('online', true)->call('buat')->assertRedirect();
+        $this->assertTrue(GameRoom::query()->latest('id')->first()->online);
+        // Game lain nggak bisa online
+        $this->assertFalse(GameRoom::buat('desa', true)->online);
+
+        [$room] = $this->room('penyusup', 3, true);
+        $room->mulai();
+        $room->refresh();
+        $urutan = $room->isi('urutan');
+        $pemain = $room->pemain()->get()->keyBy('id');
+        [$a, $b, $c] = array_map(fn ($id) => $pemain[$id], $urutan);
+        $this->assertSame($a->id, \App\Support\Game\Penyusup::penulis($room));
+        $this->lihatSebagai($room, $a)->assertSee('Gantian tulis petunjuk')->assertSee('Petunjuk buat katamu');
+        $this->lihatSebagai($room, $b)->assertDontSee('Petunjuk buat katamu')->assertSee('lagi ngetik');
+
+        // Bukan giliran → ditolak; sebut kata sendiri → ditolak
+        $this->assertNotNull($room->tulis($b, 'halo'));
+        $this->assertSame('Jangan sebut katamu langsung 😉', $room->tulis($a, 'pokoknya ' . mb_strtoupper($a->kata) . ' deh'));
+        $this->assertNull($room->tulis($a, 'enak dimakan'));
+        $room->refresh();
+        $this->assertSame($b->id, \App\Support\Game\Penyusup::penulis($room));
+
+        // Lewat 60 detik → giliran b dilewati otomatis
+        $this->travel(61)->seconds();
+        $room->periksa();
+        $room->refresh();
+        $this->assertSame($c->id, \App\Support\Game\Penyusup::penulis($room));
+
+        // Lewat Livewire: c ngetik petunjuk, semua sudah → voting kebuka sendiri
+        session(['skd.token' => 'hp-c', "game.pemain.{$room->id}" => $c->id]);
+        $c->update(['sesi' => 'hp-c']);
+        Livewire::test(Main::class, ['room' => $room])->call('tulisPetunjuk', 'sering ketemu')->assertReturned(true);
+        $room->refresh();
+        $this->assertSame('vote', $room->fase);
+        $this->assertSame([[1, $a->id, 'enak dimakan'], [1, $b->id, null], [1, $c->id, 'sering ketemu']],
+            array_map(fn ($t) => [$t['ronde'], $t['pemain'], $t['isi']], $room->isi('petunjuk')));
+        $this->lihatSebagai($room, $b)->assertSee('enak dimakan')->assertSee('sering ketemu')->assertSee('Obrolan room');
+
+        // Obrolan
+        Livewire::test(Main::class, ['room' => $room])->call('kirimObrolan', '  kayaknya   si A deh ')->assertReturned(true);
+        $this->assertSame('kayaknya si A deh', $room->obrolan()->first()->isi);
+        $this->lihatSebagai($room, $a)->assertSee('kayaknya si A deh');
+
+        // Ronde 2 setelah seri: urutan baru, petunjuk ronde 1 tetap ada
+        foreach ([$a, $b, $c] as $i => $p) {
+            $room->fresh()->aksi($p, 'vote', [$b, $c, $a][$i]->id);
+        }
+        $room->refresh();
+        $this->assertSame('hasil', $room->fase);
+        $room->lanjut();
+        $room->refresh();
+        $this->assertSame(2, $room->ronde);
+        $this->assertSame('jelaskan', $room->fase);
+        $this->assertNotNull(\App\Support\Game\Penyusup::penulis($room));
+        $this->assertCount(3, $room->isi('petunjuk'));
+    }
+
+    public function test_mode_online_bisa_diganti_host_di_lobi_dan_obrolan_cuma_di_mode_online(): void
+    {
+        [$room, [$hanif, $layali]] = $this->room('penyusup', 3);
+        session(['skd.token' => 'hp-hanif', "game.pemain.{$room->id}" => $hanif->id]);
+        $hanif->update(['sesi' => 'hp-hanif']);
+        Livewire::test(Main::class, ['room' => $room])->call('kirimObrolan', 'halo')->assertReturned(false)
+            ->call('gantiMode')->assertSee('Mode online');
+        $this->assertTrue($room->fresh()->online);
+        $this->assertTrue(Livewire::test(Main::class, ['room' => $room])->call('kirimObrolan', 'halo')->effects['returns'][0]);
     }
 
     public function test_hanya_host_yang_bisa_mulai_dan_lanjut(): void

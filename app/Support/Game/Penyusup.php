@@ -11,9 +11,16 @@ use Illuminate\Support\Collection;
  * Penyusup: semua dapat kata yang sama, satu orang (penyusup) dapat kata yang mirip tapi beda.
  * Fase: jelaskan (gantian ngomong, offline) → vote → hasil → jelaskan ronde berikutnya … sampai selesai.
  * Warga menang kalau penyusup tersingkir; penyusup menang kalau bertahan sampai tinggal 2 orang.
+ *
+ * Mode online (main tanpa ketemu): di fase jelaskan tiap orang gantian MENGETIK satu petunjuk (maks. 60 detik),
+ * petunjuknya langsung tampil di semua HP; begitu semua sudah, voting kebuka sendiri.
  */
 class Penyusup extends Aturan
 {
+    public const WAKTU_PETUNJUK = 60;
+
+    public const BATAS_PETUNJUK = 60;
+
     public function mulai(GameRoom $room, Collection $pemain): ?string
     {
         $kata = GameKata::query()->where('jenis', 'penyusup')->where('aktif', true)->whereNotNull('kata_lain')->inRandomOrder()->first();
@@ -30,7 +37,8 @@ class Penyusup extends Aturan
         $room->fase('jelaskan', [
             'warga' => $warga, 'penyusup' => $penyusup, 'kategori' => $kata->kategori,
             'urutan' => $pemain->pluck('id')->shuffle()->values()->all(),
-        ]);
+            'petunjuk' => [],
+        ] + $this->giliranAwal($room));
 
         return null;
     }
@@ -43,8 +51,48 @@ class Penyusup extends Aturan
         }
     }
 
+    /** Mode online: yang dapat giliran mengetik petunjuknya. */
+    public function tulis(GameRoom $room, GamePemain $pemain, string $isi): ?string
+    {
+        if (! $room->online || $room->fase !== 'jelaskan' || $pemain->id !== self::penulis($room)) {
+            return 'Belum giliranmu nulis petunjuk.';
+        }
+        $isi = trim(preg_replace('/\s+/u', ' ', $isi));
+        if ($isi === '') {
+            return 'Tulis petunjuknya dulu ya.';
+        }
+        if (mb_strlen($isi) > self::BATAS_PETUNJUK) {
+            return 'Kepanjangan, maksimal ' . self::BATAS_PETUNJUK . ' huruf.';
+        }
+        if ($pemain->kata && mb_stripos($isi, $pemain->kata) !== false) {
+            return 'Jangan sebut katamu langsung 😉';
+        }
+        $this->catatPetunjuk($room, $pemain->id, $isi);
+
+        return null;
+    }
+
+    /** Mode online: id pemain yang sekarang giliran mengetik. */
+    public static function penulis(GameRoom $room): ?int
+    {
+        return $room->online && $room->fase === 'jelaskan' ? ($room->isi('urutan', [])[$room->isi('giliran', 0)] ?? null) : null;
+    }
+
+    /** Mode online: batas waktu giliran mengetik sekarang. */
+    public static function batasTulis(GameRoom $room): ?\Illuminate\Support\Carbon
+    {
+        $mulai = $room->isi('giliran_at');
+
+        return self::penulis($room) && $mulai ? \Illuminate\Support\Carbon::parse($mulai)->addSeconds(self::WAKTU_PETUNJUK) : null;
+    }
+
     public function lanjut(GameRoom $room): void
     {
+        if ($room->online && $room->fase === 'jelaskan') {
+            $this->catatPetunjuk($room, self::penulis($room), null); // host lewati giliran yang kelamaan
+
+            return;
+        }
         match ($room->fase) {
             'jelaskan' => $room->fase('vote'),
             'vote' => $this->tutupVote($room),
@@ -55,6 +103,14 @@ class Penyusup extends Aturan
 
     public function periksa(GameRoom $room): void
     {
+        if ($id = self::penulis($room)) {
+            // Yang dapat giliran keluar / waktunya habis → dilewati
+            if (! $room->hidup()->whereKey($id)->exists() || now()->gte(self::batasTulis($room))) {
+                $this->catatPetunjuk($room, $id, null);
+            }
+
+            return;
+        }
         if ($room->fase === 'vote' && $this->semuaSudah($room, 'vote', $room->hidup()->get())) {
             $this->tutupVote($room);
         }
@@ -78,6 +134,33 @@ class Penyusup extends Aturan
     private function rondeBaru(GameRoom $room): void
     {
         $room->forceFill(['ronde' => $room->ronde + 1]);
-        $room->fase('jelaskan', ['urutan' => $room->hidup()->pluck('id')->shuffle()->values()->all(), 'terakhir' => null]);
+        $room->fase('jelaskan', ['urutan' => $room->hidup()->pluck('id')->shuffle()->values()->all(), 'terakhir' => null] + $this->giliranAwal($room));
+    }
+
+    private function giliranAwal(GameRoom $room): array
+    {
+        return $room->online ? ['giliran' => 0, 'giliran_at' => now()->toIso8601String()] : [];
+    }
+
+    /** Simpan petunjuk (null = dilewati) lalu pindah ke orang berikutnya; kalau semua sudah, buka voting. */
+    private function catatPetunjuk(GameRoom $room, ?int $id, ?string $isi): void
+    {
+        $data = $room->data;
+        if ($id) {
+            $data['petunjuk'][] = ['ronde' => $room->ronde, 'pemain' => $id, 'isi' => $isi];
+        }
+        $urutan = $data['urutan'] ?? [];
+        $hidup = $room->hidup()->pluck('id')->all();
+        $giliran = ($data['giliran'] ?? 0) + 1;
+        while ($giliran < count($urutan) && ! in_array($urutan[$giliran], $hidup, true)) {
+            $giliran++; // yang sudah keluar dilompati
+        }
+        $room->forceFill(['data' => array_merge($data, ['giliran' => $giliran, 'giliran_at' => now()->toIso8601String()])]);
+        if ($giliran >= count($urutan)) {
+            $room->fase('vote');
+
+            return;
+        }
+        $room->save();
     }
 }

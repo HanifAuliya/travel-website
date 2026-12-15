@@ -19,6 +19,9 @@ class Lobi extends Component
 
     public string $kodeGabung = '';
 
+    /** Main tanpa ketemu (cuma untuk game yang ada di GameRoom::BISA_ONLINE). */
+    public bool $online = false;
+
     public function mount(): void
     {
         $this->karakter = (string) session('game.karakter', session('skd.karakter', ''));
@@ -39,7 +42,7 @@ class Lobi extends Component
         }
         RateLimiter::hit($kunci, 3600);
 
-        $room = GameRoom::buat($this->jenis);
+        $room = GameRoom::buat($this->jenis, $this->online);
         $pemain = GamePemain::create([
             'room_id' => $room->id, 'nama' => Karakter::cari($this->karakter)['nama'], 'karakter' => $this->karakter,
             'sesi' => SkdPemain::tokenSesi(), 'terlihat_at' => now(),

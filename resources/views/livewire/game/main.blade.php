@@ -55,6 +55,16 @@
                 <div class="font-display text-xl font-extrabold mb-1">{{ $emojiGame }} {{ $namaGame }}</div>
                 <p class="text-sm font-semibold text-charcoal-800">{{ $ringkasan }}</p>
                 <p class="text-xs font-bold text-stone-500 mt-2">Minimal {{ $minPemain }} orang · maksimal {{ \App\Models\GameRoom::MAKS_PEMAIN }}</p>
+                @if (in_array($room->jenis, \App\Models\GameRoom::BISA_ONLINE, true))
+                    <div class="mt-3 flex flex-wrap items-center gap-2">
+                        <span @class(['px-3 py-1 rounded-lg text-xs font-extrabold border-2 border-charcoal-900', 'bg-sage-600 text-white' => $room->online, 'bg-mustard-300' => ! $room->online])>
+                            {{ $room->online ? '💻 Mode online: petunjuk diketik, nggak perlu ketemu' : '🗣️ Main bareng: jelasin kata pakai ngomong' }}
+                        </span>
+                        @if ($host)
+                            <button type="button" wire:click="gantiMode" class="px-3 py-1 rounded-lg bg-white text-xs font-extrabold border-2 border-charcoal-900">🔁 Ganti ke {{ $room->online ? 'main bareng' : 'online' }}</button>
+                        @endif
+                    </div>
+                @endif
             </div>
 
             @include('livewire.game.partials.daftar-pemain')
@@ -92,6 +102,10 @@
                     </div>
                 </div>
             @endif
+        @endif
+
+        @if ($saya && $room->online)
+            @include('livewire.game.partials.obrolan')
         @endif
     </div>
 </main>
