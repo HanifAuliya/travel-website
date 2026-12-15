@@ -591,47 +591,104 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
 }
 
 /* ===== Game Habisin!: kartu & animasinya ===== */
+/* Kartu: warna dasar + titik-titik halus, bingkai jahitan, stiker putih miring berisi nilai, kilau waktu disorot */
 .kartu {
-    --fs: 13px;
+    --fs: 13px; --warna: #FF6B4A; --gelap: #C44A2E;
     font-size: var(--fs); width: 5.4em; height: 8.1em; flex-shrink: 0;
-    position: relative; border-radius: .9em; border: 2px solid #1E1E1E; overflow: hidden;
+    position: relative; border-radius: .9em; border: 2px solid #1E1E1E; overflow: hidden; isolation: isolate;
+    background-color: var(--warna);
+    background-image:
+        linear-gradient(160deg, rgba(255, 255, 255, .28) 0%, rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, .12) 100%),
+        radial-gradient(rgba(255, 255, 255, .22) 1.1px, transparent 1.3px);
+    background-size: 100% 100%, .8em .8em;
     box-shadow: .22em .22em 0 #1E1E1E; user-select: none; color: #1E1E1E;
+}
+.kartu::before { /* bingkai jahitan */
+    content: ""; position: absolute; inset: .32em; border-radius: .62em; border: 1.5px dashed rgba(255, 254, 250, .6); pointer-events: none; z-index: 0;
+}
+.kartu::after { /* kilau */
+    content: ""; position: absolute; inset: -20% -60%; z-index: 3; pointer-events: none;
+    background: linear-gradient(105deg, transparent 40%, rgba(255, 255, 255, .55) 50%, transparent 60%);
+    transform: translateX(-75%); opacity: 0;
+}
+.kw-sambal { --warna: #FF6B4A; --gelap: #C44A2E; }
+.kw-daun { --warna: #4A7C59; --gelap: #2F5A3B; }
+.kw-mentari { --warna: #F4B942; --gelap: #B7791F; }
+.kw-ombak { --warna: #4A7FB5; --gelap: #2F5F8F; }
+.kartu-bebas {
+    --warna: #1E1E1E; --gelap: #1E1E1E;
+    background-image:
+        linear-gradient(160deg, rgba(255, 255, 255, .25) 0%, rgba(255, 255, 255, 0) 40%),
+        conic-gradient(from 45deg, #FF6B4A 0 25%, #F4B942 0 50%, #4A7C59 0 75%, #4A7FB5 0);
+    background-size: 100% 100%, 100% 100%;
 }
 .kartu-kecil { --fs: 8px; }
 .kartu-mini { --fs: 5px; border-width: 1.5px; box-shadow: 1px 1px 0 #1E1E1E; }
-.kartu-mini.kartu-belakang::after { border-width: 1px; font-size: 0; }
+.kartu-mini::before, .kartu-mini .belakang-stiker { display: none; }
 .kartu-besar { --fs: 14px; }
 @media (min-width: 640px) { .kartu-besar { --fs: 17px; } }
 /* Di HP kartu di tangan sedikit lebih kecil & lebih rapat biar 7+ kartu muat selebar layar */
 .tangan-kipas .kartu { --fs: 11px; }
 @media (min-width: 640px) { .tangan-kipas .kartu { --fs: 13px; } }
-.kartu-bebas { background: conic-gradient(from 45deg, #FF6B4A 0 25%, #F4B942 0 50%, #4A7C59 0 75%, #4A7FB5 0); }
+
 .kartu-pojok {
-    position: absolute; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 1.15em;
-    line-height: 1; color: #FFFEFA; text-shadow: 1px 1px 0 #1E1E1E;
+    position: absolute; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: .05em;
+    font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 1.1em; line-height: 1;
+    color: #FFFEFA; text-shadow: .07em .07em 0 #1E1E1E, -.04em -.04em 0 #1E1E1E, .07em -.04em 0 #1E1E1E, -.04em .07em 0 #1E1E1E;
 }
-.kartu-pojok.atas { top: .35em; left: .45em; }
-.kartu-pojok.bawah { bottom: .35em; right: .45em; transform: rotate(180deg); }
+.kartu-pojok i { font-style: normal; font-size: .62em; text-shadow: none; }
+.kartu-pojok.atas { top: .4em; left: .45em; }
+.kartu-pojok.bawah { bottom: .4em; right: .45em; transform: rotate(180deg); }
+
 .kartu-stiker {
-    position: absolute; inset: 1.55em .7em; border-radius: .7em; background: #FFFEFA; border: 2px solid #1E1E1E;
-    display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-6deg);
-    box-shadow: .12em .12em 0 rgba(30, 30, 30, .35);
+    position: absolute; z-index: 1; inset: 1.7em .75em 1.6em; border-radius: .75em; background: #FFFEFA; border: 2px solid #1E1E1E;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .1em; transform: rotate(-6deg);
+    box-shadow: .16em .18em 0 rgba(30, 30, 30, .45);
+    background-image: repeating-linear-gradient(0deg, transparent 0 .95em, rgba(74, 127, 181, .12) .95em 1em); /* kertas bergaris */
 }
-.kartu-stiker .nilai { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 2.5em; line-height: .95; }
-.kartu-stiker .simbol { font-size: 1.05em; line-height: 1; }
-.kartu-selotip {
-    position: absolute; top: -.25em; left: 50%; width: 2.6em; height: .9em; transform: translateX(-50%) rotate(-4deg);
-    background: rgba(250, 247, 242, .7); border-left: 1px dashed rgba(30, 30, 30, .25); border-right: 1px dashed rgba(30, 30, 30, .25);
+.kartu-stiker::before { /* selotip kecil di pojok stiker */
+    content: ""; position: absolute; top: -.45em; right: -.55em; width: 2em; height: .8em; transform: rotate(32deg);
+    background: rgba(244, 185, 66, .85); border-left: 1px dashed rgba(30, 30, 30, .3); border-right: 1px dashed rgba(30, 30, 30, .3);
 }
+.kartu-lencana {
+    position: absolute; top: -.85em; left: 50%; transform: translateX(-50%) rotate(6deg);
+    width: 1.75em; height: 1.75em; border-radius: 50%; background: var(--warna); border: 2px solid #1E1E1E;
+    display: flex; align-items: center; justify-content: center; font-size: .95em; box-shadow: .08em .08em 0 #1E1E1E;
+}
+.kartu-bebas .kartu-lencana { background: conic-gradient(#FF6B4A 0 25%, #F4B942 0 50%, #4A7C59 0 75%, #4A7FB5 0); }
+.kartu-stiker .nilai {
+    font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 2.7em; line-height: .9; letter-spacing: -.04em;
+    color: var(--warna); text-shadow: .045em .05em 0 #1E1E1E;
+    -webkit-text-stroke: .025em #1E1E1E;
+}
+.kartu-bebas .kartu-stiker .nilai { color: #FF6B4A; }
+.kartu-stiker .ikon { font-size: 2em; line-height: 1; filter: drop-shadow(.05em .06em 0 rgba(30, 30, 30, .5)); }
+.kartu-stiker .nama-aksi {
+    font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: .58em; letter-spacing: .08em;
+    padding: .15em .45em; border-radius: .4em; background: var(--gelap); color: #FFFEFA;
+}
+.kartu-bebas .kartu-stiker .nama-aksi { background: #1E1E1E; }
+
+/* Belakang kartu: garis-garis sunset & mustard, stiker "Habisin!" di tengah */
 .kartu-belakang {
-    background: #1E1E1E radial-gradient(circle at 30% 25%, rgba(244, 185, 66, .35) 0 18%, transparent 19%),
-                repeating-linear-gradient(45deg, #2A2A2A 0 .5em, #1E1E1E .5em 1em);
+    --warna: #1E1E1E;
+    background-image:
+        linear-gradient(160deg, rgba(255, 255, 255, .18), rgba(255, 255, 255, 0) 45%),
+        repeating-linear-gradient(-45deg, #1E1E1E 0 .55em, #2A2A2A .55em 1.1em);
+    background-size: 100% 100%, 100% 100%;
 }
-.kartu-belakang::after {
-    content: "Habisin!"; position: absolute; inset: .55em; border: 2px dashed #F4B942; border-radius: .6em;
-    display: flex; align-items: center; justify-content: center; transform: rotate(-12deg);
-    font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: .95em; color: #F4B942; letter-spacing: -.02em;
+.kartu-belakang::before { border-color: rgba(244, 185, 66, .7); }
+.belakang-stiker {
+    position: absolute; z-index: 1; left: 50%; top: 50%; transform: translate(-50%, -50%) rotate(-14deg);
+    padding: .35em .55em; border-radius: .55em; background: #FF6B4A; border: 2px solid #1E1E1E; box-shadow: .12em .12em 0 #F4B942;
+    display: flex; flex-direction: column; align-items: center; gap: .05em; line-height: 1; white-space: nowrap;
 }
+.belakang-stiker span { font-size: 1.2em; }
+.belakang-stiker b { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: .85em; color: #FFFEFA; letter-spacing: -.02em; }
+
+/* Kilau lewat waktu kartu yang bisa dibuang disorot, atau kartu baru mendarat */
+.kartu-tangan.bisa:hover .kartu::after, .kartu-tangan.bisa:focus-visible .kartu::after, .kartu-mendarat .kartu::after { animation: kilauKartu .7s ease-out; }
+@keyframes kilauKartu { 0% { opacity: 1; transform: translateX(-75%); } 100% { opacity: 1; transform: translateX(75%); } }
 
 /* Kartu di tangan: kipas, naik waktu disorot, yang bisa dibuang sedikit mengambang */
 .tangan-kipas { display: flex; justify-content: center; padding: 2.75rem .75rem 1.5rem; }
@@ -643,7 +700,7 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
     animation: kartuMasuk .55s cubic-bezier(.34, 1.4, .64, 1) backwards; animation-delay: calc(var(--i, 0) * 55ms);
 }
 .kartu-tangan.bisa { cursor: pointer; }
-.kartu-tangan.bisa .kartu { box-shadow: .22em .22em 0 #1E1E1E, 0 0 0 3px #F4B942; }
+.kartu-tangan.bisa .kartu { box-shadow: .22em .22em 0 #1E1E1E, 0 0 0 3px #F4B942, 0 0 18px 2px rgba(244, 185, 66, .55); }
 .kartu-tangan.bisa:hover, .kartu-tangan.bisa:focus-visible { transform: translateY(calc(var(--ty, 0) - 22px)) rotate(0deg) scale(1.08); z-index: 30; outline: none; }
 .kartu-tangan.redup { filter: saturate(.45) brightness(.92); }
 .kartu-tangan.lepas, .kartu-tangan.lepas:hover { transform: translateY(-160px) rotate(12deg) scale(.85); opacity: 0; transition: transform .3s cubic-bezier(.5, 0, .75, 0), opacity .3s; pointer-events: none; }

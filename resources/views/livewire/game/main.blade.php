@@ -107,5 +107,8 @@
         @if ($saya && $room->online)
             @include('livewire.game.partials.obrolan')
         @endif
+        @if ($saya && ! $room->online && in_array($room->jenis, \App\Models\GameRoom::OBROLAN_MELAYANG, true))
+            <livewire:game.obrolan :room-id="$room->id" :key="'obrolan-' . $room->id . '-' . $saya->id" />
+        @endif
     </div>
 </main>

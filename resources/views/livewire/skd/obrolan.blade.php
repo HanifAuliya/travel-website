@@ -1,6 +1,6 @@
-{{-- Chat room gaya komentar live: pesan mengapung di layar lalu hilang sendiri, tanpa panel.
+{{-- Chat room gaya komentar live (Latihan SKD & ruangan Game): pesan mengapung di layar lalu hilang sendiri, tanpa panel.
      Isinya digambar Alpine (lihat resources/js/components/obrolan-skd.js). --}}
-<div wire:ignore x-data="obrolanSkd({ sayaId: @js($sayaId), batas: {{ \App\Livewire\Skd\Obrolan::BATAS_HURUF }} })"
+<div wire:ignore x-data="obrolanSkd({ sayaId: @js($sayaId), batas: {{ $batas ?? \App\Livewire\Skd\Obrolan::BATAS_HURUF }} })"
      @keydown.escape.window="ketik && bukaTutup()">
 
     {{-- Pesan yang mengapung --}}
@@ -23,8 +23,8 @@
         <div x-show="ketik" x-cloak x-transition.opacity
              class="fixed right-20 sm:right-24 bottom-4 sm:bottom-6 z-40 w-[min(22rem,calc(100vw-6rem))]">
             <div class="flex flex-wrap gap-1.5 pb-2 justify-end">
-                @foreach (['😂', '🔥', '😭', 'Gas! 🚀', 'Bentar…', 'Susah woy', 'GG 🏆'] as $cepat)
-                    <button type="button" @click="kirim(@js($cepat))" class="shrink-0 px-2.5 py-1 rounded-full border-2 border-charcoal-900 bg-white/90 hover:bg-mustard-300 text-xs font-bold shadow-[2px_2px_0_#1E1E1E]">{{ $cepat }}</button>
+                @foreach ($cepat ?? ['😂', '🔥', '😭', 'Gas! 🚀', 'Bentar…', 'Susah woy', 'GG 🏆'] as $tombolCepat)
+                    <button type="button" @click="kirim(@js($tombolCepat))" class="shrink-0 px-2.5 py-1 rounded-full border-2 border-charcoal-900 bg-white/90 hover:bg-mustard-300 text-xs font-bold shadow-[2px_2px_0_#1E1E1E]">{{ $tombolCepat }}</button>
                 @endforeach
             </div>
             <form @submit.prevent="kirim()" class="flex gap-2">

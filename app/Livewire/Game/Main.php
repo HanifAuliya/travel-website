@@ -25,6 +25,13 @@ class Main extends Component
 
     public string $karakter = '';
 
+    /** Sidik jari tampilan terakhir yang dikirim ke HP ini (lihat segarkan). */
+    #[Locked]
+    public string $versi = '';
+
+    /** Room sudah dicek (waktu habis dll.) di request ini, jangan dicek dua kali. */
+    private bool $sudahDiperiksa = false;
+
     public function mount(GameRoom $room): void
     {
         $this->roomId = $room->id;
@@ -189,23 +196,55 @@ class Main extends Component
         }
     }
 
+    /** Polling tiap ±1,5 detik: kalau keadaan room nggak berubah, nggak usah render ulang (hemat server, HP nggak berat). */
     public function segarkan(): void
     {
-        $this->room()->periksa();
+        $room = $this->room();
+        $room->periksa();
+        $this->sudahDiperiksa = true;
+        $room->refresh();
+        $saya = $this->saya();
+        $this->detak($saya);
+        $pemain = $room->pemain()->orderBy('id')->get();
+        $suara = $room->suara()->where('ronde', $room->ronde)->get();
+        if ($this->versi !== '' && hash_equals($this->versi, $this->sidikJari($room, $pemain, $suara, $saya))) {
+            $this->skipRender();
+        }
+    }
+
+    /** Detak: "HP-ku masih nyambung" (paling sering tiap 3 detik). */
+    private function detak(?GamePemain $saya): void
+    {
+        if ($saya && (! $saya->terlihat_at || $saya->terlihat_at->lt(now()->subSeconds(3)))) {
+            $saya->forceFill(['terlihat_at' => now()])->saveQuietly();
+        }
+    }
+
+    /** Ringkasan semua hal yang memengaruhi tampilan; beda = perlu render ulang. */
+    private function sidikJari(GameRoom $room, $pemain, $suara, ?GamePemain $saya): string
+    {
+        return md5(json_encode([
+            $room->only(['status', 'fase', 'ronde', 'host_id', 'online', 'jenis']), $room->fase_at?->getTimestamp(), $room->data,
+            $pemain->map(fn (GamePemain $p) => [$p->id, $p->keluar, $p->hidup, $p->peran, $p->kata, $p->tim, $p->skor, $p->karakter, $p->sesi, $p->online()])->all(),
+            $suara->map(fn ($s) => [$s->pemain_id, $s->fase, $s->target_id])->all(),
+            $room->online ? $room->obrolan()->max('id') : 0,
+            $saya?->id,
+        ]));
     }
 
     public function render()
     {
         $room = $this->room();
-        $room->periksa();
+        if (! $this->sudahDiperiksa) {
+            $room->periksa();
+        }
         $room->refresh();
         $saya = $this->saya();
-        if ($saya && (! $saya->terlihat_at || $saya->terlihat_at->lt(now()->subSeconds(3)))) {
-            $saya->forceFill(['terlihat_at' => now()])->saveQuietly(); // detak: "HP-ku masih nyambung"
-        }
+        $this->detak($saya);
         $pemain = $room->pemain()->orderBy('id')->get();
         $token = SkdPemain::tokenSesi();
         $suara = $room->suara()->where('ronde', $room->ronde)->get();
+        $this->versi = $this->sidikJari($room, $pemain, $suara, $saya);
 
         return view('livewire.game.main', [
             'room' => $room,

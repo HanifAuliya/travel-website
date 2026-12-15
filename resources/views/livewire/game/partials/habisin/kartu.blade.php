@@ -1,26 +1,37 @@
-{{-- Satu kartu Habisin! ($id; $ukuran: kecil|sedang|besar; $tutup = tampak belakang) --}}
+{{-- Satu kartu Habisin! ($id; $ukuran: mini|kecil|sedang|besar; $tutup = tampak belakang). Gaya ada di app.css (.kartu…). --}}
 @php
     $ukuranKelas = ['mini' => 'kartu-mini', 'kecil' => 'kartu-kecil', 'besar' => 'kartu-besar'][$ukuran ?? 'sedang'] ?? '';
 @endphp
 @if ($tutup ?? false)
-    <div class="kartu kartu-belakang {{ $ukuranKelas }}" aria-hidden="true"></div>
+    <div class="kartu kartu-belakang {{ $ukuranKelas }}" aria-hidden="true">
+        <div class="belakang-stiker"><span>🃏</span><b>Habisin!</b></div>
+    </div>
 @else
     @php
         $k = \App\Support\Game\Habisin::kartu($id);
         $aksiKartu = \App\Support\Game\Habisin::AKSI[$k['nilai']] ?? null;
         $warnaKartu = $k['warna'] ? \App\Support\Game\Habisin::WARNA[$k['warna']] : null;
         $label = $aksiKartu[0] ?? $k['nilai'];
-        $teksWarna = ['sambal' => 'text-sunset-600', 'daun' => 'text-sage-700', 'mentari' => 'text-[#B7791F]', 'ombak' => 'text-[#2F5F8F]'][$k['warna']] ?? 'text-charcoal-900';
+        $lencana = $warnaKartu[1] ?? '🎨';
+        // Di stiker: angka besar; kartu aksi pakai ikon/nilai + nama aksinya
+        [$besar, $ikon, $nama] = match ($k['nilai']) {
+            'lompat' => [null, '⏭️', 'LOMPAT'],
+            'balik' => [null, '🔁', 'BALIK'],
+            'tambah2' => ['+2', null, 'AMBIL 2'],
+            'bebas' => [null, '🌈', 'BEBAS'],
+            'bebas4' => ['+4', null, 'BEBAS'],
+            default => [$k['nilai'], null, null],
+        };
     @endphp
-    <div class="kartu {{ $ukuranKelas }} {{ $warnaKartu ? $warnaKartu[2] : 'kartu-bebas' }}"
+    <div class="kartu {{ $ukuranKelas }} {{ $k['warna'] ? 'kw-' . $k['warna'] : 'kartu-bebas' }}"
          role="img" aria-label="{{ $warnaKartu ? $warnaKartu[0] . ' ' : '' }}{{ $aksiKartu[2] ?? $k['nilai'] }}">
-        <span class="kartu-selotip"></span>
-        <span class="kartu-pojok atas">{{ $label }}</span>
+        <span class="kartu-pojok atas">{{ $label }}<i>{{ $lencana }}</i></span>
         <div class="kartu-stiker">
-            <span class="simbol">{{ $warnaKartu[1] ?? '🎨' }}</span>
-            <span class="nilai {{ $teksWarna }}">{{ $label }}</span>
-            @if ($aksiKartu)<span class="simbol">{{ $aksiKartu[1] }}</span>@endif
+            <span class="kartu-lencana">{{ $lencana }}</span>
+            @if ($besar !== null)<span class="nilai">{{ $besar }}</span>@endif
+            @if ($ikon)<span class="ikon">{{ $ikon }}</span>@endif
+            @if ($nama)<span class="nama-aksi">{{ $nama }}</span>@endif
         </div>
-        <span class="kartu-pojok bawah">{{ $label }}</span>
+        <span class="kartu-pojok bawah">{{ $label }}<i>{{ $lencana }}</i></span>
     </div>
 @endif

@@ -1,0 +1,86 @@
+<?php
+
+namespace App\Livewire\Game;
+
+use App\Models\GameObrolan;
+use App\Models\GamePemain;
+use App\Models\SkdPemain;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
+use Livewire\Attributes\Renderless;
+use Livewire\Component;
+
+/**
+ * Chat melayang di ruangan game (dipakai Habisin!): pesan muncul sebagai gelembung lalu hilang sendiri.
+ * Komponen terpisah dari meja supaya ringan: browser cukup tanya "ada pesan baru setelah id X?" tiap 2 detik
+ * tanpa render ulang HTML. Tampilannya sama dengan chat Latihan SKD (livewire.skd.obrolan + obrolan-skd.js).
+ */
+class Obrolan extends Component
+{
+    public const CEPAT = ['😂', '🔥', '😱', 'Awas +4! 💥', 'Sisa satu tuh!', 'Ampun 🙏', 'GG 🏆'];
+
+    #[Locked]
+    public int $roomId;
+
+    public function mount(int $roomId): void
+    {
+        $this->roomId = $roomId;
+    }
+
+    private function saya(): ?GamePemain
+    {
+        $id = session("game.pemain.{$this->roomId}");
+        $pemain = $id ? GamePemain::query()->where('room_id', $this->roomId)->find($id) : null;
+
+        return $pemain && ! $pemain->keluar && $pemain->milik(SkdPemain::tokenSesi()) ? $pemain : null;
+    }
+
+    #[Renderless]
+    public function ambil(int $setelah = 0): array
+    {
+        return GameObrolan::query()->with('pemain:id,nama,karakter')
+            ->where('room_id', $this->roomId)->where('id', '>', $setelah)
+            ->latest('id')->limit(50)->get()->reverse()->values()
+            ->map(fn (GameObrolan $c) => self::bentuk($c))->all();
+    }
+
+    #[Renderless]
+    public function kirim(string $isi): ?array
+    {
+        $saya = $this->saya();
+        $isi = trim(preg_replace('/\s+/u', ' ', $isi));
+        if (! $saya || $isi === '') {
+            return null;
+        }
+        if (! RateLimiter::attempt("game-obrolan:{$saya->id}", 6, fn () => true, 10)) {
+            $this->dispatch('toast', pesan: 'Pelan-pelan ngetiknya 😅');
+
+            return null;
+        }
+
+        $pesan = GameObrolan::query()->create([
+            'room_id' => $this->roomId, 'pemain_id' => $saya->id, 'isi' => Str::limit($isi, GameObrolan::BATAS_HURUF, ''),
+        ])->setRelation('pemain', $saya);
+
+        return self::bentuk($pesan);
+    }
+
+    private static function bentuk(GameObrolan $c): array
+    {
+        $tokoh = $c->pemain->tokoh();
+
+        return [
+            'id' => $c->id, 'pemain' => $c->pemain_id, 'nama' => $c->pemain->nama,
+            'foto' => $tokoh['foto'], 'emoji' => $tokoh['emoji'] ?? '🙂',
+            'isi' => $c->isi, 'jam' => $c->created_at->format('H.i'),
+        ];
+    }
+
+    public function render()
+    {
+        return view('livewire.skd.obrolan', [
+            'sayaId' => $this->saya()?->id, 'batas' => GameObrolan::BATAS_HURUF, 'cepat' => self::CEPAT,
+        ]);
+    }
+}

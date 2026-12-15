@@ -611,6 +611,38 @@ class GameKumpulTest extends TestCase
         $this->assertSame('waktu', $room->isi('kejadian')['jenis']);
     }
 
+    public function test_polling_tanpa_perubahan_nggak_render_ulang_dan_habisin_punya_chat(): void
+    {
+        [$room, [$a, $b]] = $this->room('habisin', 2);
+        session(['skd.token' => 'hp-a', "game.pemain.{$room->id}" => $a->id]);
+        $a->update(['sesi' => 'hp-a']);
+        $room->mulai();
+
+        $hp = Livewire::test(Main::class, ['room' => $room])->assertSeeLivewire(\App\Livewire\Game\Obrolan::class);
+        $this->assertNotSame('', $hp->get('versi'));
+
+        // Nggak ada yang berubah → polling nggak render ulang
+        $hp->call('segarkan');
+        $this->assertArrayNotHasKey('html', $hp->effects);
+
+        // Ada yang berubah (b ambil kartu dari luar) → polling render ulang
+        $room->refresh();
+        $giliran = $room->pemain()->find($room->isi('giliran'));
+        $room->aksi($giliran, 'ambil');
+        $hp->call('segarkan');
+        $this->assertArrayHasKey('html', $hp->effects);
+
+        // Chat melayang: kirim & ambil
+        $chat = Livewire::test(\App\Livewire\Game\Obrolan::class, ['roomId' => $room->id]);
+        $chat->call('kirim', '  Awas   +4! 💥 ');
+        $this->assertSame('Awas +4! 💥', $chat->call('ambil', 0)->effects['returns'][0][0]['isi']);
+
+        // Penyusup biasa (nggak online) nggak ada chat
+        [$lain] = $this->room('penyusup', 3);
+        session(["game.pemain.{$lain->id}" => $lain->pemain()->first()->id]);
+        Livewire::test(Main::class, ['room' => $lain])->assertDontSeeLivewire(\App\Livewire\Game\Obrolan::class);
+    }
+
     public function test_hanya_host_yang_bisa_mulai_dan_lanjut(): void
     {
         [$room, [$hanif, $layali]] = $this->room('penyusup', 3);

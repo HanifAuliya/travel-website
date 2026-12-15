@@ -110,6 +110,9 @@ class GameRoom extends Model
     /** Game yang bisa dimainkan online (tanpa ketemu): petunjuk diketik & ada obrolan di room. */
     public const BISA_ONLINE = ['penyusup'];
 
+    /** Game yang ruangannya selalu punya chat melayang (gelembung yang muncul lalu hilang). */
+    public const OBROLAN_MELAYANG = ['habisin'];
+
     public static function buat(string $jenis, bool $online = false): self
     {
         return self::create([
