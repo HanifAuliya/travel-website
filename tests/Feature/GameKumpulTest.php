@@ -279,6 +279,91 @@ class GameKumpulTest extends TestCase
         $this->lihatSebagai($room, $lain)->assertSee('Tim 1 menang');
     }
 
+    public function test_truth_or_dare_putar_pilih_saksi_dan_pemenang(): void
+    {
+        [$room, $orang] = $this->room('truthdare', 3);
+        $this->assertNull($room->mulai());
+        $room->refresh();
+        $this->assertSame('putar', $room->fase);
+        $this->assertSame(9, $room->isi('total'));
+        $this->get('/game')->assertSee('Truth or Dare');
+
+        // Siapa aja boleh putar
+        $room->aksi($orang[2], 'putar');
+        $room->refresh();
+        $this->assertSame('pilih', $room->fase);
+        $kena = $room->pemain()->find($room->isi('giliran'));
+        $lain = collect($orang)->first(fn ($p) => $p->id !== $kena->id);
+
+        // Yang bukan giliran nggak bisa milih
+        $room->aksi($lain, 'dare');
+        $this->assertSame('pilih', $room->fresh()->fase);
+
+        $room->fresh()->aksi($kena, 'truth');
+        $room->refresh();
+        $this->assertSame('tantangan', $room->fase);
+        $soal = $room->isi('soal');
+        $this->assertTrue(\App\Models\GameKata::query()->where('jenis', 'truth')->where('kata', $soal)->exists());
+        $this->lihatSebagai($room, $lain)->assertSee($soal)->assertSee('Sah, udah dijawab');
+        $this->lihatSebagai($room, $kena)->assertSee('Ganti soal')->assertDontSee('Sah, udah dijawab');
+
+        // Ganti soal cuma sekali
+        $room->aksi($kena, 'ganti');
+        $room->refresh();
+        $this->assertTrue($room->isi('diganti'));
+        $soal2 = $room->isi('soal');
+        $room->aksi($kena, 'ganti');
+        $this->assertSame($soal2, $room->fresh()->isi('soal'));
+
+        // Yang kena nggak bisa ngesahin dirinya sendiri; saksi yang ngesahin
+        $room->aksi($kena, 'sah');
+        $this->assertSame('tantangan', $room->fresh()->fase);
+        $room->fresh()->aksi($lain, 'sah');
+        $room->refresh();
+        $this->assertSame('putar', $room->fase);
+        $this->assertSame(1, $room->isi('poin')[$kena->id]);
+        $this->assertSame(1, $room->isi('putaran'));
+
+        // Putaran berikut: nggak kena orang yang sama dua kali berturut-turut
+        $room->aksi($lain, 'putar');
+        $room->refresh();
+        $this->assertNotSame($kena->id, $room->isi('giliran'));
+        $kena2 = $room->pemain()->find($room->isi('giliran'));
+        $room->aksi($kena2, 'dare');
+        $room->fresh()->aksi($kena2, 'nyerah');
+        $room->refresh();
+        $this->assertSame(1, $room->isi('nyerah')[$kena2->id]);
+        $this->assertSame(0, $room->isi('poin')[$kena2->id]);
+
+        // Host akhiri game → yang poinnya paling banyak menang
+        $room->lanjut();
+        $room->refresh();
+        $this->assertSame('selesai', $room->status);
+        $this->assertSame([$kena->id], $room->isi('pemenang_ids'));
+        $this->assertSame(1, $kena->fresh()->skor);
+        $this->lihatSebagai($room, $lain)->assertSee('paling berani')->assertSee($soal2);
+    }
+
+    public function test_truth_or_dare_selesai_sendiri_setelah_semua_putaran(): void
+    {
+        [$room, $orang] = $this->room('truthdare', 3);
+        $room->mulai();
+        for ($i = 0; $i < 9; $i++) {
+            $room->fresh()->aksi($orang[0], 'putar');
+            $room->refresh();
+            $this->assertSame('pilih', $room->fase);
+            $room->lanjut(); // host acakin pilihan
+            $this->assertSame('tantangan', $room->fresh()->fase);
+            $room->fresh()->lanjut(); // host lewati
+        }
+        $room->refresh();
+        $this->assertSame('selesai', $room->status);
+        $this->assertSame('seri', $room->isi('pemenang'));
+        $this->assertCount(9, $room->isi('riwayat'));
+        // Tiap orang kebagian rata: 3 kali
+        $this->assertSame([3, 3, 3], collect($room->isi('riwayat'))->countBy('pemain')->values()->all());
+    }
+
     public function test_hanya_host_yang_bisa_mulai_dan_lanjut(): void
     {
         [$room, [$hanif, $layali]] = $this->room('penyusup', 3);

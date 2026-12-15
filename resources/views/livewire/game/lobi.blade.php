@@ -14,7 +14,7 @@
 
                 <div class="mb-6">
                     <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-2">1 · MAU MAIN APA?</div>
-                    <div class="grid sm:grid-cols-3 gap-3">
+                    <div class="grid grid-cols-2 gap-3">
                         @foreach (\App\Models\GameRoom::JENIS as $kode => [$nama, $emoji, $min, $ringkasan])
                             <button type="button" wire:click="$set('jenis', '{{ $kode }}')" wire:key="jenis-{{ $kode }}" @class([
                                 'text-left rounded-2xl p-4 border-2 border-charcoal-900 transition h-full',

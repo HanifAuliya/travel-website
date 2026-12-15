@@ -6,7 +6,7 @@
     $menu = $diSkd || $diGame
         ? [
             [route('home'), '← Scrapbook', '📒 Balik ke Scrapbook Geng'],
-            [route('game'), 'Game', '🎮 Game Kumpul: Penyusup, Malam di Desa, Tebak Gaya'],
+            [route('game'), 'Game', '🎮 Game Kumpul: Penyusup, Malam di Desa, Tebak Gaya, Truth or Dare'],
             [route('skd'), 'Latihan SKD', '📚 Latihan SKD: Buat / Gabung Room'],
             [route('next-trip'), 'Next Trip', '✈️ Next Trip: Hitung Mundur & Rute'],
         ]
@@ -20,7 +20,7 @@
             ['#award', 'Award', '🏆 Malam Penghargaan Geng'],
             ['#bukutamu', 'Catatan', '✍️ Papan Catatan Geng'],
             ['#kuis', 'Kuis', '🧠 Kuis: Seberapa Kenal Sama Squad?'],
-            [route('game'), null, '🎮 Game Kumpul: Penyusup, Malam di Desa, Tebak Gaya'],
+            [route('game'), null, '🎮 Game Kumpul: Penyusup, Malam di Desa, Tebak Gaya, Truth or Dare'],
             [route('next-trip'), null, '✈️ Next Trip: Hitung Mundur & Rute'],
         ]
         : [
@@ -36,12 +36,12 @@
         ]);
 @endphp
 <header class="sticky top-3 z-40 px-3 sm:px-6" x-data="{ open: false }" @keydown.escape.window="open = false">
-    <div class="max-w-6xl mx-auto bg-cream-50/95 backdrop-blur-md rounded-2xl px-4 sm:px-6 py-3 sticker-box flex items-center justify-between">
-        <a href="{{ $diHome ? '#top' : route('home') }}" class="flex items-center gap-2.5 group">
-            <div class="w-9 h-9 rounded-xl bg-sunset-500 text-white border-2 border-charcoal-900 flex items-center justify-center font-display font-extrabold text-lg -rotate-3 group-hover:rotate-3 transition-transform">8</div>
-            <div>
-                <span class="whitespace-nowrap font-display font-extrabold text-base sm:text-lg tracking-tight text-charcoal-900 block leading-none">{{ $settings['gang_name'] }}</span>
-                <span class="font-hand text-base text-sage-600 font-bold leading-none">{{ $settings['gang_tagline'] }}</span>
+    <div class="max-w-6xl mx-auto bg-cream-50/95 backdrop-blur-md rounded-2xl px-3 sm:px-6 py-3 sticker-box flex items-center justify-between">
+        <a href="{{ $diHome ? '#top' : route('home') }}" class="flex items-center gap-2 sm:gap-2.5 group min-w-0 mr-1.5 sm:mr-2">
+            <div class="shrink-0 w-9 h-9 rounded-xl bg-sunset-500 text-white border-2 border-charcoal-900 flex items-center justify-center font-display font-extrabold text-lg -rotate-3 group-hover:rotate-3 transition-transform">8</div>
+            <div class="min-w-0">
+                <span class="truncate font-display font-extrabold text-sm sm:text-lg tracking-tight text-charcoal-900 block leading-none">{{ $settings['gang_name'] }}</span>
+                <span class="block truncate font-hand text-sm sm:text-base text-sage-600 font-bold leading-none">{{ $settings['gang_tagline'] }}</span>
             </div>
         </a>
 
@@ -53,17 +53,22 @@
             @endforeach
         </nav>
 
-        <div class="flex items-center gap-2">
-            @unless ($diGame)
-                <a href="{{ route('game') }}" class="flex whitespace-nowrap items-center gap-1.5 px-3 py-2 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-white text-xs font-extrabold border-2 border-charcoal-900 rotate-1 hover:rotate-0 transition-transform" title="Game buat dimainin pas kumpul">
-                    <span>🎮</span><span class="hidden md:inline">Game</span>
-                </a>
-            @endunless
-            @unless ($diSkd)
-                <a href="{{ route('skd') }}" class="flex whitespace-nowrap items-center gap-1.5 px-3 py-2 rounded-xl bg-mustard-400 hover:bg-mustard-300 text-charcoal-900 text-xs font-extrabold border-2 border-charcoal-900 -rotate-1 hover:rotate-0 transition-transform" title="Latihan soal SKD CPNS bareng">
-                    <span>📚</span><span class="hidden md:inline">Latihan SKD</span><span class="md:hidden">SKD</span>
-                </a>
-            @endunless
+        <div class="flex items-center gap-1 sm:gap-2 shrink-0">
+            {{-- Game & Latihan SKD selalu ada berdampingan; yang sedang dibuka ditandai --}}
+            <a href="{{ route('game') }}" @if ($diGame) aria-current="page" @endif @class([
+                'flex whitespace-nowrap items-center gap-1.5 px-2 sm:px-3 py-2 rounded-xl bg-charcoal-900 hover:bg-charcoal-800 text-white text-xs font-extrabold border-2 border-charcoal-900 transition-transform',
+                'ring-2 ring-sunset-500' => $diGame,
+                'rotate-1 hover:rotate-0' => ! $diGame,
+            ]) title="Game buat dimainin pas kumpul">
+                <span>🎮</span><span class="hidden sm:inline">Game</span>
+            </a>
+            <a href="{{ route('skd') }}" @if ($diSkd) aria-current="page" @endif @class([
+                'flex whitespace-nowrap items-center gap-1.5 px-2 sm:px-3 py-2 rounded-xl bg-mustard-400 hover:bg-mustard-300 text-charcoal-900 text-xs font-extrabold border-2 border-charcoal-900 transition-transform',
+                'ring-2 ring-sunset-500' => $diSkd,
+                '-rotate-1 hover:rotate-0' => ! $diSkd,
+            ]) title="Latihan soal SKD CPNS bareng">
+                <span>📚</span><span class="hidden md:inline">Latihan SKD</span><span class="md:hidden">SKD</span>
+            </a>
             @if ($trip && ! $diSkd && ! $diGame)
                 <a href="{{ $diHome ? route('next-trip') : '#boarding' }}" class="hidden sm:flex whitespace-nowrap items-center gap-1.5 px-3 py-2 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-xs font-extrabold border-2 border-charcoal-900 rotate-1 hover:rotate-0 transition-transform" title="Hitung mundur trip berikutnya">
                     <span>✈️</span><span data-countdown-chip data-berangkat="{{ $trip->berangkat_at->toIso8601String() }}">Next trip</span>

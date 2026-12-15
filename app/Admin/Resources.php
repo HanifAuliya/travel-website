@@ -281,7 +281,7 @@ class Resources
         return [
             'game-kata' => [
                 'label' => 'Bank Kata Game', 'ikon' => '🎮', 'grup' => 'Game Kumpul',
-                'catatan' => 'Penyusup: isi Kata dan Kata pasangan yang mirip tapi beda (mis. Bakso / Mie Ayam); mana yang jadi kata warga diacak tiap main. Tebak Gaya: cukup isi Kata (kegiatan, pekerjaan, hewan, benda yang gampang diperagakan).',
+                'catatan' => 'Penyusup: isi Kata dan Kata pasangan yang mirip tapi beda (mis. Bakso / Mie Ayam); mana yang jadi kata warga diacak tiap main. Tebak Gaya: cukup isi Kata (kegiatan, pekerjaan, hewan, benda yang gampang diperagakan). Truth or Dare: tulis pertanyaan (Truth) atau tantangan (Dare) di kolom Kata.',
                 'query' => fn () => GameKata::query()->orderBy('jenis')->orderBy('kategori')->orderBy('kata'),
                 'per_halaman' => 30,
                 'urut_pratinjau' => ['jenis'],
@@ -292,7 +292,7 @@ class Resources
                         'opsi' => fn () => GameKata::JENIS, 'default' => 'penyusup',
                     ]),
                     'kategori' => self::f('Kategori', 'text', ['nullable', 'string', 'max:40'], ['bantuan' => 'mis. Makanan, Tempat, Kegiatan']),
-                    'kata' => self::f('Kata', 'text', ['required', 'string', 'max:80']),
+                    'kata' => self::f('Kata / pertanyaan / tantangan', 'text', ['required', 'string', 'max:255']),
                     'kata_lain' => self::f('Kata pasangan (Penyusup)', 'text', ['nullable', 'required_if:data.jenis,penyusup', 'string', 'max:80'], ['bantuan' => 'Wajib untuk Penyusup, kosongkan untuk Tebak Gaya']),
                     'aktif' => self::f('Aktif (ikut keluar di game)', 'checkbox', ['boolean'], ['default' => true]),
                 ],

@@ -10,7 +10,7 @@
 
         @if ($saya)
             <div class="flex items-center justify-between gap-2 mb-4">
-                <span class="px-3 py-1.5 rounded-xl bg-charcoal-900 text-white text-xs font-extrabold -rotate-1">{{ $emojiGame }} {{ $namaGame }} · {{ $room->kode }}@if ($room->status === 'main' && $room->jenis !== 'gaya') · Ronde {{ $room->ronde }}@endif</span>
+                <span class="px-3 py-1.5 rounded-xl bg-charcoal-900 text-white text-xs font-extrabold -rotate-1">{{ $emojiGame }} {{ $namaGame }} · {{ $room->kode }}@if ($room->status === 'main' && ! in_array($room->jenis, ['gaya', 'truthdare'], true)) · Ronde {{ $room->ronde }}@endif</span>
                 <button type="button" wire:click="keluar" wire:confirm="Keluar dari room? Nanti bisa masuk lagi pakai karakter yang sama."
                         class="px-3 py-1.5 rounded-xl bg-white hover:bg-[#FFE3DC] text-xs font-extrabold border-2 border-charcoal-900 shadow-[2px_2px_0_#1E1E1E] rotate-1">🚪 Keluar</button>
             </div>
