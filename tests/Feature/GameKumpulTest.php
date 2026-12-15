@@ -437,6 +437,157 @@ class GameKumpulTest extends TestCase
         $this->assertTrue(Livewire::test(Main::class, ['room' => $room])->call('kirimObrolan', 'halo')->effects['returns'][0]);
     }
 
+    /** Atur meja Habisin! secara manual biar bisa dites pasti. */
+    private function mejaHabisin(GameRoom $room, array $tangan, int $atas, string $warna, int $giliran, array $dek = [], array $urutan = []): GameRoom
+    {
+        $room->forceFill(['data' => array_merge($room->data, [
+            'tangan' => $tangan, 'buang' => [$atas], 'warna' => $warna, 'giliran' => $giliran, 'arah' => 1,
+            'dek' => $dek ?: [80, 81, 82, 83, 84, 85, 86, 87], 'sudah_ambil' => false, 'teriak' => [], 'lupa' => null,
+            'urutan' => $urutan ?: array_keys($tangan), 'giliran_at' => now()->toIso8601String(),
+        ])])->save();
+
+        return $room->fresh();
+    }
+
+    public function test_habisin_dek_dan_pembagian_kartu(): void
+    {
+        $H = \App\Support\Game\Habisin::class;
+        $isi = collect(range(0, 103))->map(fn ($id) => $H::kartu($id));
+        $this->assertSame(8, $isi->whereNull('warna')->count());
+        $this->assertSame(24, $isi->where('warna', 'sambal')->count());
+        $this->assertSame(8, $isi->where('nilai', 'tambah2')->count());
+        $this->assertSame(['warna' => 'sambal', 'nilai' => '1'], $H::kartu(0));
+        $this->assertSame(['warna' => 'daun', 'nilai' => 'lompat'], $H::kartu(42));
+
+        [$room, $orang] = $this->room('habisin', 3);
+        $this->assertNull($room->mulai());
+        $room->refresh();
+        $tangan = $room->isi('tangan');
+        $this->assertCount(3, $tangan);
+        foreach ($tangan as $k) {
+            $this->assertCount(7, $k);
+        }
+        $semua = array_merge($room->isi('dek'), $room->isi('buang'), ...array_values($tangan));
+        sort($semua);
+        $this->assertSame(range(0, 103), $semua);
+        $this->assertTrue(ctype_digit($H::kartu($room->isi('buang')[0])['nilai']));
+
+        // Tiap HP cuma lihat kartunya sendiri
+        $html = $this->lihatSebagai($room, $orang[0])->getContent();
+        $this->assertSame(7, substr_count($html, 'wire:key="tangan-'));
+        $this->get('/game')->assertSee('Habisin!');
+    }
+
+    public function test_habisin_buang_kartu_cocok_dan_kartu_aksi(): void
+    {
+        [$room, [$a, $b, $c]] = $this->room('habisin', 3);
+        $room->mulai();
+        // a: sambal-3 (2), daun-3 (26), sambal +2 (22), bebas (96); b & c kartu bebas
+        $room = $this->mejaHabisin($room, [$a->id => [2, 26, 22, 96, 50], $b->id => [27, 28, 29], $c->id => [30, 31, 32]], 0, 'sambal', $a->id);
+
+        // Bukan giliran / kartu nggak cocok → diabaikan
+        $room->aksi($b, 'main', 27);
+        $room->fresh()->aksi($a, 'main', 50); // 50 = mentari-3: beda warna & nilai dari sambal-1
+        $this->assertSame([0], $room->fresh()->isi('buang'));
+
+        // Cocok warna → kebuang, giliran pindah ke b
+        $room->fresh()->aksi($a, 'main', 2);
+        $room->refresh();
+        $this->assertSame([0, 2], $room->isi('buang'));
+        $this->assertSame($b->id, $room->isi('giliran'));
+        $this->assertSame('buang', $room->isi('kejadian')['jenis']);
+
+        // b: daun-4 (27) nggak cocok sama sambal-3; b ambil kartu
+        $room->aksi($b, 'main', 27);
+        $this->assertSame([0, 2], $room->fresh()->isi('buang'));
+        $room->fresh()->aksi($b, 'ambil');
+        $room->refresh();
+        $this->assertCount(4, $room->isi('tangan')[$b->id]);
+        $this->assertSame($c->id, $room->isi('giliran')); // kartu ambilan (87 = ombak-7) nggak cocok → langsung lewat
+
+        // c lewat paksa oleh host (waktu) → ambil 1, giliran ke a
+        $room->lanjut();
+        $room->refresh();
+        $this->assertSame($a->id, $room->isi('giliran'));
+        $this->assertCount(4, $room->isi('tangan')[$c->id]);
+
+        // a: +2 sambal → b ambil 2 & dilompati, giliran ke c
+        $sebelumB = count($room->isi('tangan')[$b->id]);
+        $room->aksi($a, 'main', 22);
+        $room->refresh();
+        $this->assertSame($sebelumB + 2, count($room->isi('tangan')[$b->id]));
+        $this->assertSame($c->id, $room->isi('giliran'));
+        $this->assertSame(['tambah2', $b->id, 2], [\App\Support\Game\Habisin::kartu($room->isi('kejadian')['kartu'])['nilai'], $room->isi('kejadian')['target'], $room->isi('kejadian')['n']]);
+        $this->lihatSebagai($room, $c)->assertSee('+2 buat');
+    }
+
+    public function test_habisin_bebas_wajib_pilih_warna_dan_balik_arah(): void
+    {
+        [$room, [$a, $b, $c]] = $this->room('habisin', 3);
+        $room->mulai();
+        // a: bebas (96), sambal balik (20); atas sambal-1
+        $room = $this->mejaHabisin($room, [$a->id => [96, 20, 5], $b->id => [27, 28], $c->id => [30, 31]], 0, 'sambal', $a->id);
+
+        $room->aksi($a, 'main', 96); // tanpa warna → ditolak
+        $this->assertSame([0], $room->fresh()->isi('buang'));
+        $room->fresh()->aksi($a, 'main-ombak', 96);
+        $room->refresh();
+        $this->assertSame('ombak', $room->isi('warna'));
+        $this->assertSame($b->id, $room->isi('giliran'));
+
+        // Balik arah: urutan a → b → c; setelah a balik, giliran ke c (bukan b)
+        $room = $this->mejaHabisin($room, [$a->id => [20, 5], $b->id => [27, 28], $c->id => [30, 31]], 0, 'sambal', $a->id);
+        $room->aksi($a, 'main', 20);
+        $room->refresh();
+        $this->assertSame(-1, $room->isi('arah'));
+        $this->assertSame($c->id, $room->isi('giliran'));
+    }
+
+    public function test_habisin_lupa_teriak_ketangkep_dan_menang(): void
+    {
+        [$room, [$a, $b]] = $this->room('habisin', 2);
+        $room->mulai();
+        $room = $this->mejaHabisin($room, [$a->id => [1, 2], $b->id => [30, 31, 32]], 0, 'sambal', $a->id);
+
+        // a buang sisa satu tanpa teriak → bisa ditangkap b
+        $room->aksi($a, 'main', 1);
+        $room->refresh();
+        $this->assertSame($a->id, $room->isi('lupa'));
+        $this->lihatSebagai($room, $b)->assertSee('Tangkap');
+        $room->aksi($b, 'tangkap');
+        $room->refresh();
+        $this->assertCount(3, $room->isi('tangan')[$a->id]);
+        $this->assertNull($room->isi('lupa'));
+
+        // Kali ini teriak dulu, lalu habiskan kartu → menang
+        $room = $this->mejaHabisin($room, [$a->id => [3, 4], $b->id => [30, 31, 32]], 0, 'sambal', $a->id);
+        $this->lihatSebagai($room, $a)->assertSee('SISA SATU!');
+        $room->aksi($a, 'sisa1');
+        $room->fresh()->aksi($a, 'main', 3);
+        $room->refresh();
+        $this->assertNull($room->isi('lupa'));
+        $room = $this->mejaHabisin($room, [$a->id => [4], $b->id => [30, 31, 32]], 3, 'sambal', $a->id);
+        $room->aksi($a, 'main', 4);
+        $room->refresh();
+        $this->assertSame('selesai', $room->status);
+        $this->assertSame([$a->id], $room->isi('pemenang_ids'));
+        $this->assertSame(1, $a->fresh()->skor);
+        $this->lihatSebagai($room, $b)->assertSee('habis duluan')->assertSee('Sisa kartu masing-masing');
+    }
+
+    public function test_habisin_waktu_habis_ambil_satu_dan_lewat(): void
+    {
+        [$room, [$a, $b]] = $this->room('habisin', 2);
+        $room->mulai();
+        $room = $this->mejaHabisin($room, [$a->id => [30, 31], $b->id => [32, 33]], 0, 'sambal', $a->id);
+        $this->travel(\App\Support\Game\Habisin::WAKTU_GILIRAN + 1)->seconds();
+        $room->periksa();
+        $room->refresh();
+        $this->assertSame($b->id, $room->isi('giliran'));
+        $this->assertCount(3, $room->isi('tangan')[$a->id]);
+        $this->assertSame('waktu', $room->isi('kejadian')['jenis']);
+    }
+
     public function test_hanya_host_yang_bisa_mulai_dan_lanjut(): void
     {
         [$room, [$hanif, $layali]] = $this->room('penyusup', 3);

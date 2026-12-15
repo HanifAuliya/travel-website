@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Support\Game\Aturan;
 use App\Support\Game\Desa;
 use App\Support\Game\Gaya;
+use App\Support\Game\Habisin;
 use App\Support\Game\Penyusup;
 use App\Support\Game\TruthDare;
 use Illuminate\Database\Eloquent\Model;
@@ -12,7 +13,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Room game kumpul-kumpul (Penyusup, Malam di Desa, Tebak Gaya, Truth or Dare). Tiap orang buka web di HP sendiri:
+ * Room game kumpul-kumpul (Penyusup, Malam di Desa, Tebak Gaya, Truth or Dare, Habisin!). Tiap orang buka web di HP sendiri:
  * HP buat lihat peran / kata rahasia & voting, keseruannya ngobrol langsung.
  * Perubahan fase selalu lewat kunci() supaya dua HP nggak memajukan game bersamaan.
  */
@@ -32,6 +33,7 @@ class GameRoom extends Model
         'desa' => ['Malam di Desa', '🌙', 5, 'Ada pengkhianat di antara warga. Malam hari pengkhianat beraksi, peramal menerawang, penjaga melindungi. Siang hari semua debat & voting siapa yang diusir.', Desa::class],
         'gaya' => ['Tebak Gaya', '🎭', 4, 'Dua tim gantian. Yang dapat giliran memperagakan kata di HP-nya tanpa ngomong, timnya nebak sebanyak mungkin dalam 60 detik.', Gaya::class],
         'truthdare' => ['Truth or Dare', '🍾', 3, 'Botol diputar, yang kena pilih Truth (jawab jujur) atau Dare (lakukan tantangan). Yang lain jadi saksi: sah atau nggak. Paling banyak tantangan sah, menang.', TruthDare::class],
+        'habisin' => ['Habisin!', '🃏', 2, 'Game kartu: buang kartu yang warna atau nilainya cocok, pakai kartu Lompat, Balik, +2, dan Bebas buat ngerjain temen. Sisa satu wajib teriak! Yang pertama habis kartunya menang.', Habisin::class],
     ];
 
     public function pemain(): HasMany

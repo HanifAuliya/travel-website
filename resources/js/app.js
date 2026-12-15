@@ -7,7 +7,7 @@ import {
 import L from 'leaflet';
 
 import heroVideo from './components/hero-video';
-import awards from './components/awards';
+import awards, { tembakKonfeti } from './components/awards';
 import petaJejak from './components/peta-jejak';
 import lightbox from './components/lightbox';
 import struk from './components/struk';
@@ -27,6 +27,7 @@ import { setupSuaraSkd } from './components/suara-skd';
 import 'sweetalert2/dist/sweetalert2.min.css';
 
 window.L = L;
+window.tembakKonfeti = tembakKonfeti;
 setupKonfirmasi();
 document.addEventListener('DOMContentLoaded', setupLoadingPindah);
 setupSuaraSkd();

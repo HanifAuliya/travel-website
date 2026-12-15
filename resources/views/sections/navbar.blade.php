@@ -6,7 +6,7 @@
     $menu = $diSkd || $diGame
         ? [
             [route('home'), '← Scrapbook', '📒 Balik ke Scrapbook Geng'],
-            [route('game'), 'Game', '🎮 Game Kumpul: Penyusup, Malam di Desa, Tebak Gaya, Truth or Dare'],
+            [route('game'), 'Game', '🎮 Game Kumpul: Penyusup, Malam di Desa, Tebak Gaya, Truth or Dare, Habisin!'],
             [route('skd'), 'Latihan SKD', '📚 Latihan SKD: Buat / Gabung Room'],
             [route('next-trip'), 'Next Trip', '✈️ Next Trip: Hitung Mundur & Rute'],
         ]
