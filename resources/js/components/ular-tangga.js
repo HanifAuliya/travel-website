@@ -35,13 +35,16 @@ export default function ularTangga({ posisi = {}, seq = 0 } = {}) {
             const perKotak = {};
             Object.entries(this.pos).forEach(([id, n]) => (perKotak[n] ??= []).push(id));
             Object.entries(perKotak).forEach(([n, ids]) => {
-                const [x, y] = titik(+n);
+                const r = ids.length > 1 ? 2.4 : 0;
+                // Tengah kelompok digeser ke dalam biar bidak di kotak pinggir nggak kepotong tepi papan
+                const [tx, ty] = titik(+n);
+                const x = Math.max(4.6 + r, Math.min(95.4 - r, tx));
+                const y = Math.max(5.6 + r, Math.min(93.6 - r, ty));
                 ids.forEach((id, i) => {
                     if (id === kecuali) return;
                     const el = this.bidak(id);
                     if (! el) return;
-                    const sudut = (i / ids.length) * Math.PI * 2 - Math.PI / 2;
-                    const r = ids.length > 1 ? 2.3 : 0;
+                    const sudut = (i / ids.length) * Math.PI * 2 + Math.PI; // berdua: kiri-kanan
                     el.classList.toggle('tanpa-transisi', ! halus);
                     el.style.left = `${x + Math.cos(sudut) * r}%`;
                     el.style.top = `${y + Math.sin(sudut) * r}%`;

@@ -100,16 +100,14 @@
                         @php
                             [$warnaBadan, $warnaBelang] = $U::WARNA_ULAR[$loop->index % count($U::WARNA_ULAR)];
                             $jalur = $U::jalurUlar($kepala, $ekor);
-                            [$hx, $hy] = $U::titik($kepala);
-                            [$ex, $ey] = $U::titik($ekor);
-                            $sudut = rad2deg(atan2($hy - $ey, $hx - $ex));
+                            [$hx, $hy, $sudut] = $U::kepalaUlar($kepala, $ekor);
                         @endphp
                         <g filter="url(#ut-bayang)" class="ular-ut" style="--d: {{ $loop->index * 0.37 }}s">
                             <path id="ut-jalur-{{ $kepala }}" d="{{ $jalur }}" fill="none" stroke="#1E1E1E" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
                             <path d="{{ $jalur }}" fill="none" stroke="{{ $warnaBadan }}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
                             <path d="{{ $jalur }}" fill="none" stroke="{{ $warnaBelang }}" stroke-width="3" stroke-dasharray="1.1 2.3" stroke-linejoin="round"/>
                             <path d="{{ $jalur }}" fill="none" stroke="#FFFFFF" stroke-opacity=".3" stroke-width=".6" stroke-linecap="round" transform="translate(-.5 -.5)"/>
-                            <g transform="translate({{ $hx }} {{ $hy }}) rotate({{ round($sudut, 1) }})">
+                            <g transform="translate({{ $hx }} {{ $hy }}) rotate({{ $sudut }})">
                                 <path class="lidah-ut" d="M2.6 0 L4.6 0 L5.5 -.7 M4.6 0 L5.5 .7" fill="none" stroke="#D9483B" stroke-width=".55" stroke-linecap="round"/>
                                 <ellipse cx=".4" cy="0" rx="3" ry="2.4" fill="{{ $warnaBadan }}" stroke="#1E1E1E" stroke-width=".7"/>
                                 @foreach ([-1, 1] as $s)

@@ -55,10 +55,42 @@ class UlarTangga extends Aturan
         for ($i = 0; $i <= 32; $i++) {
             $t = $i / 32;
             $o = sin($t * M_PI * 2 * $gelombang) * $liuk * sin($t * M_PI); // ujung-ujungnya lurus
-            $titik[] = round($x1 + $dx * $t + $nx * $o, 2) . ' ' . round($y1 + $dy * $t + $ny * $o, 2);
+            // Jaga badan tetap di dalam papan (tebal badan ±2,1 + garis tepi)
+            $x = max(3.2, min(96.8, $x1 + $dx * $t + $nx * $o));
+            $y = max(3.2, min(96.8, $y1 + $dy * $t + $ny * $o));
+            $titik[] = round($x, 2) . ' ' . round($y, 2);
         }
 
         return 'M' . implode(' L', $titik);
+    }
+
+    /**
+     * Posisi & arah hadap kepala ular [x, y, derajat]. Normalnya menghadap searah badan (menjauhi ekor);
+     * kalau kepala + lidahnya bakal keluar papan (ular di baris/kolom pinggir), kepalanya menoleh ke dalam.
+     */
+    public static function kepalaUlar(int $kepala, int $ekor): array
+    {
+        [$hx, $hy] = self::titik($kepala);
+        [$ex, $ey] = self::titik($ekor);
+        $dasar = rad2deg(atan2($hy - $ey, $hx - $ex));
+        $muat = function (float $deg) use ($hx, $hy): bool {
+            $r = deg2rad($deg);
+            foreach ([5.8, 3.6] as $jarak) { // ujung lidah & ujung kepala
+                [$x, $y] = [$hx + cos($r) * $jarak, $hy + sin($r) * $jarak];
+                if ($x < 1.5 || $x > 98.5 || $y < 1.5 || $y > 98.5) {
+                    return false;
+                }
+            }
+
+            return true;
+        };
+        foreach ([0, 40, -40, 80, -80, 120, -120, 180] as $geser) {
+            if ($muat($dasar + $geser)) {
+                return [$hx, $hy, round($dasar + $geser, 1)];
+            }
+        }
+
+        return [$hx, $hy, round($dasar, 1)];
     }
 
     public static function giliran(GameRoom $room): ?int
