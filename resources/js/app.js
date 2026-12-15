@@ -19,6 +19,7 @@ import kabarSkd, { setupKoneksi } from './components/kabar-skd';
 import obrolanSkd from './components/obrolan-skd';
 import pilihLokasi from './components/pilih-lokasi';
 import dengarSoal from './components/dengar-soal';
+import ularTangga, { daduUT } from './components/ular-tangga';
 import { setupReveal } from './components/reveal';
 import { setupCountdownChip } from './components/countdown-chip';
 import { setupKonfirmasi } from './components/konfirmasi';
@@ -45,6 +46,8 @@ Alpine.data('kabarSkd', kabarSkd);
 Alpine.data('obrolanSkd', obrolanSkd);
 Alpine.data('pilihLokasi', pilihLokasi);
 Alpine.data('dengarSoal', dengarSoal);
+Alpine.data('ularTangga', ularTangga);
+Alpine.data('daduUT', daduUT);
 setupKoneksi();
 
 // Ikon Lucide: render ulang setiap kali Livewire memperbarui halaman

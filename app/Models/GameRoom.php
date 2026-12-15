@@ -6,6 +6,7 @@ use App\Support\Game\Aturan;
 use App\Support\Game\Desa;
 use App\Support\Game\Gaya;
 use App\Support\Game\Habisin;
+use App\Support\Game\UlarTangga;
 use App\Support\Game\Penyusup;
 use App\Support\Game\TruthDare;
 use Illuminate\Database\Eloquent\Model;
@@ -57,6 +58,11 @@ class GameRoom extends Model
             'Buang kartu yang warna atau angkanya sama. Pakai +2, +4, Lompat, Balik, dan Bebas buat ngerjain temen.',
             'Sisa satu kartu wajib teriak "Sisa satu!". Yang pertama habis kartunya menang.',
         ]],
+        'ulartangga' => ['Ular Tangga klasik', 'Papan & dadu', '10–15 menit', [
+            'Semua bidak mulai di kotak 1. Gantian pencet dadu, bidak jalan sendiri kotak demi kotak.',
+            'Berhenti di kaki tangga → naik. Berhenti di kepala ular → meluncur turun sampai ekornya. Dapat 6 → lempar lagi!',
+            'Harus pas di kotak 100, kelebihan mantul mundur. Yang pertama sampai 100 menang.',
+        ]],
     ];
 
     /** jenis => [nama, emoji, min pemain, ringkasan, kelas aturan] */
@@ -66,6 +72,7 @@ class GameRoom extends Model
         'gaya' => ['Tebak Gaya', '🎭', 4, 'Dua tim gantian. Yang dapat giliran memperagakan kata di HP-nya tanpa ngomong, timnya nebak sebanyak mungkin dalam 60 detik.', Gaya::class],
         'truthdare' => ['Truth or Dare', '🍾', 3, 'Botol diputar, yang kena pilih Truth (jawab jujur) atau Dare (lakukan tantangan). Yang lain jadi saksi: sah atau nggak. Paling banyak tantangan sah, menang.', TruthDare::class],
         'habisin' => ['Habisin!', '🃏', 2, 'Game kartu: buang kartu yang warna atau nilainya cocok, pakai kartu Lompat, Balik, +2, dan Bebas buat ngerjain temen. Sisa satu wajib teriak! Yang pertama habis kartunya menang.', Habisin::class],
+        'ulartangga' => ['Ular Tangga', '🐍', 2, 'Gantian lempar dadu, bidakmu jalan di papan 1–100. Kena tangga naik, kena kepala ular meluncur turun! Dapat 6 lempar lagi. Yang pertama pas di kotak 100 menang.', UlarTangga::class],
     ];
 
     public function pemain(): HasMany
@@ -111,7 +118,7 @@ class GameRoom extends Model
     public const BISA_ONLINE = ['penyusup'];
 
     /** Game yang ruangannya selalu punya chat melayang (gelembung yang muncul lalu hilang). */
-    public const OBROLAN_MELAYANG = ['habisin'];
+    public const OBROLAN_MELAYANG = ['habisin', 'ulartangga'];
 
     public static function buat(string $jenis, bool $online = false): self
     {

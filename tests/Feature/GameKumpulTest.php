@@ -652,4 +652,115 @@ class GameKumpulTest extends TestCase
         Livewire::test(Main::class, ['room' => $room])->call('lanjut')->assertForbidden();
         $this->assertSame('lobi', $room->fresh()->status);
     }
+
+    // ---------------------------------------------------------------- Ular Tangga
+
+    /** Atur posisi & giliran langsung, lalu lempar dadu dengan angka tertentu. */
+    private function lemparUT(GameRoom $room, int $id, int $dadu, ?int $dari = null): GameRoom
+    {
+        $room->refresh();
+        if ($dari !== null) {
+            $room->forceFill(['data' => array_merge($room->data, ['posisi' => array_replace($room->data['posisi'], [$id => $dari]), 'giliran' => $id])])->save();
+        }
+        (new \App\Support\Game\UlarTangga)->lempar($room, $id, 'lempar', $dadu);
+
+        return $room->fresh();
+    }
+
+    public function test_ular_tangga_papan_dan_aturan(): void
+    {
+        $U = \App\Support\Game\UlarTangga::class;
+        // Papan: kotak 1 kiri bawah, 10 kanan bawah, 11 kanan baris kedua, 100 kiri atas
+        $this->assertSame([5, 95], $U::titik(1));
+        $this->assertSame([95, 95], $U::titik(10));
+        $this->assertSame([95, 85], $U::titik(11));
+        $this->assertSame([5, 5], $U::titik(100));
+        // Tangga selalu naik, ular selalu turun, nggak ada yang tabrakan
+        foreach ($U::TANGGA as $a => $b) {
+            $this->assertGreaterThan($a, $b);
+        }
+        foreach ($U::ULAR as $a => $b) {
+            $this->assertLessThan($a, $b);
+        }
+        $awal = array_merge(array_keys($U::TANGGA), array_keys($U::ULAR));
+        $this->assertSame(count($awal), count(array_unique($awal)));
+        $this->assertEmpty(array_intersect($awal, array_merge($U::TANGGA, $U::ULAR)));
+        $this->assertStringStartsWith('M' . implode(' ', $U::titik(40)), $U::jalurUlar(40, 3));
+
+        [$room, [$a, $b, $c]] = $this->room('ulartangga', 3);
+        $this->assertNull($room->mulai());
+        $room->refresh();
+        $this->assertSame([$a->id => 1, $b->id => 1, $c->id => 1], array_replace(array_fill_keys([$a->id, $b->id, $c->id], 0), $room->isi('posisi')));
+        $pertama = $room->isi('giliran');
+        $urutan = $room->isi('urutan');
+
+        // Bukan giliran → lempar ditolak
+        $bukan = collect([$a, $b, $c])->firstWhere('id', '!=', $pertama);
+        $room->aksi($bukan, 'lempar');
+        $this->assertSame(0, $room->fresh()->isi('seq'));
+
+        // Jalan biasa 1 → 3, giliran pindah
+        $room = $this->lemparUT($room, $pertama, 2, 1);
+        $this->assertSame(3, $room->isi('posisi')[$pertama]);
+        $this->assertSame(['jalan', [2, 3]], [$room->isi('kejadian')['jenis'], $room->isi('kejadian')['langkah']]);
+        $this->assertSame($urutan[1], $room->isi('giliran'));
+
+        // Kena kaki tangga 13 → 46
+        $room = $this->lemparUT($room, $urutan[1], 3, 10);
+        $this->assertSame(46, $room->isi('posisi')[$urutan[1]]);
+        $this->assertSame('tangga', $room->isi('kejadian')['jenis']);
+
+        // Kena kepala ular 99 → 41
+        $room = $this->lemparUT($room, $urutan[2], 4, 95);
+        $this->assertSame(['ular', 99, 41], [$room->isi('kejadian')['jenis'], $room->isi('kejadian')['mendarat'], $room->isi('posisi')[$urutan[2]]]);
+
+        // Dapat 6 → lempar lagi (giliran tetap)
+        $room = $this->lemparUT($room, $urutan[0], 6, 3);
+        $this->assertSame(9, $room->isi('posisi')[$urutan[0]]);
+        $this->assertTrue($room->isi('kejadian')['lagi']);
+        $this->assertSame($urutan[0], $room->isi('giliran'));
+
+        // Kelebihan → mantul: 97 + 5 = 98, 99, 100, 99, 98 (98 kotak biasa)
+        $room = $this->lemparUT($room, $urutan[0], 5, 97);
+        $this->assertSame([98, 99, 100, 99, 98], $room->isi('kejadian')['langkah']);
+        $this->assertSame(['mantul', 98], [$room->isi('kejadian')['jenis'], $room->isi('posisi')[$urutan[0]]]);
+
+        // Kelamaan → dadu dilempar otomatis
+        $room->forceFill(['data' => array_merge($room->data, ['giliran_at' => now()->subMinute()->toIso8601String()])])->save();
+        $sebelum = $room->isi('seq');
+        $siapa = $room->isi('giliran');
+        $room->periksa();
+        $room->refresh();
+        $this->assertSame($sebelum + 1, $room->isi('seq'));
+        $this->assertSame(['waktu', $siapa], [$room->isi('kejadian')['sebab'], $room->isi('kejadian')['pemain']]);
+
+        // Pas di 100 → menang
+        $room = $this->lemparUT($room, $urutan[1], 4, 96);
+        $this->assertSame('selesai', $room->status);
+        $this->assertSame([$urutan[1]], $room->isi('pemenang_ids'));
+        $this->assertSame(1, GamePemain::find($urutan[1])->skor);
+    }
+
+    public function test_ular_tangga_tampil_dan_lempar_lewat_hp(): void
+    {
+        [$room, [$a, $b]] = $this->room('ulartangga', 2);
+        $room->mulai();
+        $room->refresh();
+        $giliran = collect([$a, $b])->firstWhere('id', $room->isi('giliran'));
+        $lain = collect([$a, $b])->firstWhere('id', '!=', $giliran->id);
+
+        $this->lihatSebagai($room, $giliran)->assertOk()->assertSee('Lempar dadu!')->assertSee('FINIS')->assertSee('ut-jalur-99', false)
+            ->assertSee('Ayo 6!');
+        $this->lihatSebagai($room, $lain)->assertOk()->assertDontSee('Lempar dadu!')->assertSee('Giliran ' . $giliran->nama);
+
+        session(["game.pemain.{$room->id}" => $giliran->id]);
+        Livewire::test(Main::class, ['room' => $room])->call('aksi', 'lempar')->assertSee('Lemparan terakhir');
+        $this->assertSame(1, $room->fresh()->isi('seq'));
+
+        // Dua orang, satu keluar → sisanya menang
+        $room->refresh();
+        $lain->update(['keluar' => true]);
+        $room->periksa();
+        $this->assertSame('selesai', $room->fresh()->status);
+    }
 }

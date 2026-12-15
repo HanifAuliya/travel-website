@@ -9,8 +9,9 @@
         'gaya' => ['bg-[#FFE3DC]', 'text-charcoal-800'],
         'truthdare' => ['bg-sage-600 text-white', 'text-white/80'],
         'habisin' => ['bg-[#DCE8F5]', 'text-charcoal-800'],
+        'ulartangga' => ['bg-[#E3F0D8]', 'text-charcoal-800'],
     ];
-    $miring = ['-rotate-1', 'rotate-1', 'rotate-[0.5deg]', '-rotate-[0.5deg]', 'rotate-1'];
+    $miring = ['-rotate-1', 'rotate-1', 'rotate-[0.5deg]', '-rotate-[0.5deg]', 'rotate-1', '-rotate-1'];
 @endphp
 <main class="px-4 sm:px-8 pt-8 pb-20">
     <div class="max-w-6xl mx-auto">
@@ -32,7 +33,7 @@
                         @foreach ($JENIS as $kode => [$nama, $emoji, $min, $ringkasan])
                             @php [$mirip, $kategori, $durasi] = $KENALAN[$kode]; @endphp
                             <button type="button" wire:click="pilihJenis('{{ $kode }}')" wire:key="pilih-{{ $kode }}"
-                                    class="group tempel-masuk text-left rounded-3xl p-5 border-2 border-charcoal-900 shadow-[5px_5px_0_#1E1E1E] transition-transform hover:-translate-y-1.5 hover:rotate-0 hover:shadow-[7px_9px_0_#1E1E1E] {{ $gaya[$kode][0] }} {{ $miring[$loop->index % 5] }}"
+                                    class="group tempel-masuk text-left rounded-3xl p-5 border-2 border-charcoal-900 shadow-[5px_5px_0_#1E1E1E] transition-transform hover:-translate-y-1.5 hover:rotate-0 hover:shadow-[7px_9px_0_#1E1E1E] {{ $gaya[$kode][0] }} {{ $miring[$loop->index % 6] }}"
                                     style="--i: {{ $loop->index }}">
                                 <div class="flex items-start justify-between gap-3">
                                     <span class="text-5xl inline-block transition-transform group-hover:scale-110 group-hover:-rotate-6">{{ $emoji }}</span>

@@ -12,13 +12,17 @@ use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
 /**
- * Chat melayang di ruangan game (dipakai Habisin!): pesan muncul sebagai gelembung lalu hilang sendiri.
+ * Chat melayang di ruangan game (dipakai Habisin! & Ular Tangga): pesan muncul sebagai gelembung lalu hilang sendiri.
  * Komponen terpisah dari meja supaya ringan: browser cukup tanya "ada pesan baru setelah id X?" tiap 2 detik
  * tanpa render ulang HTML. Tampilannya sama dengan chat Latihan SKD (livewire.skd.obrolan + obrolan-skd.js).
  */
 class Obrolan extends Component
 {
-    public const CEPAT = ['😂', '🔥', '😱', 'Awas +4! 💥', 'Sisa satu tuh!', 'Ampun 🙏', 'GG 🏆'];
+    /** Tombol cepat per game */
+    public const CEPAT = [
+        'habisin' => ['😂', '🔥', '😱', 'Awas +4! 💥', 'Sisa satu tuh!', 'Ampun 🙏', 'GG 🏆'],
+        'ulartangga' => ['😂', '🔥', '😱', 'Ayo 6! 🎲', 'Dipatok ular 🐍', 'Naik tangga 🪜', 'GG 🏆'],
+    ];
 
     #[Locked]
     public int $roomId;
@@ -80,7 +84,7 @@ class Obrolan extends Component
     public function render()
     {
         return view('livewire.skd.obrolan', [
-            'sayaId' => $this->saya()?->id, 'batas' => GameObrolan::BATAS_HURUF, 'cepat' => self::CEPAT,
+            'sayaId' => $this->saya()?->id, 'batas' => GameObrolan::BATAS_HURUF, 'cepat' => self::CEPAT[\App\Models\GameRoom::query()->whereKey($this->roomId)->value('jenis')] ?? self::CEPAT['habisin'],
         ]);
     }
 }

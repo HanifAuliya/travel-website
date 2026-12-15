@@ -77,6 +77,11 @@ const EFEK = {
         for (let i = 0; i < 10; i++) desis(i * 0.045, 0.05, { dari: 200, ke: 300, keras: 0.12 });
         [523, 659, 784].forEach((f) => nada(f, 0.5, 0.45, { jenis: 'triangle', keras: 0.14 }));
     },
+    // Ular Tangga: dadu dikocok (kletak-kletuk), bidak melangkah, naik tangga, meluncur di ular
+    dadu: () => { [0, 0.07, 0.15, 0.26, 0.4, 0.58].forEach((t, i) => { desis(t, 0.05, { dari: 1800, ke: 2600, keras: 0.16 }); nada(300 + i * 37, t, 0.04, { jenis: 'square', keras: 0.05 }); }); },
+    langkah: () => nada(740, 0, 0.06, { jenis: 'triangle', keras: 0.14, ke: 990 }),
+    naik: () => { [523, 587, 659, 784, 880, 1047, 1175].forEach((f, i) => nada(f, i * 0.12, 0.14, { jenis: 'triangle', keras: 0.15 })); },
+    turun: () => { desis(0, 0.5, { dari: 300, ke: 2400, keras: 0.1 }); nada(880, 0.3, 1.1, { jenis: 'sawtooth', keras: 0.08, ke: 110 }); },
     // hasil akhir: fanfare
     menang: () => {
         [[523, 0], [659, 0.14], [784, 0.28], [1047, 0.42]].forEach(([f, t]) => nada(f, t, 0.22, { jenis: 'square', keras: 0.09 }));
