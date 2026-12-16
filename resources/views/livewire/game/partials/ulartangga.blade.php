@@ -15,7 +15,9 @@
     $WARNA = ['#FF6B4A', '#4A7FB5', '#4A7C59', '#E8A33D', '#8E5BB5', '#C2185B', '#2BB5B0', '#1E1E1E'];
     $warnaBidak = fn ($id) => $WARNA[array_search($id, $urutan, true) % 8] ?? '#1E1E1E';
     // Warna kotak: tiap baris punya nada sendiri, kotak selang-seling terang/gelap
-    $NADA = [['#E3F0D8', '#C9E2B8'], ['#FFF1CF', '#FBDD95'], ['#FFE3DC', '#FFC2B2'], ['#DCE8F5', '#B9D2EC'], ['#EFE3F7', '#D9C3EC']];
+    $NADA = [['#D4EDB9', '#B5DD8E'], ['#FFF0BE', '#FFD978'], ['#FFD9CC', '#FFB59E'], ['#CFE6FA', '#A6CEF2'], ['#E9DAFA', '#CFB6F0']];
+    // Hiasan kecil di beberapa kotak biasa (posisinya tetap)
+    $HIASAN = [7 => 'bunga', 16 => 'jamur', 22 => 'batu', 29 => 'rumput', 37 => 'bunga', 48 => 'jamur', 57 => 'rumput', 61 => 'batu', 68 => 'bunga', 79 => 'jamur', 84 => 'rumput', 97 => 'bunga', 35 => 'kupu', 72 => 'kupu'];
     $daftarUlar = array_keys($U::ULAR);
     $riwayat = $room->isi('riwayat', []);
 @endphp
@@ -47,7 +49,16 @@
     <div class="grid lg:grid-cols-12 gap-6 items-start">
         {{-- ================= PAPAN ================= --}}
         <div class="lg:col-span-8">
-            <div class="papan-ut relative mx-auto w-full max-w-[640px] aspect-square rounded-[1.4rem] border-[3px] border-charcoal-900 shadow-[7px_7px_0_#1E1E1E] overflow-hidden bg-cream-50">
+            <div class="bingkai-ut relative mx-auto w-full max-w-[660px] p-[2.2%] rounded-[1.8rem] border-[3px] border-charcoal-900 shadow-[7px_7px_0_#1E1E1E]">
+            @foreach (['top-[-1.2%] left-[-1.2%]', 'top-[-1.2%] right-[-1.2%] -scale-x-100', 'bottom-[-1.2%] left-[-1.2%] -scale-y-100', 'bottom-[-1.2%] right-[-1.2%] -scale-100'] as $sudutDaun)
+                <svg viewBox="0 0 40 40" class="absolute {{ $sudutDaun }} w-[11%] z-20 pointer-events-none daun-ut" aria-hidden="true">
+                    <path d="M4 4 C14 2 22 8 24 18 C14 18 6 12 4 4 Z" fill="#4A9C5A" stroke="#1E1E1E" stroke-width="1.4" stroke-linejoin="round"/>
+                    <path d="M4 4 C2 14 8 22 18 24 C18 14 12 6 4 4 Z" fill="#6DBB6A" stroke="#1E1E1E" stroke-width="1.4" stroke-linejoin="round"/>
+                    <path d="M4 4 L20 16 M4 4 L16 20" stroke="#1E1E1E" stroke-opacity=".4" stroke-width="1"/>
+                    <circle cx="6" cy="6" r="3.2" fill="#FF6B4A" stroke="#1E1E1E" stroke-width="1.2"/><circle cx="6" cy="6" r="1.2" fill="#FFE38A"/>
+                </svg>
+            @endforeach
+            <div class="papan-ut relative w-full aspect-square rounded-[1.1rem] border-[3px] border-charcoal-900 overflow-hidden bg-[#FDF6E3]">
                 {{-- Kotak-kotak --}}
                 <div class="absolute inset-0 grid grid-cols-10 grid-rows-10">
                     @for ($baris = 9; $baris >= 0; $baris--)
@@ -57,8 +68,36 @@
                                 $nada = $NADA[$baris % 5][($n + $baris) % 2];
                                 $khusus = isset($U::TANGGA[$n]) ? 'tangga' : (isset($U::ULAR[$n]) ? 'ular' : null);
                             @endphp
-                            <div class="kotak-ut relative border-[0.5px] border-charcoal-900/15" style="background: {{ $n === 100 ? '#F4B942' : $nada }}">
-                                <span @class(['absolute top-[6%] left-[8%] font-display font-extrabold leading-none text-[clamp(7px,1.9vw,13px)]', 'text-charcoal-900/55' => $n !== 100])>{{ $n }}</span>
+                            <div class="kotak-ut relative">
+                                <div class="kotak-ut-isi absolute inset-[4%] rounded-[16%]" style="--nada: {{ $n === 100 ? '#F4B942' : $nada }}"></div>
+                                @if (isset($HIASAN[$n]))
+                                    <svg viewBox="0 0 20 20" class="absolute right-[8%] bottom-[8%] w-[38%] h-[38%] opacity-80 {{ $HIASAN[$n] === 'kupu' ? 'kupu-ut' : '' }}" aria-hidden="true">
+                                        @switch($HIASAN[$n])
+                                            @case('bunga')
+                                                <path d="M10 18 V11" stroke="#3F8E55" stroke-width="1.4"/>
+                                                @foreach ([0, 72, 144, 216, 288] as $r)<ellipse cx="10" cy="6" rx="2" ry="3" transform="rotate({{ $r }} 10 9)" fill="#FFFFFF" stroke="#1E1E1E" stroke-width=".7"/>@endforeach
+                                                <circle cx="10" cy="9" r="1.8" fill="#F4B942" stroke="#1E1E1E" stroke-width=".7"/>
+                                                @break
+                                            @case('jamur')
+                                                <path d="M7.5 18 V12 H12.5 V18 Z" fill="#FFF6E3" stroke="#1E1E1E" stroke-width=".8"/>
+                                                <path d="M3 12 Q10 1 17 12 Z" fill="#E0533A" stroke="#1E1E1E" stroke-width=".8" stroke-linejoin="round"/>
+                                                <circle cx="8" cy="8" r="1.2" fill="#FFFFFF"/><circle cx="12.5" cy="9.5" r=".9" fill="#FFFFFF"/>
+                                                @break
+                                            @case('batu')
+                                                <path d="M2 18 Q3 11 9 11 Q16 10 18 18 Z" fill="#B9B9B9" stroke="#1E1E1E" stroke-width=".8" stroke-linejoin="round"/>
+                                                <path d="M6 14 Q9 13 11 14" stroke="#FFFFFF" stroke-opacity=".7" stroke-width=".8" fill="none"/>
+                                                @break
+                                            @case('rumput')
+                                                <path d="M3 18 Q5 10 6 8 Q7 13 8 18 M8 18 Q10 6 11 4 Q12 11 13 18 M12 18 Q15 11 17 9 Q16 14 17 18" fill="#4A9C5A" stroke="#1E1E1E" stroke-width=".7" stroke-linejoin="round"/>
+                                                @break
+                                            @case('kupu')
+                                                <path d="M10 10 Q4 2 3 8 Q3 12 10 10 Q16 2 17 8 Q17 12 10 10 Q5 16 6 13 Z M10 10 Q15 16 14 13 Z" fill="#8E5BB5" stroke="#1E1E1E" stroke-width=".7" stroke-linejoin="round"/>
+                                                <path d="M10 7 V14" stroke="#1E1E1E" stroke-width="1"/>
+                                                @break
+                                        @endswitch
+                                    </svg>
+                                @endif
+                                <span @class(['absolute top-[9%] left-[10%] font-display font-extrabold leading-none text-[clamp(7px,1.9vw,13px)]', 'text-charcoal-900/60' => $n !== 100])>{{ $n }}</span>
                                 @if ($n === 100)
                                     <span class="absolute inset-0 flex flex-col items-center justify-center pt-[18%]"><span class="text-[clamp(14px,4vw,26px)] mahkota-ut">👑</span><span class="font-display font-extrabold text-[clamp(5px,1.3vw,9px)]">FINIS</span></span>
                                 @elseif ($n === 1)
@@ -73,6 +112,7 @@
                 <svg viewBox="0 0 100 100" class="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
                     <defs>
                         <filter id="ut-bayang" x="-20%" y="-20%" width="140%" height="140%"><feDropShadow dx=".5" dy=".7" stdDeviation=".25" flood-color="#1E1E1E" flood-opacity=".35"/></filter>
+                        <linearGradient id="ut-kayu" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#E8B86D"/><stop offset="1" stop-color="#A86A2C"/></linearGradient>
                     </defs>
                     @foreach ($U::TANGGA as $kaki => $puncak)
                         @php
@@ -90,7 +130,7 @@
                             @endfor
                             @foreach ([1, -1] as $sisi)
                                 <line x1="{{ $x1 + $nx * $sisi }}" y1="{{ $y1 + $ny * $sisi }}" x2="{{ $x2 + $nx * $sisi }}" y2="{{ $y2 + $ny * $sisi }}" stroke="#1E1E1E" stroke-width="2" stroke-linecap="round"/>
-                                <line x1="{{ $x1 + $nx * $sisi }}" y1="{{ $y1 + $ny * $sisi }}" x2="{{ $x2 + $nx * $sisi }}" y2="{{ $y2 + $ny * $sisi }}" stroke="#B7791F" stroke-width="1.15" stroke-linecap="round"/>
+                                <line x1="{{ $x1 + $nx * $sisi }}" y1="{{ $y1 + $ny * $sisi }}" x2="{{ $x2 + $nx * $sisi }}" y2="{{ $y2 + $ny * $sisi }}" stroke="url(#ut-kayu)" stroke-width="1.15" stroke-linecap="round"/>
                             @endforeach
                         </g>
                         <path id="ut-jalur-{{ $kaki }}" d="M{{ $x1 }} {{ $y1 }} L{{ $x2 }} {{ $y2 }}" fill="none" stroke="none"/>
@@ -99,20 +139,110 @@
                     @foreach ($U::ULAR as $kepala => $ekor)
                         @php
                             [$warnaBadan, $warnaBelang] = $U::WARNA_ULAR[$loop->index % count($U::WARNA_ULAR)];
-                            $jalur = $U::jalurUlar($kepala, $ekor);
+                            [$pola, $bentuk, $mata, $tebal] = $U::GAYA_ULAR[$loop->index % count($U::GAYA_ULAR)];
+                            $titikBadan = $U::badanUlar($kepala, $ekor);
+                            $jalur = $U::pathTitik($titikBadan);
+                            $badanUtama = $U::pathTitik(array_slice($titikBadan, 0, 26));
+                            // Makin ke ekor makin kecil: [dari, sampai, skala tebal]
+                            $ruas = [[0, 26, 1], [25, 29, .8], [28, 31, .58], [30, 33, .36]];
                             [$hx, $hy, $sudut] = $U::kepalaUlar($kepala, $ekor);
+                            [$tx, $ty] = end($titikBadan);
                         @endphp
                         <g filter="url(#ut-bayang)" class="ular-ut" style="--d: {{ $loop->index * 0.37 }}s">
-                            <path id="ut-jalur-{{ $kepala }}" d="{{ $jalur }}" fill="none" stroke="#1E1E1E" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="{{ $jalur }}" fill="none" stroke="{{ $warnaBadan }}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
-                            <path d="{{ $jalur }}" fill="none" stroke="{{ $warnaBelang }}" stroke-width="3" stroke-dasharray="1.1 2.3" stroke-linejoin="round"/>
-                            <path d="{{ $jalur }}" fill="none" stroke="#FFFFFF" stroke-opacity=".3" stroke-width=".6" stroke-linecap="round" transform="translate(-.5 -.5)"/>
+                            <path id="ut-jalur-{{ $kepala }}" d="{{ $jalur }}" fill="none" stroke="none"/>
+                            @foreach ($ruas as [$a, $b, $sk])
+                                <path d="{{ $U::pathTitik(array_slice($titikBadan, $a, $b - $a)) }}" fill="none" stroke="#1E1E1E" stroke-width="{{ $tebal * $sk + 1.2 }}" stroke-linecap="round" stroke-linejoin="round"/>
+                            @endforeach
+                            @if ($pola === 'sisik' && $loop->index % 2)
+                                <circle cx="{{ $tx }}" cy="{{ $ty }}" r=".9" fill="#E8C07A" stroke="#1E1E1E" stroke-width=".35"/>
+                            @endif
+                            @foreach ($ruas as [$a, $b, $sk])
+                                <path d="{{ $U::pathTitik(array_slice($titikBadan, $a, $b - $a)) }}" fill="none" stroke="{{ $warnaBadan }}" stroke-width="{{ $tebal * $sk }}" stroke-linecap="round" stroke-linejoin="round"/>
+                            @endforeach
+                            {{-- Pola kulit (tiap ular beda) --}}
+                            @switch($pola)
+                                @case('belang')
+                                    <path d="{{ $badanUtama }}" fill="none" stroke="{{ $warnaBelang }}" stroke-width="{{ $tebal }}" stroke-dasharray="1.1 2.3" stroke-linejoin="round"/>
+                                    @break
+                                @case('cincin')
+                                    <path d="{{ $badanUtama }}" fill="none" stroke="{{ $warnaBelang }}" stroke-width="{{ $tebal }}" stroke-dasharray="1.6 2.6" stroke-linejoin="round"/>
+                                    <path d="{{ $badanUtama }}" fill="none" stroke="#1E1E1E" stroke-width="{{ $tebal }}" stroke-dasharray=".55 3.65" stroke-dashoffset="-.5" stroke-linejoin="round"/>
+                                    <path d="{{ $badanUtama }}" fill="none" stroke="#1E1E1E" stroke-width="{{ $tebal }}" stroke-dasharray=".55 3.65" stroke-dashoffset="-2.6" stroke-linejoin="round"/>
+                                    @break
+                                @case('punggung')
+                                    <path d="{{ $badanUtama }}" fill="none" stroke="{{ $warnaBelang }}" stroke-width="{{ $tebal * .32 }}" stroke-linecap="round" stroke-linejoin="round"/>
+                                    <path d="{{ $badanUtama }}" fill="none" stroke="#1E1E1E" stroke-opacity=".55" stroke-width=".55" stroke-dasharray=".01 1.6" stroke-linecap="round"/>
+                                    @break
+                                @case('bintik')
+                                    <path d="{{ $badanUtama }}" fill="none" stroke="{{ $warnaBelang }}" stroke-width="{{ $tebal * .55 }}" stroke-dasharray=".01 2.2" stroke-linecap="round"/>
+                                    @break
+                                @case('sisik')
+                                    <path d="{{ $badanUtama }}" fill="none" stroke="{{ $warnaBelang }}" stroke-opacity=".55" stroke-width="{{ $tebal }}" stroke-dasharray=".3 .7" stroke-linejoin="round"/>
+                                    <path d="{{ $badanUtama }}" fill="none" stroke="#FFF3C9" stroke-opacity=".7" stroke-width="{{ $tebal * .3 }}" stroke-linecap="round" stroke-linejoin="round"/>
+                                    @break
+                                @case('kobra')
+                                    <path d="{{ $badanUtama }}" fill="none" stroke="{{ $warnaBelang }}" stroke-width="{{ $tebal * .5 }}" stroke-dasharray="2.4 1.2" stroke-linejoin="round"/>
+                                    @break
+                                @case('zebra')
+                                    <path d="{{ $badanUtama }}" fill="none" stroke="{{ $warnaBelang }}" stroke-width="{{ $tebal }}" stroke-dasharray=".55 .75" stroke-linejoin="round"/>
+                                    @break
+                                @case('totol')
+                                    <path d="{{ $badanUtama }}" fill="none" stroke="{{ $warnaBelang }}" stroke-width="{{ $tebal * .62 }}" stroke-dasharray=".01 3" stroke-linecap="round"/>
+                                    <path d="{{ $badanUtama }}" fill="none" stroke="{{ $warnaBelang }}" stroke-opacity=".7" stroke-width="{{ $tebal * .3 }}" stroke-dasharray=".01 3" stroke-dashoffset="-1.5" stroke-linecap="round"/>
+                                    @break
+                                @case('hati')
+                                    <path d="{{ $badanUtama }}" fill="none" stroke="{{ $warnaBelang }}" stroke-width="{{ $tebal * .5 }}" stroke-dasharray=".01 2.6" stroke-linecap="round"/>
+                                    <path d="{{ $badanUtama }}" fill="none" stroke="{{ $warnaBelang }}" stroke-width="{{ $tebal * .5 }}" stroke-dasharray=".01 2.6" stroke-dashoffset="-.45" stroke-linecap="round" transform="translate(.25 -.25)"/>
+                                    @break
+                            @endswitch
+                            {{-- Kilap punggung --}}
+                            <path d="{{ $badanUtama }}" fill="none" stroke="#FFFFFF" stroke-opacity=".28" stroke-width=".55" stroke-linecap="round" transform="translate(-.45 -.45)"/>
+
+                            {{-- Kepala --}}
                             <g transform="translate({{ $hx }} {{ $hy }}) rotate({{ $sudut }})">
                                 <path class="lidah-ut" d="M2.6 0 L4.6 0 L5.5 -.7 M4.6 0 L5.5 .7" fill="none" stroke="#D9483B" stroke-width=".55" stroke-linecap="round"/>
-                                <ellipse cx=".4" cy="0" rx="3" ry="2.4" fill="{{ $warnaBadan }}" stroke="#1E1E1E" stroke-width=".7"/>
+                                @switch($bentuk)
+                                    @case('kobra')
+                                        <ellipse cx="-1" cy="0" rx="2.6" ry="3.9" fill="{{ $warnaBadan }}" stroke="#1E1E1E" stroke-width=".7"/>
+                                        <ellipse cx="-1.1" cy="0" rx="1.4" ry="2.6" fill="{{ $warnaBelang }}" opacity=".85"/>
+                                        <ellipse cx=".6" cy="0" rx="2.6" ry="2" fill="{{ $warnaBadan }}" stroke="#1E1E1E" stroke-width=".7"/>
+                                        @break
+                                    @case('segitiga')
+                                        <path d="M3.4 0 Q2.6 2.5 -1.4 2.7 Q-2.6 0 -1.4 -2.7 Q2.6 -2.5 3.4 0 Z" fill="{{ $warnaBadan }}" stroke="#1E1E1E" stroke-width=".7" stroke-linejoin="round"/>
+                                        <path d="M-.6 -1.2 L1.4 0 L-.6 1.2" fill="none" stroke="{{ $warnaBelang }}" stroke-width=".45" stroke-linecap="round" stroke-linejoin="round"/>
+                                        @break
+                                    @case('tanduk')
+                                        @foreach ([-1, 1] as $s)
+                                            <path d="M-.8 {{ $s * 1.7 }} L-2.6 {{ $s * 3.1 }} L-.1 {{ $s * 2.1 }} Z" fill="#FFF3C9" stroke="#1E1E1E" stroke-width=".4" stroke-linejoin="round"/>
+                                        @endforeach
+                                        <ellipse cx=".4" cy="0" rx="3" ry="2.4" fill="{{ $warnaBadan }}" stroke="#1E1E1E" stroke-width=".7"/>
+                                        @break
+                                    @case('imut')
+                                        <ellipse cx=".3" cy="0" rx="3.1" ry="2.6" fill="{{ $warnaBadan }}" stroke="#1E1E1E" stroke-width=".7"/>
+                                        <g transform="translate(-1.9 -2.1) rotate(-30)">
+                                            <path d="M0 0 L-1.2 -.8 L-1.2 .8 Z M0 0 L1.2 -.8 L1.2 .8 Z" fill="#FF6B9A" stroke="#1E1E1E" stroke-width=".3" stroke-linejoin="round"/>
+                                            <circle r=".35" fill="#FF6B9A" stroke="#1E1E1E" stroke-width=".25"/>
+                                        </g>
+                                        @break
+                                    @default
+                                        <ellipse cx=".4" cy="0" rx="3" ry="2.4" fill="{{ $warnaBadan }}" stroke="#1E1E1E" stroke-width=".7"/>
+                                @endswitch
                                 @foreach ([-1, 1] as $s)
-                                    <circle cx="1.3" cy="{{ $s * 1.05 }}" r=".72" fill="#FFFEFA" stroke="#1E1E1E" stroke-width=".3"/>
-                                    <circle cx="1.55" cy="{{ $s * 1.05 }}" r=".36" fill="#1E1E1E" class="mata-ut"/>
+                                    @if ($mata === 'ngantuk')
+                                        <circle cx="1.3" cy="{{ $s * 1.05 }}" r=".7" fill="#FFFEFA" stroke="#1E1E1E" stroke-width=".3"/>
+                                        <circle cx="1.5" cy="{{ $s * 1.05 }}" r=".33" fill="#1E1E1E"/>
+                                        <path d="M.62 {{ $s * 1.05 }} A.7 .7 0 0 1 1.98 {{ $s * 1.05 }} Z" transform="rotate({{ $s > 0 ? 180 : 0 }} 1.3 {{ $s * 1.05 }})" fill="{{ $warnaBadan }}" stroke="#1E1E1E" stroke-width=".25"/>
+                                    @elseif ($mata === 'imut')
+                                        <circle cx="1.3" cy="{{ $s * 1.1 }}" r=".85" fill="#1E1E1E" class="mata-ut"/>
+                                        <circle cx="1.55" cy="{{ $s * 1.1 - .3 }}" r=".3" fill="#FFFFFF"/>
+                                        <ellipse cx=".2" cy="{{ $s * 1.75 }}" rx=".5" ry=".3" fill="#FF8FB3" opacity=".8"/>
+                                    @else
+                                        <circle cx="1.3" cy="{{ $s * 1.05 }}" r=".72" fill="{{ $mata === 'galak' ? '#FFE38A' : '#FFFEFA' }}" stroke="#1E1E1E" stroke-width=".3"/>
+                                        <ellipse cx="1.55" cy="{{ $s * 1.05 }}" rx="{{ $mata === 'galak' ? .16 : .36 }}" ry=".36" fill="#1E1E1E" class="mata-ut"/>
+                                        @if ($mata === 'galak')
+                                            <path d="M.5 {{ $s * 1.95 }} L2.1 {{ $s * 1.25 }}" stroke="#1E1E1E" stroke-width=".4" stroke-linecap="round"/>
+                                        @endif
+                                    @endif
                                 @endforeach
                             </g>
                         </g>
@@ -141,6 +271,7 @@
                         </div>
                     </template>
                 </div>
+            </div>
             </div>
             {{-- Kejadian baru → semua HP memutar animasinya --}}
             @if ($kej)
@@ -219,6 +350,7 @@
                                         @case('menang') sampai 100 👑 @break
                                         @default jalan ke {{ $r['ke'] }}
                                     @endswitch
+                                    @if (! empty($r['geser'])) · nyenggol {{ collect($r['geser'])->map($namaDari)->implode(' & ') }} 💥 @endif
                                     @if (($r['sebab'] ?? '') === 'waktu') <span class="text-stone-400 text-xs">(otomatis)</span> @endif
                                 </span>
                             </li>

@@ -741,6 +741,37 @@ class GameKumpulTest extends TestCase
         $this->assertSame(1, GamePemain::find($urutan[1])->skor);
     }
 
+    public function test_ular_tangga_senggol_dan_gambar_ular(): void
+    {
+        $U = \App\Support\Game\UlarTangga::class;
+        // Tiap ular punya gaya sendiri & badannya nggak keluar papan
+        $this->assertSame(count($U::GAYA_ULAR), count(array_unique(array_map('serialize', $U::GAYA_ULAR))));
+        $this->assertGreaterThanOrEqual(count($U::ULAR), count($U::GAYA_ULAR));
+        foreach ($U::ULAR as $kepala => $ekor) {
+            foreach ($U::badanUlar($kepala, $ekor) as [$x, $y]) {
+                $this->assertTrue($x >= 4.6 && $x <= 95.4 && $y >= 4.6 && $y <= 95.4, "ular {$kepala} keluar papan");
+            }
+        }
+
+        [$room, [$a, $b, $c]] = $this->room('ulartangga', 3);
+        $room->mulai();
+        $room = $this->mejaJuragan($room, ['posisi' => [$a->id => 8, $b->id => 10, $c->id => 10], 'urutan' => [$a->id, $b->id, $c->id]]);
+
+        // A mendarat di 10 → B & C (yang duluan di situ) mundur ke 9
+        $room = $this->lemparUT($room, $a->id, 2, 8);
+        $this->assertSame([10, 9, 9], [$room->isi('posisi')[$a->id], $room->isi('posisi')[$b->id], $room->isi('posisi')[$c->id]]);
+        $this->assertSame([$b->id, $c->id], array_column($room->isi('kejadian')['geser'], 'pemain'));
+        $this->assertSame([$b->id, $c->id], $room->isi('riwayat')[0]['geser']);
+
+        // Mendarat di kotak kosong → nggak ada yang kesenggol
+        $room = $this->lemparUT($room, $b->id, 2, 9);
+        $this->assertSame(11, $room->isi('posisi')[$b->id]);
+        $this->assertSame([], $room->isi('kejadian')['geser']);
+
+        session(["game.pemain.{$room->id}" => $a->id]);
+        $this->lihatSebagai($room->fresh(), $a)->assertOk()->assertSee('nyenggol');
+    }
+
     public function test_ular_tangga_tampil_dan_lempar_lewat_hp(): void
     {
         [$room, [$a, $b]] = $this->room('ulartangga', 2);

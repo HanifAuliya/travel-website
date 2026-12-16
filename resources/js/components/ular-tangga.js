@@ -113,7 +113,9 @@ export default function ularTangga({ posisi = {}, seq = 0 } = {}) {
             await tunggu(geser ? 200 : 1000);
 
             // 2. Sinkronkan dulu posisi semua orang (kalau ada kejadian yang kelewat)
-            this.pos = { ...this.pos, ...Object.fromEntries(Object.entries(posisi).filter(([p]) => p !== id)) };
+            const digeser = (k.geser ?? []).map((g) => String(g.pemain));
+            this.pos = { ...this.pos, ...Object.fromEntries(Object.entries(posisi).filter(([p]) => p !== id && ! digeser.includes(p))) };
+            digeser.forEach((p) => (this.pos[p] = k.ke)); // masih di kotaknya sampai kesenggol
             this.pos[id] = k.dari;
             this.tata();
 
@@ -147,6 +149,23 @@ export default function ularTangga({ posisi = {}, seq = 0 } = {}) {
             this.pos[id] = k.ke;
             this.tata(true);
             this.lompat(id);
+
+            // 5. Nyenggol yang udah duluan di kotak itu → mundur satu
+            if (k.geser?.length) {
+                await tunggu(250);
+                const korban = k.geser.map((g) => this.bidak(String(g.pemain))?.dataset.nama ?? '').join(' & ');
+                this.tampilkan(`💥 ${nama} nyenggol ${korban}! mundur ke ${k.ke - 1}`, 'bg-[#8E5BB5] text-white');
+                window.suara?.('salah');
+                for (const g of k.geser) {
+                    const p = String(g.pemain);
+                    this.bidak(p)?.firstElementChild?.classList.add('goyang-salah');
+                    this.pos[p] = g.ke;
+                }
+                this.tata(true);
+                k.geser.forEach((g) => this.lompat(String(g.pemain)));
+                await tunggu(600);
+                k.geser.forEach((g) => this.bidak(String(g.pemain))?.firstElementChild?.classList.remove('goyang-salah'));
+            }
 
             if (k.jenis === 'menang') {
                 this.tampilkan(`👑 ${nama} sampai 100!`, 'bg-charcoal-900 text-white');

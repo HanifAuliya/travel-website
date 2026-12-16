@@ -1,11 +1,11 @@
 {{-- Obrolan room (mode online): buat debat siapa penyusupnya. Tersimpan, jadi bisa dibaca ulang. --}}
-<div class="relative bg-white rounded-3xl p-5 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] mt-8">
+<div class="relative bg-white rounded-3xl p-5 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] mt-8 lg:mt-0 lg:flex lg:flex-col lg:h-[calc(100vh-9rem)]">
     <div class="washi-tape washi-tape-sage"></div>
     <h3 class="font-display text-lg font-extrabold mb-3">💬 Obrolan room</h3>
 
     @php $terakhirId = $obrolan->last()?->id ?? 0; @endphp
     <div wire:key="obrolan-{{ $terakhirId }}" x-data x-init="$el.scrollTop = $el.scrollHeight"
-         class="max-h-72 overflow-y-auto space-y-2 pr-1" aria-live="polite">
+         class="max-h-72 lg:max-h-none lg:flex-1 lg:min-h-0 overflow-y-auto space-y-2 pr-1" aria-live="polite">
         @forelse ($obrolan as $c)
             @php $p = $pemain->firstWhere('id', $c->pemain_id); $punyaku = $c->pemain_id === $saya->id; @endphp
             <div @class(['flex items-end gap-2', 'flex-row-reverse' => $punyaku])>

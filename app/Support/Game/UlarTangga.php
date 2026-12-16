@@ -10,6 +10,7 @@ use Illuminate\Support\Collection;
 /**
  * Ular Tangga: papan 1–100, gantian lempar dadu. Kena kaki tangga → naik; kena kepala ular → turun.
  * Dapat 6 → lempar lagi. Harus pas di 100; kelebihan → mantul mundur. Yang pertama sampai 100 menang.
+ * Berhenti di kotak yang udah ada orangnya → orang itu kesenggol mundur satu kotak.
  *
  * Dadu dilempar di server (random_int) biar nggak bisa dicurangi. Tiap lemparan dicatat sebagai "kejadian"
  * (langkah demi langkah) supaya semua HP bisa memutar animasi yang sama.
@@ -26,8 +27,24 @@ class UlarTangga extends Aturan
 
     /** Warna badan ular (berurutan sesuai ULAR): [badan, belang] */
     public const WARNA_ULAR = [
-        ['#4A7C59', '#9BC4A6'], ['#FF6B4A', '#FFC2B2'], ['#4A7FB5', '#A9CBEB'], ['#8E5BB5', '#D4B8EA'],
-        ['#E8A33D', '#FBE1AE'], ['#2F5A3B', '#7FB08C'], ['#D9483B', '#F7B4AC'], ['#3A6EA5', '#9DC2E8'], ['#C2185B', '#F4A6C6'],
+        ['#4A9C5A', '#C8E6A0'], ['#E0533A', '#FFD25E'], ['#3A6EA5', '#BFE0FA'], ['#8E5BB5', '#F2D8FF'],
+        ['#E8A33D', '#7A4A1E'], ['#2F5A3B', '#E8D8A8'], ['#D9483B', '#FFFFFF'], ['#2BB5B0', '#1E5E5B'], ['#EC6FA4', '#FFE3EF'],
+    ];
+
+    /**
+     * Gaya tiap ular biar nggak ada yang kembar: [pola kulit, bentuk kepala, mata, tebal, gelombang, liuk].
+     * pola: belang|cincin|punggung|bintik|sisik|kobra|zebra|totol|hati.
+     */
+    public const GAYA_ULAR = [
+        ['belang', 'bulat', 'biasa', 3.0, 1.0, 1.0],
+        ['cincin', 'segitiga', 'galak', 2.8, 1.4, .8],
+        ['punggung', 'bulat', 'ngantuk', 3.2, .8, 1.2],
+        ['bintik', 'tanduk', 'biasa', 3.0, 1.2, 1.0],
+        ['sisik', 'segitiga', 'galak', 2.7, 1.6, .7],
+        ['kobra', 'kobra', 'galak', 3.3, .9, 1.1],
+        ['zebra', 'bulat', 'imut', 2.9, 1.1, 1.0],
+        ['totol', 'tanduk', 'ngantuk', 3.1, 1.3, .9],
+        ['hati', 'imut', 'imut', 3.0, 1.0, 1.2],
     ];
 
     /** Titik tengah kotak $n di papan (koordinat 0–100, kotak 1 di kiri bawah, zig-zag ke atas). */
@@ -40,28 +57,45 @@ class UlarTangga extends Aturan
         return [$kolom * 10 + 5, (9 - $baris) * 10 + 5];
     }
 
-    /** Jalur SVG badan ular dari kepala ke ekor: meliuk-liuk (path ini juga jadi rel bidak waktu meluncur turun). */
-    public static function jalurUlar(int $kepala, int $ekor): string
+    /** Titik-titik badan ular dari kepala (indeks 0) ke ekor (32), meliuk sesuai gayanya & nggak keluar papan. */
+    public static function badanUlar(int $kepala, int $ekor): array
     {
         [$x1, $y1] = self::titik($kepala);
         [$x2, $y2] = self::titik($ekor);
+        $urut = array_search($kepala, array_keys(self::ULAR), true);
+        [, , , , $kaliGelombang, $kaliLiuk] = self::GAYA_ULAR[$urut === false ? 0 : $urut % count(self::GAYA_ULAR)];
         $dx = $x2 - $x1;
         $dy = $y2 - $y1;
         $panjang = max(1, sqrt($dx * $dx + $dy * $dy));
         [$nx, $ny] = [-$dy / $panjang, $dx / $panjang]; // tegak lurus
-        $liuk = max(1.5, min(3.5, $panjang / 12));
-        $gelombang = max(1, round($panjang / 22));
+        $liuk = max(1.5, min(3.6, $panjang / 12)) * $kaliLiuk;
+        $gelombang = max(1, round($panjang / 22 * $kaliGelombang));
         $titik = [];
         for ($i = 0; $i <= 32; $i++) {
             $t = $i / 32;
             $o = sin($t * M_PI * 2 * $gelombang) * $liuk * sin($t * M_PI); // ujung-ujungnya lurus
-            // Jaga badan tetap di dalam papan (tebal badan ±2,1 + garis tepi)
-            $x = max(3.2, min(96.8, $x1 + $dx * $t + $nx * $o));
-            $y = max(3.2, min(96.8, $y1 + $dy * $t + $ny * $o));
-            $titik[] = round($x, 2) . ' ' . round($y, 2);
+            [$bx, $by] = [$x1 + $dx * $t, $y1 + $dy * $t];
+            [$x, $y] = [$bx + $nx * $o, $by + $ny * $o];
+            // Liukan yang bakal keluar papan dibalik ke dalam (bukan dipepet ke tepi)
+            if ($x < 4.6 || $x > 95.4 || $y < 4.6 || $y > 95.4) {
+                [$x, $y] = [$bx - $nx * $o, $by - $ny * $o];
+            }
+            $titik[] = [round(max(4.6, min(95.4, $x)), 2), round(max(4.6, min(95.4, $y)), 2)];
         }
 
-        return 'M' . implode(' L', $titik);
+        return $titik;
+    }
+
+    /** Path SVG dari sebagian titik badan (dipakai buat badan yang makin ke ekor makin kecil). */
+    public static function pathTitik(array $titik): string
+    {
+        return 'M' . implode(' L', array_map(fn ($t) => $t[0] . ' ' . $t[1], $titik));
+    }
+
+    /** Jalur SVG badan ular dari kepala ke ekor (juga jadi rel bidak waktu meluncur turun). */
+    public static function jalurUlar(int $kepala, int $ekor): string
+    {
+        return self::pathTitik(self::badanUlar($kepala, $ekor));
     }
 
     /**
@@ -186,14 +220,25 @@ class UlarTangga extends Aturan
         $lagi = $dadu === 6 && ! $menang;
 
         $data['posisi'][$id] = $ke;
+        // Nyenggol: yang udah duluan di kotak itu mundur satu kotak (kecuali di kotak 1 & 100)
+        $geser = [];
+        if ($ke > 1 && $ke < 100) {
+            foreach ($data['posisi'] as $lain => $n) {
+                if ((int) $lain !== $id && $n === $ke) {
+                    $data['posisi'][$lain] = $ke - 1;
+                    $geser[] = ['pemain' => (int) $lain, 'ke' => $ke - 1];
+                }
+            }
+        }
         $data['lempar'][$id] = ($data['lempar'][$id] ?? 0) + 1;
         $data['seq'] = ($data['seq'] ?? 0) + 1;
         $data['kejadian'] = [
             'seq' => $data['seq'], 'pemain' => $id, 'dadu' => $dadu, 'dari' => $dari, 'langkah' => $langkah,
             'mendarat' => $mendarat, 'ke' => $ke, 'jenis' => $menang ? 'menang' : $jenis, 'lagi' => $lagi,
-            'sebab' => $sebab, 'at' => now()->toIso8601String(),
+            'sebab' => $sebab, 'geser' => $geser, 'at' => now()->toIso8601String(),
         ];
-        array_unshift($data['riwayat'], ['pemain' => $id, 'dadu' => $dadu, 'mendarat' => $mendarat, 'ke' => $ke, 'jenis' => $data['kejadian']['jenis'], 'sebab' => $sebab]);
+        array_unshift($data['riwayat'], ['pemain' => $id, 'dadu' => $dadu, 'mendarat' => $mendarat, 'ke' => $ke, 'jenis' => $data['kejadian']['jenis'], 'sebab' => $sebab,
+            'geser' => array_column($geser, 'pemain')]);
         $data['riwayat'] = array_slice($data['riwayat'], 0, 6);
         $room->forceFill(['data' => $data]);
 

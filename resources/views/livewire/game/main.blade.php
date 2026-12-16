@@ -4,8 +4,12 @@
     $miring = ['-rotate-1', 'rotate-1', '-rotate-[0.5deg]', 'rotate-[0.5deg]', '-rotate-1'];
     $hidup = $aktif->where('hidup', true)->values();
 @endphp
+@php $obrolanSamping = $saya && $room->online; @endphp
 <main class="px-4 sm:px-8 pt-8 pb-20" wire:poll.1500ms="segarkan">
-    <div class="max-w-3xl mx-auto">
+    <div @class(['mx-auto', 'max-w-3xl' => ! $obrolanSamping, 'max-w-3xl lg:max-w-6xl' => $obrolanSamping])>
+    {{-- Mode online: obrolan di kanan (layar lebar) biar nggak perlu scroll ke bawah --}}
+    <div @class(['lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8 lg:items-start' => $obrolanSamping])>
+    <div class="min-w-0">
         <span wire:key="gulung-{{ $room->status }}-{{ $room->ronde }}-{{ $room->fase }}" x-data x-init="window.scrollY > 200 && window.scrollTo({ top: 0, behavior: 'smooth' })"></span>
 
         @if ($saya)
@@ -104,9 +108,13 @@
             @endif
         @endif
 
-        @if ($saya && $room->online)
-            @include('livewire.game.partials.obrolan')
+    </div>
+        @if ($obrolanSamping)
+            <aside class="lg:sticky lg:top-28">
+                @include('livewire.game.partials.obrolan')
+            </aside>
         @endif
+    </div>
         @if ($saya && ! $room->online && in_array($room->jenis, \App\Models\GameRoom::OBROLAN_MELAYANG, true))
             <livewire:game.obrolan :room-id="$room->id" :key="'obrolan-' . $room->id . '-' . $saya->id" />
         @endif
