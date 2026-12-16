@@ -955,7 +955,7 @@ class GameKumpulTest extends TestCase
         $lain = collect([$a, $b])->firstWhere('id', '!=', $giliran->id);
 
         $this->lihatSebagai($room, $giliran)->assertOk()->assertSee('Lempar dadu!')->assertSee('Juragan')->assertSee('Jakarta')
-            ->assertSee('Dompet para juragan')->assertSee('Bayar sewa sana')->assertSee('data-obrolan-panel', false)->assertSee('lg:max-w-6xl', false);
+            ->assertSee('Dompet para juragan')->assertSee('Bayar sewa sana')->assertSee('data-obrolan-panel', false)->assertSee('lg:max-w-[96rem]', false)->assertSee('meja-jr', false);
         $this->lihatSebagai($room, $lain)->assertOk()->assertDontSee('Lempar dadu!')->assertSee('Giliran ' . $giliran->nama);
 
         session(["game.pemain.{$room->id}" => $giliran->id]);
@@ -1002,7 +1002,7 @@ class GameKumpulTest extends TestCase
         $this->assertSame('masuk-macet', $room->isi('riwayat')[0]['jenis']);
 
         $this->lihatSebagai($room, $a)->assertOk()->assertSee('Kamu kejebak macet!')->assertSee('4 giliran')->assertSee('giliran berikutnya hangus');
-        $this->lihatSebagai($room, $b)->assertOk()->assertSee('jalan lagi 4 giliran lagi')->assertDontSee('Kamu kejebak macet!');
+        $this->lihatSebagai($room, $b)->assertOk()->assertSee('bebas 4 giliran lagi')->assertDontSee('Kamu kejebak macet!');
 
         // Giliran C habis → giliran A dilewati, langsung B; A udah bebas
         $room = $this->mejaJuragan($room, ['giliran' => $c->id, 'tahap' => 'lempar']);

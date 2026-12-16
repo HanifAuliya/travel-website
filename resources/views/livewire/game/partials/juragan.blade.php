@@ -48,9 +48,11 @@
             <pattern id="jr-ombak" width="12" height="6" patternUnits="userSpaceOnUse"><path d="M0 3 q3 -2.4 6 0 t6 0" fill="none" stroke="#FFFFFF" stroke-opacity=".45" stroke-width=".7"/></pattern>
         </defs>
     </svg>
-    <div class="grid lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[minmax(0,1fr)_23rem] gap-6 items-start">
+    {{-- Layar lebar: 3 kolom setinggi layar (dompet | papan | aksi + chat), tanpa perlu scroll. HP: bertumpuk. --}}
+    <div class="meja-jr grid gap-5 items-start lg:items-stretch lg:grid-cols-[15.5rem_minmax(0,1fr)_18.5rem] xl:grid-cols-[17rem_minmax(0,1fr)_21rem] lg:gap-4 xl:gap-5">
         {{-- ================= PAPAN ================= --}}
-        <div class="min-w-0">
+        <div class="min-w-0 lg:order-2 lg:flex lg:items-start lg:justify-center">
+            <div class="w-full lg:max-w-[var(--papan-jr)]">
             <div class="panggung-jr">
                 <div class="papan-jr relative mx-auto w-full max-w-[680px] aspect-square">
                     {{-- Petak-petak --}}
@@ -341,11 +343,78 @@
             @endif
         </div>
 
-        {{-- ================= PANEL ================= --}}
-        <div class="min-w-0 space-y-5">
+        </div>
+
+        {{-- ================= KIRI: dompet & kabar ================= --}}
+        <div class="min-w-0 order-3 lg:order-1 space-y-5 lg:space-y-0 lg:flex lg:flex-col lg:gap-4 lg:h-[var(--tinggi-jr)] lg:min-h-0">
+            {{-- Dompet semua juragan --}}
+            <div class="relative bg-cream-50 rounded-3xl p-4 lg:p-3 sticker-box !transform-none lg:shrink-0 lg:flex lg:flex-col lg:min-h-0 lg:max-h-[68%]">
+                <h3 class="font-display font-extrabold mb-2">💼 Dompet para juragan</h3>
+                <div class="space-y-2 lg:space-y-1.5 lg:min-h-0 lg:overflow-y-auto lg:-mr-1 lg:pr-1">
+                    @foreach ($peringkat as $id)
+                        @php
+                            $p = $pemain->firstWhere('id', $id);
+                            $kota = collect($milik)->filter(fn ($m) => $m['pemain'] === $id);
+                        @endphp
+                        @if ($p)
+                            <div wire:key="dompet-{{ $id }}" data-dompet="{{ $id }}" @class([
+                                'relative flex items-center gap-2 rounded-2xl border-2 border-charcoal-900 bg-white px-2 py-1.5',
+                                'giliran-nyala' => $id === $idGiliran,
+                                'opacity-45 grayscale' => ! empty($bangkrut[$id]) || $p->keluar,
+                            ])>
+                                <span class="rounded-full p-0.5 shrink-0" style="background: {{ $warnaDari($id) }}">@include('livewire.skd.partials.avatar', ['k' => $tokoh($p), 'ukuran' => 'w-8 h-8 text-base'])</span>
+                                <div class="flex-1 min-w-0">
+                                    <div class="text-sm font-extrabold truncate">{{ $id === $saya->id ? 'Kamu' : $p->nama }} @if (! empty($bangkrut[$id]))<span class="text-[10px] text-sunset-600">BANGKRUT</span>@endif</div>
+                                    <div class="text-[11px] font-bold text-stone-500 truncate">🏙️ {{ $kota->count() }} · aset {{ $rupiah($J::kekayaan($data, $id)) }}</div>
+                                    @if (($sm = $sisaMacet($id)) !== null)
+                                        <div class="text-[10px] font-extrabold leading-4 text-[#A8641C] truncate" title="Kena macet: bisa jalan lagi setelah {{ $sm }} giliran orang lain">🚧 macet · bebas {{ $sm }} giliran lagi</div>
+                                    @endif
+                                </div>
+                                <span wire:key="uang-{{ $id }}-{{ $uang[$id] ?? 0 }}" class="angka-uang shrink-0 font-display font-extrabold text-base">💰{{ $rupiah($uang[$id] ?? 0) }}</span>
+                            </div>
+                        @endif
+                    @endforeach
+                </div>
+                <p class="text-[11px] font-semibold text-stone-500 mt-2 lg:shrink-0">Kas Pesta Rakyat: 💰{{ $rupiah($data['kas'] ?? 0) }} · kuasai satu pulau → sewa 2×</p>
+            </div>
+
+            {{-- Riwayat --}}
+            @if (! empty($data['riwayat']))
+                <div class="relative bg-white rounded-3xl p-4 lg:p-3 border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] lg:flex-1 lg:min-h-0 lg:flex lg:flex-col">
+                    <h3 class="font-display font-extrabold mb-2">📜 Kabar terbaru</h3>
+                    <ul class="space-y-1 text-sm lg:text-xs font-semibold lg:min-h-0 lg:overflow-y-auto">
+                        @foreach ($data['riwayat'] as $r)
+                            <li wire:key="jr-riw-{{ $seq }}-{{ $loop->index }}" class="flex gap-2 items-start {{ $loop->first ? 'geser-masuk' : '' }}">
+                                <span class="w-2.5 h-2.5 mt-1.5 shrink-0 rounded-full border border-charcoal-900" style="background: {{ $warnaDari($r['pemain']) }}"></span>
+                                <span><b>{{ $namaDari($r['pemain']) }}</b>
+                                    @switch($r['jenis'])
+                                        @case('lempar') lempar 🎲{{ $r['dadu'][0] }}+{{ $r['dadu'][1] }}{{ $r['dadu'][0] === $r['dadu'][1] ? ' (dobel!)' : '' }}{{ ($r['sebab'] ?? '') === 'waktu' ? ' (otomatis)' : '' }} @break
+                                        @case('terbang') terbang naik pesawat ✈️ @break
+                                        @case('kejutan') dapat kejutan: {{ $r['teks'] }} @break
+                                        @case('beli') beli {{ $J::PAPAN[$r['kotak']][1] }} 🏷️ @break
+                                        @case('bangun') bangun {{ $J::LEVEL[$r['level']] }} di {{ $J::PAPAN[$r['kotak']][1] }} 🏗️ @break
+                                        @case('ambil') ambil alih {{ $J::PAPAN[$r['kotak']][1] }} 😈 @break
+                                        @case('masuk-macet') kejebak macet 🚧 giliran berikutnya hangus @break
+                                        @case('macet') masih macet, giliran dilewati 🚧 (habis ini bebas) @break
+                                        @case('lelang-mulai') nggak beli {{ $J::PAPAN[$r['kotak']][1] }} → dilelang 🔨 @break
+                                        @case('lelang') menang lelang {{ $J::PAPAN[$r['kotak']][1] }} 💰{{ $rupiah($r['n']) }} 🔨 @break
+                                        @case('lelang-sepi') — lelang {{ $J::PAPAN[$r['kotak']][1] }} sepi, nggak ada yang nawar @break
+                                        @case('tukar') tukar kota sama {{ $namaDari($r['ke']) }} 🤝 @break
+                                        @case('tolak-tukar') nolak ajakan tukar {{ $namaDari($r['ke']) }} 🙅 @break
+                                    @endswitch
+                                </span>
+                            </li>
+                        @endforeach
+                    </ul>
+                </div>
+            @endif
+        </div>
+
+        {{-- ================= KANAN: aksi & chat ================= --}}
+        <div class="min-w-0 order-2 lg:order-3 space-y-5 lg:space-y-0 lg:flex lg:flex-col lg:gap-4 lg:h-[var(--tinggi-jr)] lg:min-h-0">
             {{-- Aksi --}}
             @if (! $selesai)
-                <div class="relative rounded-3xl p-5 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] bg-charcoal-900 text-white text-center"
+                <div class="relative rounded-3xl p-5 lg:p-4 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] bg-charcoal-900 text-white text-center lg:shrink-0"
                      x-data="{ sibuk: false }" @jr-sibuk.window="sibuk = $event.detail">
                     @if ($giliranku && $tahap === 'lempar' && $tukar)
                         <p class="font-display font-extrabold text-lg">🤝 Nunggu jawaban {{ $namaDari($tukar['ke']) }}…</p>
@@ -443,71 +512,10 @@
             @endif
 
             {{-- Chat (layar lebar; di HP pakai chat melayang) --}}
-            <div class="hidden lg:block">
+            <div class="hidden lg:block lg:flex-1 lg:min-h-0">
                 <livewire:game.obrolan :room-id="$room->id" :panel="true" :key="'obrolan-panel-' . $room->id . '-' . $saya->id" />
             </div>
 
-            {{-- Dompet semua juragan --}}
-            <div class="relative bg-cream-50 rounded-3xl p-4 sticker-box !transform-none">
-                <h3 class="font-display font-extrabold mb-2">💼 Dompet para juragan</h3>
-                <div class="space-y-2">
-                    @foreach ($peringkat as $id)
-                        @php
-                            $p = $pemain->firstWhere('id', $id);
-                            $kota = collect($milik)->filter(fn ($m) => $m['pemain'] === $id);
-                        @endphp
-                        @if ($p)
-                            <div wire:key="dompet-{{ $id }}" data-dompet="{{ $id }}" @class([
-                                'relative flex items-center gap-2 rounded-2xl border-2 border-charcoal-900 bg-white px-2 py-1.5',
-                                'giliran-nyala' => $id === $idGiliran,
-                                'opacity-45 grayscale' => ! empty($bangkrut[$id]) || $p->keluar,
-                            ])>
-                                <span class="rounded-full p-0.5 shrink-0" style="background: {{ $warnaDari($id) }}">@include('livewire.skd.partials.avatar', ['k' => $tokoh($p), 'ukuran' => 'w-8 h-8 text-base'])</span>
-                                <div class="flex-1 min-w-0">
-                                    <div class="text-sm font-extrabold truncate">{{ $id === $saya->id ? $p->nama . ' (kamu)' : $p->nama }} @if (! empty($bangkrut[$id]))<span class="text-[10px] text-sunset-600">BANGKRUT</span>@endif</div>
-                                    <div class="text-[11px] font-bold text-stone-500 truncate">🏙️ {{ $kota->count() }} · aset {{ $rupiah($J::kekayaan($data, $id)) }}</div>
-                                    @if (($sm = $sisaMacet($id)) !== null)
-                                        <div class="mt-0.5 inline-flex items-center gap-1 rounded-md bg-[#F4D06F] border border-charcoal-900 px-1.5 text-[10px] font-extrabold leading-4">🚧 macet · jalan lagi {{ $sm }} giliran lagi</div>
-                                    @endif
-                                </div>
-                                <span wire:key="uang-{{ $id }}-{{ $uang[$id] ?? 0 }}" class="angka-uang shrink-0 font-display font-extrabold text-base">💰{{ $rupiah($uang[$id] ?? 0) }}</span>
-                            </div>
-                        @endif
-                    @endforeach
-                </div>
-                <p class="text-[11px] font-semibold text-stone-500 mt-2">Kas Pesta Rakyat: 💰{{ $rupiah($data['kas'] ?? 0) }} · kuasai satu pulau → sewa 2×</p>
-            </div>
-
-            {{-- Riwayat --}}
-            @if (! empty($data['riwayat']))
-                <div class="relative bg-white rounded-3xl p-4 border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E]">
-                    <h3 class="font-display font-extrabold mb-2">📜 Kabar terbaru</h3>
-                    <ul class="space-y-1 text-sm font-semibold">
-                        @foreach ($data['riwayat'] as $r)
-                            <li wire:key="jr-riw-{{ $seq }}-{{ $loop->index }}" class="flex gap-2 items-start {{ $loop->first ? 'geser-masuk' : '' }}">
-                                <span class="w-2.5 h-2.5 mt-1.5 shrink-0 rounded-full border border-charcoal-900" style="background: {{ $warnaDari($r['pemain']) }}"></span>
-                                <span><b>{{ $namaDari($r['pemain']) }}</b>
-                                    @switch($r['jenis'])
-                                        @case('lempar') lempar 🎲{{ $r['dadu'][0] }}+{{ $r['dadu'][1] }}{{ $r['dadu'][0] === $r['dadu'][1] ? ' (dobel!)' : '' }}{{ ($r['sebab'] ?? '') === 'waktu' ? ' (otomatis)' : '' }} @break
-                                        @case('terbang') terbang naik pesawat ✈️ @break
-                                        @case('kejutan') dapat kejutan: {{ $r['teks'] }} @break
-                                        @case('beli') beli {{ $J::PAPAN[$r['kotak']][1] }} 🏷️ @break
-                                        @case('bangun') bangun {{ $J::LEVEL[$r['level']] }} di {{ $J::PAPAN[$r['kotak']][1] }} 🏗️ @break
-                                        @case('ambil') ambil alih {{ $J::PAPAN[$r['kotak']][1] }} 😈 @break
-                                        @case('masuk-macet') kejebak macet 🚧 giliran berikutnya hangus @break
-                                        @case('macet') masih macet, giliran dilewati 🚧 (habis ini bebas) @break
-                                        @case('lelang-mulai') nggak beli {{ $J::PAPAN[$r['kotak']][1] }} → dilelang 🔨 @break
-                                        @case('lelang') menang lelang {{ $J::PAPAN[$r['kotak']][1] }} 💰{{ $rupiah($r['n']) }} 🔨 @break
-                                        @case('lelang-sepi') — lelang {{ $J::PAPAN[$r['kotak']][1] }} sepi, nggak ada yang nawar @break
-                                        @case('tukar') tukar kota sama {{ $namaDari($r['ke']) }} 🤝 @break
-                                        @case('tolak-tukar') nolak ajakan tukar {{ $namaDari($r['ke']) }} 🙅 @break
-                                    @endswitch
-                                </span>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
         </div>
     </div>
 </div>

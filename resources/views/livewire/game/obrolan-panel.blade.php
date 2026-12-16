@@ -1,6 +1,6 @@
 {{-- Panel chat di samping papan (layar lebar). Isinya digambar Alpine: resources/js/components/obrolan-panel.js --}}
 <div wire:ignore data-obrolan-panel x-data="obrolanPanel({ sayaId: @js($sayaId), batas: {{ $batas }} })"
-     class="relative bg-white rounded-3xl border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] flex flex-col h-[24rem] overflow-hidden">
+     class="relative bg-white rounded-3xl border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] flex flex-col h-[24rem] lg:h-full lg:min-h-[14rem] overflow-hidden">
     <div class="flex items-center justify-between px-4 pt-3 pb-2 border-b-2 border-charcoal-900/10">
         <h3 class="font-display font-extrabold">💬 Obrolan room</h3>
         <span class="text-[11px] font-bold text-stone-400" x-text="pesan.length ? pesan.length + ' pesan' : ''"></span>

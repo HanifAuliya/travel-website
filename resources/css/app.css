@@ -837,6 +837,8 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
 @media (prefers-reduced-motion: reduce) { .kupu-ut { animation: none; } }
 
 /* ===== Game Juragan Nusantara: papan 3D, bangunan, bidak, koin ===== */
+/* Layar lebar: semua muat setinggi layar (tinggi topbar + judul room ± 9.5rem) */
+.meja-jr { --tinggi-jr: max(28rem, calc(100vh - 9.25rem)); --papan-jr: calc(var(--tinggi-jr) / 1.07); } /* panggung ±1,06× lebarnya */
 /* Panggung = lautan; papan = pulau berumput di tengahnya */
 .panggung-jr {
     perspective: 1500px; perspective-origin: 50% 0%; padding: 2.6rem 3% 1.6rem; border-radius: 1.75rem; border: 2px solid #1E1E1E;
