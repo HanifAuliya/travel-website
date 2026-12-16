@@ -101,8 +101,15 @@ jobs:
           host=$(printf '%s' "$APP_URL" | sed -E 's#^https?://([^/:]+).*#\1#')
           ip=$(printf '%s' "$FTP_SERVER" | tr -d '[:space:]'); ip=${ip#*://}; ip=${ip%%/*}; ip=${ip%%:*}
           if [[ "$ip" =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-            echo "ORIGIN=--resolve $host:443:$ip" >> "$GITHUB_ENV"
-            echo "Deploy langsung ke server asal ($ip), tanpa CDN"
+            # Server asal kadang nggak bisa dihubungi dari GitHub (port 443 timeout) walau situsnya normal lewat CDN.
+            # Cek dulu sebentar; kalau nggak nyambung, deploy lewat CDN aja daripada gagal setelah 2 menit.
+            if curl -sS --resolve "$host:443:$ip" --connect-timeout 15 --max-time 30 -o /dev/null "https://$host/" 2>/dev/null; then
+              echo "ORIGIN=--resolve $host:443:$ip" >> "$GITHUB_ENV"
+              echo "Deploy langsung ke server asal ($ip), tanpa CDN"
+            else
+              echo "ORIGIN=--globoff" >> "$GITHUB_ENV"
+              echo "::warning::Server asal ($ip) nggak bisa dihubungi dari GitHub: deploy lewat CDN"
+            fi
           else
             echo "ORIGIN=--globoff" >> "$GITHUB_ENV"
             echo "::warning::FTP_SERVER bukan IP: deploy lewat CDN (bisa terkena blokir 403)"
