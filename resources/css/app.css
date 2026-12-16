@@ -883,8 +883,22 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
 @keyframes lidahJr { 0%, 60%, 100% { transform: scaleX(0); } 70%, 90% { transform: scaleX(1); } }
 .sinar-jr { animation: sinarJr 9s linear infinite; transform-box: view-box; transform-origin: 24px 22px; }
 @keyframes sinarJr { to { transform: rotate(360deg); } }
-.landmark-peta { animation: landmarkPeta 3s ease-in-out infinite; }
-@keyframes landmarkPeta { 50% { transform: translateY(-1.2px); } }
+.landmark-peta { opacity: .9; }
+/* Kartu melayang di tengah papan: masuk berputar dari bawah, lalu mengambang pelan */
+.kartu-melayang { animation: kartuMasuk .6s cubic-bezier(.2, 1.4, .4, 1) backwards; perspective: 800px; }
+.kartu-melayang-isi { animation: kartuMengambang 3.2s ease-in-out .6s infinite; transform-origin: 50% 100%; }
+@keyframes kartuMasuk {
+    0% { opacity: 0; transform: translateY(60px) rotateX(55deg) rotate(-8deg) scale(.6); }
+    60% { opacity: 1; transform: translateY(-8px) rotateX(-6deg) rotate(2deg) scale(1.04); }
+    100% { transform: none; }
+}
+@keyframes kartuMengambang { 50% { transform: translateY(-5px) rotate(-.6deg); } }
+.kilap-kartu { position: absolute; inset: 0; pointer-events: none; z-index: 5; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .7) 48%, transparent 60%); background-size: 250% 100%; animation: kilapKartu 3.5s ease-in-out .5s infinite; }
+@keyframes kilapKartu { 0% { background-position: 130% 0; } 40%, 100% { background-position: -30% 0; } }
+.palu-jr { animation: paluJr 1.1s ease-in-out infinite; transform-origin: 80% 80%; display: inline-block; }
+@keyframes paluJr { 0%, 60%, 100% { transform: rotate(0); } 75% { transform: rotate(-35deg); } 88% { transform: rotate(8deg); } }
+.angka-uang { animation: angkaUang .45s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes angkaUang { 0% { transform: scale(1.5); color: #E0533A; } }
 .ombak-peta { animation: ombakPeta 6s linear infinite; }
 @keyframes ombakPeta { to { transform: translateX(12px); } }
 
@@ -977,5 +991,5 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
 @media (max-width: 639px) { .papan-jr { --miring: 18deg; } .panggung-jr { padding-top: 1.5rem; } }
 @media (prefers-reduced-motion: reduce) {
     .papan-jr { --miring: 0deg; }
-    .kado-jr, .pesawat-jr, .putar-pelan, .bangunan-jr, .pesawat-ikon-jr, .api-jr, .ikan-jr, .lidah-jr, .sinar-jr, .landmark-peta, .ombak-peta, .panggung-jr::before, .bendera-jr, .asap-jr, .jendela-jr, .lampu-jr, .kilau-jr, .pohon-jr, .laut-jr::after, .awan-jr, .pesawat-lintas, .pulau-jr, .bidak-loncat, .petak-tujuan { animation: none !important; }
+    .kado-jr, .pesawat-jr, .putar-pelan, .bangunan-jr, .pesawat-ikon-jr, .api-jr, .ikan-jr, .lidah-jr, .sinar-jr, .ombak-peta, .panggung-jr::before, .kartu-melayang, .kartu-melayang-isi, .kilap-kartu, .palu-jr, .angka-uang, .bendera-jr, .asap-jr, .jendela-jr, .lampu-jr, .kilau-jr, .pohon-jr, .laut-jr::after, .awan-jr, .pesawat-lintas, .pulau-jr, .bidak-loncat, .petak-tujuan { animation: none !important; }
 }

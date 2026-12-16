@@ -932,7 +932,7 @@ class GameKumpulTest extends TestCase
         $room->refresh();
         $this->assertSame(1, $room->isi('seq') >= 1 ? 1 : 0);
         if ($room->isi('tahap') === 'tawar') {
-            $hp->assertSee('Nggak dulu');
+            $hp->assertSee('Pilih di kartu');
         }
 
         // Kelamaan → otomatis
@@ -945,9 +945,97 @@ class GameKumpulTest extends TestCase
         $room = $this->mejaJuragan($room, ['putaran' => \App\Support\Game\Juragan::BATAS_PUTARAN, 'giliran' => $b->id, 'urutan' => [$a->id, $b->id], 'tahap' => 'tawar', 'tawaran' => ['jenis' => 'beli', 'kotak' => 1, 'ongkos' => 60, 'lagi' => false],
             'uang' => [$a->id => 900, $b->id => 2000], 'milik' => []]);
         $room->aksi(GamePemain::find($b->id), 'tidak');
+        $this->assertSame('lelang', $room->fresh()->isi('tahap'));
+        $room = $this->mejaJuragan($room->fresh(), ['lelang' => array_merge($room->fresh()->isi('lelang'), ['batas' => now()->subSecond()->toIso8601String()])]);
+        $room->periksa();
         $room->refresh();
         $this->assertSame('selesai', $room->status);
         $this->assertSame([$b->id], $room->isi('pemenang_ids'));
         $this->lihatSebagai($room, $a)->assertOk()->assertSee('jadi Juragan Nusantara');
+    }
+
+    public function test_juragan_lelang_kota(): void
+    {
+        [$room, $a, $b] = $this->ruangJuraganBaru();
+        $c = GamePemain::find($room->isi('urutan')[2]);
+        $room = $this->mejaJuragan($room, ['giliran' => $a->id, 'tahap' => 'tawar', 'tawaran' => ['jenis' => 'beli', 'kotak' => 4, 'ongkos' => 100, 'lagi' => false], 'milik' => []]);
+
+        $room->aksi($a, 'tidak');
+        $room->refresh();
+        $this->assertSame('lelang', $room->isi('tahap'));
+        $this->assertSame(4, $room->isi('lelang')['kotak']);
+
+        // Nawar: harus naik, minimal 10, nggak boleh lebih dari uang sendiri
+        $room->aksi($b, 'tawar-lelang', 5);
+        $this->assertNull($room->fresh()->isi('lelang')['penawar']);
+        $room->aksi($b, 'tawar-lelang', 50);
+        $room->aksi($c, 'tawar-lelang', 40);
+        $this->assertSame($b->id, $room->fresh()->isi('lelang')['penawar']);
+        $room->aksi($c, 'tawar-lelang', 80);
+        $room->aksi($a, 'tawar-lelang', 999999);
+        $this->assertSame([$c->id, 80], [$room->fresh()->isi('lelang')['penawar'], $room->fresh()->isi('lelang')['harga']]);
+
+        // Waktu habis → pemenang bayar & dapat kota, giliran lanjut
+        $uangC = $room->fresh()->isi('uang')[$c->id];
+        $room = $this->mejaJuragan($room->fresh(), ['lelang' => array_merge($room->fresh()->isi('lelang'), ['batas' => now()->subSecond()->toIso8601String()])]);
+        $room->periksa();
+        $room->refresh();
+        $this->assertSame($c->id, $room->isi('milik')[4]['pemain']);
+        $this->assertSame($uangC - 80, $room->isi('uang')[$c->id]);
+        $this->assertSame($b->id, $room->isi('giliran'));
+        $this->assertSame('lempar', $room->isi('tahap'));
+    }
+
+    public function test_juragan_tukar_kota(): void
+    {
+        [$room, $a, $b] = $this->ruangJuraganBaru();
+        $room = $this->mejaJuragan($room, ['giliran' => $a->id, 'tahap' => 'lempar',
+            'milik' => [1 => ['pemain' => $a->id, 'level' => 1], 4 => ['pemain' => $b->id, 'level' => 0], 5 => ['pemain' => $b->id, 'level' => 2]]]);
+        $uang = $room->isi('uang');
+
+        // Kota yang bukan miliknya diabaikan; bukan giliranmu → nggak bisa usul
+        $room->aksi($b, 'usul-tukar', null, ['ke' => $a->id, 'beri_kota' => [4], 'minta_kota' => [1]]);
+        $this->assertNull($room->fresh()->isi('tukar'));
+        $room->aksi($a, 'usul-tukar', null, ['ke' => $b->id, 'beri_kota' => [1, 5], 'minta_kota' => [4], 'beri_uang' => 100]);
+        $t = $room->fresh()->isi('tukar');
+        $this->assertSame([[1], [4], 100], [$t['beri_kota'], $t['minta_kota'], $t['beri_uang']]);
+
+        // Selama nunggu jawaban nggak bisa lempar; yang bukan dituju nggak bisa jawab
+        $room->aksi($a, 'lempar');
+        $this->assertSame(0, $room->fresh()->isi('seq'));
+        $room->aksi($a, 'terima-tukar');
+        $this->assertNotNull($room->fresh()->isi('tukar'));
+
+        $room->aksi($b, 'terima-tukar');
+        $room->refresh();
+        $this->assertNull($room->isi('tukar'));
+        $this->assertSame($b->id, $room->isi('milik')[1]['pemain']);
+        $this->assertSame(1, $room->isi('milik')[1]['level']);
+        $this->assertSame($a->id, $room->isi('milik')[4]['pemain']);
+        $this->assertSame($uang[$a->id] - 100, $room->isi('uang')[$a->id]);
+        $this->assertSame($uang[$b->id] + 100, $room->isi('uang')[$b->id]);
+
+        // Ditolak / kelamaan → nggak ada yang berubah, masih bisa lempar
+        $room->aksi($a, 'usul-tukar', null, ['ke' => $b->id, 'beri_kota' => [4], 'minta_kota' => [5]]);
+        $room = $this->mejaJuragan($room->fresh(), ['tukar' => array_merge($room->fresh()->isi('tukar'), ['batas' => now()->subSecond()->toIso8601String()])]);
+        $room->periksa();
+        $room->refresh();
+        $this->assertNull($room->isi('tukar'));
+        $this->assertSame($b->id, $room->isi('milik')[5]['pemain']);
+        session(["game.pemain.{$room->id}" => $a->id]);
+        $this->lihatSebagai($room->fresh(), $a)->assertSee('Tukar kota dulu');
+        $room->aksi($a, 'lempar');
+        $this->assertGreaterThan(0, $room->fresh()->isi('seq'));
+    }
+
+    /** @return array{GameRoom, GamePemain, GamePemain} */
+    private function ruangJuraganBaru(): array
+    {
+        [$room, $orang] = $this->room('juragan', 3);
+        $ps = collect($orang);
+        $room->mulai();
+        $room = $this->mejaJuragan($room->fresh(), ['urutan' => $ps->pluck('id')->all(), 'giliran_at' => now()->toIso8601String(), 'seq' => 0]);
+
+        return [$room, $ps[0], $ps[1]];
     }
 }

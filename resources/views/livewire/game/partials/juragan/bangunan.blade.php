@@ -99,7 +99,7 @@
             @break
         @case(4)
             {{-- Ikon Kota: landmark kota di atas alas emas, sinar berputar --}}
-            <g class="sinar-jr" stroke="none" opacity=".45">
+            <g class="sinar-jr" stroke="none" opacity=".25">
                 @for ($s = 0; $s < 8; $s++)
                     <path d="M24 22 L{{ 24 + 30 * cos(deg2rad($s * 45)) }} {{ 22 + 30 * sin(deg2rad($s * 45)) }} L{{ 24 + 30 * cos(deg2rad($s * 45 + 14)) }} {{ 22 + 30 * sin(deg2rad($s * 45 + 14)) }} Z" fill="#FFE9A8"/>
                 @endfor

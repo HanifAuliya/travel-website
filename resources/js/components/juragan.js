@@ -82,6 +82,7 @@ export default function juragan({ posisi = {}, seq = 0, id = 0, jumlah = null, l
         },
 
         async putar(k, posisi) {
+            window.__jrSibuk = true;
             window.dispatchEvent(new CustomEvent('jr-sibuk', { detail: true }));
             const baru = k.id !== this.idKejadian;
             if (baru) {
@@ -143,6 +144,7 @@ export default function juragan({ posisi = {}, seq = 0, id = 0, jumlah = null, l
             this.pos = { ...posisi };
             this.tata();
             await tunggu(250);
+            window.__jrSibuk = false;
             window.dispatchEvent(new CustomEvent('jr-sibuk', { detail: false }));
         },
 

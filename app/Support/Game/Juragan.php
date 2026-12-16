@@ -201,25 +201,54 @@ class Juragan extends Aturan
             'urutan' => $urutan, 'posisi' => array_fill_keys($urutan, 0), 'uang' => array_fill_keys($urutan, self::MODAL),
             'milik' => [], 'macet' => [], 'terbang' => [], 'bangkrut' => [], 'kas' => 0,
             'giliran' => $urutan[0], 'giliran_at' => now()->toIso8601String(), 'tahap' => 'lempar', 'tawaran' => null,
-            'dobel' => 0, 'putaran' => 1, 'seq' => 0, 'kejadian' => null, 'riwayat' => [],
+            'dobel' => 0, 'putaran' => 1, 'seq' => 0, 'kejadian' => null, 'riwayat' => [], 'lelang' => null, 'tukar' => null,
         ]);
 
         return null;
     }
 
-    public function aksi(GameRoom $room, GamePemain $pemain, string $aksi, ?int $target): void
+    public const WAKTU_LELANG = 20;
+
+    public const WAKTU_TUKAR = 25;
+
+    public function aksi(GameRoom $room, GamePemain $pemain, string $aksi, ?int $target, array $isi = []): void
     {
         $data = $room->data;
-        if ($data['giliran'] !== $pemain->id) {
+        $id = $pemain->id;
+        if (! in_array($id, $data['urutan'], true) || ! empty($data['bangkrut'][$id])) {
+            return;
+        }
+        // Aksi yang boleh dilakukan siapa aja
+        if ($aksi === 'tawar-lelang') {
+            $this->tawarLelang($room, $id, (int) $target);
+
+            return;
+        }
+        if ($aksi === 'terima-tukar' || $aksi === 'tolak-tukar') {
+            if (($data['tukar']['ke'] ?? null) === $id) {
+                $this->jawabTukar($room, $aksi === 'terima-tukar');
+            }
+
+            return;
+        }
+        if ($data['giliran'] !== $id) {
             return;
         }
         $tahap = $data['tahap'];
-        if ($aksi === 'lempar' && in_array($tahap, ['lempar', 'terbang'], true)) {
-            $this->lempar($room, $pemain->id);
+        if ($aksi === 'usul-tukar' && $tahap === 'lempar' && empty($data['tukar'])) {
+            $this->usulTukar($room, $id, $isi);
+        } elseif ($aksi === 'batal-tukar' && ! empty($data['tukar'])) {
+            $data['tukar'] = null;
+            $data['giliran_at'] = now()->toIso8601String();
+            $room->forceFill(['data' => $data])->save();
+        } elseif (! empty($data['tukar'])) {
+            return; // lagi nunggu jawaban tukar
+        } elseif ($aksi === 'lempar' && in_array($tahap, ['lempar', 'terbang'], true)) {
+            $this->lempar($room, $id);
         } elseif ($aksi === 'terbang' && $tahap === 'terbang' && $target !== null && isset(self::PAPAN[$target]) && $target !== 21) {
-            $this->terbang($room, $pemain->id, $target);
+            $this->terbang($room, $id, $target);
         } elseif ($aksi === 'ya' && $tahap === 'tawar') {
-            $this->terimaTawaran($room, $pemain->id);
+            $this->terimaTawaran($room, $id);
         } elseif ($aksi === 'tidak' && $tahap === 'tawar') {
             $this->tolak($room);
         }
@@ -244,6 +273,18 @@ class Juragan extends Aturan
 
             return;
         }
+        if (($data['tahap'] ?? null) === 'lelang') {
+            if (now()->gte(Carbon::parse($data['lelang']['batas']))) {
+                $this->tutupLelang($room);
+            }
+
+            return;
+        }
+        if (! empty($data['tukar']) && now()->gte(Carbon::parse($data['tukar']['batas']))) {
+            $this->jawabTukar($room, false);
+
+            return;
+        }
         if (! in_array($data['giliran'], $main, true)) {
             $this->selesaiGiliran($room, $data, true);
         } elseif (now()->gte(self::batas($room))) {
@@ -259,14 +300,117 @@ class Juragan extends Aturan
         match ($data['tahap']) {
             'lempar' => $this->lempar($room, $id, 'waktu'),
             'terbang' => $this->lempar($room, $id, 'waktu'),
+            'lelang' => null,
             default => $this->tolak($room),
         };
     }
 
+    /** Nggak jadi beli → kotanya dilelang ke semua orang. Nolak bangun / ambil alih → lanjut. */
     private function tolak(GameRoom $room): void
     {
         $data = $room->data;
-        ($data['tawaran']['lagi'] ?? false) ? $this->lemparLagi($room, $data) : $this->selesaiGiliran($room, $data);
+        $t = $data['tawaran'];
+        if (($t['jenis'] ?? null) === 'beli') {
+            $data['tahap'] = 'lelang';
+            $data['tawaran'] = null;
+            $data['lelang'] = ['kotak' => $t['kotak'], 'harga' => 0, 'penawar' => null, 'lagi' => $t['lagi'] ?? false,
+                'batas' => now()->addSeconds(self::WAKTU_LELANG)->toIso8601String()];
+            $this->catat($data, ['jenis' => 'lelang-mulai', 'pemain' => $data['giliran'], 'kotak' => $t['kotak']], false);
+            $room->forceFill(['data' => $data])->save();
+
+            return;
+        }
+        ($t['lagi'] ?? false) ? $this->lemparLagi($room, $data) : $this->selesaiGiliran($room, $data);
+    }
+
+    // ---------------------------------------------------------------- lelang
+
+    private function tawarLelang(GameRoom $room, int $id, int $n): void
+    {
+        $data = $room->data;
+        $l = $data['lelang'] ?? null;
+        if (($data['tahap'] ?? null) !== 'lelang' || ! $l || now()->gte(Carbon::parse($l['batas']))) {
+            return;
+        }
+        if ($n < 10 || $n <= $l['harga'] || $n > ($data['uang'][$id] ?? 0)) {
+            return;
+        }
+        $data['lelang']['harga'] = $n;
+        $data['lelang']['penawar'] = $id;
+        // Ada tawaran baru → waktu ditambah biar yang lain sempat membalas
+        $batas = Carbon::parse($l['batas']);
+        $data['lelang']['batas'] = max($batas, now()->addSeconds(8))->toIso8601String();
+        $room->forceFill(['data' => $data])->save();
+    }
+
+    private function tutupLelang(GameRoom $room): void
+    {
+        $data = $room->data;
+        $l = $data['lelang'];
+        if ($l['penawar'] && empty($data['milik'][$l['kotak']]) && ($data['uang'][$l['penawar']] ?? 0) >= $l['harga']) {
+            $this->catat($data, ['jenis' => 'lelang', 'pemain' => $l['penawar'], 'kotak' => $l['kotak'], 'n' => $l['harga']], false);
+            $this->bayar($data, $l['penawar'], null, $l['harga'], 'Menang lelang ' . self::PAPAN[$l['kotak']][1]);
+            $data['milik'][$l['kotak']] = ['pemain' => $l['penawar'], 'level' => 0];
+        } else {
+            $this->catat($data, ['jenis' => 'lelang-sepi', 'pemain' => $data['giliran'], 'kotak' => $l['kotak']], false);
+        }
+        $data['lelang'] = null;
+        $l['lagi'] ? $this->lemparLagi($room, $data) : $this->selesaiGiliran($room, $data);
+    }
+
+    // ---------------------------------------------------------------- tukar kota
+
+    /** Usul tukar: $isi = [ke, beri_kota[], beri_uang, minta_kota[], minta_uang]. */
+    private function usulTukar(GameRoom $room, int $id, array $isi): void
+    {
+        $data = $room->data;
+        $ke = (int) ($isi['ke'] ?? 0);
+        $aktif = $room->aktif()->pluck('id')->all();
+        if ($ke === $id || ! in_array($ke, $data['urutan'], true) || ! empty($data['bangkrut'][$ke]) || ! in_array($ke, $aktif, true)) {
+            return;
+        }
+        $kota = fn ($daftar, $pemilik) => collect((array) $daftar)->map(fn ($i) => (int) $i)->unique()
+            ->filter(fn ($i) => ($data['milik'][$i]['pemain'] ?? null) === $pemilik)->values()->all();
+        $usul = [
+            'dari' => $id, 'ke' => $ke,
+            'beri_kota' => $kota($isi['beri_kota'] ?? [], $id),
+            'minta_kota' => $kota($isi['minta_kota'] ?? [], $ke),
+            'beri_uang' => max(0, min((int) ($isi['beri_uang'] ?? 0), $data['uang'][$id])),
+            'minta_uang' => max(0, min((int) ($isi['minta_uang'] ?? 0), $data['uang'][$ke])),
+            'batas' => now()->addSeconds(self::WAKTU_TUKAR)->toIso8601String(),
+        ];
+        if (! $usul['beri_kota'] && ! $usul['minta_kota']) {
+            return; // tukar harus melibatkan kota
+        }
+        $data['tukar'] = $usul;
+        $data['giliran_at'] = now()->toIso8601String();
+        $room->forceFill(['data' => $data])->save();
+    }
+
+    private function jawabTukar(GameRoom $room, bool $terima): void
+    {
+        $data = $room->data;
+        $t = $data['tukar'];
+        $sah = $terima
+            && collect($t['beri_kota'])->every(fn ($i) => ($data['milik'][$i]['pemain'] ?? null) === $t['dari'])
+            && collect($t['minta_kota'])->every(fn ($i) => ($data['milik'][$i]['pemain'] ?? null) === $t['ke'])
+            && $data['uang'][$t['dari']] >= $t['beri_uang'] && $data['uang'][$t['ke']] >= $t['minta_uang'];
+        if ($sah) {
+            $this->catat($data, ['jenis' => 'tukar', 'pemain' => $t['dari'], 'ke' => $t['ke'], 'beri' => $t['beri_kota'], 'minta' => $t['minta_kota']], false);
+            foreach ($t['beri_kota'] as $i) {
+                $data['milik'][$i]['pemain'] = $t['ke'];
+            }
+            foreach ($t['minta_kota'] as $i) {
+                $data['milik'][$i]['pemain'] = $t['dari'];
+            }
+            $this->bayar($data, $t['dari'], $t['ke'], $t['beri_uang'], 'Uang tukar kota');
+            $this->bayar($data, $t['ke'], $t['dari'], $t['minta_uang'], 'Uang tukar kota');
+        } else {
+            $this->catat($data, ['jenis' => 'tolak-tukar', 'pemain' => $t['ke'], 'ke' => $t['dari']], false);
+        }
+        $data['tukar'] = null;
+        $data['giliran_at'] = now()->toIso8601String();
+        $room->forceFill(['data' => $data])->save();
     }
 
     // ---------------------------------------------------------------- langkah-langkah

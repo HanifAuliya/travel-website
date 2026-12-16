@@ -127,10 +127,10 @@ class Main extends Component
         }
     }
 
-    public function aksi(string $aksi, ?int $target = null): void
+    public function aksi(string $aksi, ?int $target = null, array $isi = []): void
     {
         if ($saya = $this->saya()) {
-            $this->room()->aksi($saya, $aksi, $target);
+            $this->room()->aksi($saya, $aksi, $target, $isi);
         }
     }
 

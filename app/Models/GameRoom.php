@@ -176,15 +176,15 @@ class GameRoom extends Model
     }
 
     /** Aksi pemain (voting, aksi malam, "benar"/"lewat", dll.). */
-    public function aksi(GamePemain $pemain, string $aksi, ?int $target = null): void
+    public function aksi(GamePemain $pemain, string $aksi, ?int $target = null, array $isi = []): void
     {
         if ($pemain->room_id !== $this->id) {
             return;
         }
-        $this->kunci(function (self $room) use ($pemain, $aksi, $target) {
+        $this->kunci(function (self $room) use ($pemain, $aksi, $target, $isi) {
             $pemain->refresh();
             if ($room->status === 'main' && ! $pemain->keluar) {
-                $room->aturan()->aksi($room, $pemain, $aksi, $target);
+                $room->aturan()->aksi($room, $pemain, $aksi, $target, $isi);
             }
         });
     }

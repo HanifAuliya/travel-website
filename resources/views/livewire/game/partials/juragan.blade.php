@@ -126,8 +126,8 @@
                                     <circle cx="20" cy="30" r="1.6"/><circle cx="54" cy="24" r="2"/><circle cx="58" cy="32" r="1.4"/><circle cx="110" cy="41" r="2"/><circle cx="52" cy="54" r="1"/>
                                 </g>
                                 {{-- Landmark kecil di peta --}}
-                                @foreach ([[21, 33, 2], [43, 53, 27], [87, 57.5, 16], [68, 47, 12], [50, 25, 8], [99, 27, 26], [76, 56.5, 18], [62, 53.5, 23]] as [$x, $y, $ik])
-                                    <svg x="{{ $x - 6 }}" y="{{ $y - 10 }}" width="12" height="12" viewBox="0 0 48 48" overflow="visible" class="landmark-peta" style="animation-delay: -{{ $loop->index * .4 }}s">@include('livewire.game.partials.juragan.ikon', ['i' => $ik])</svg>
+                                @foreach ([[21, 33, 2], [45, 53, 27], [76, 56.5, 18], [99, 27, 26]] as [$x, $y, $ik])
+                                    <svg x="{{ $x - 6 }}" y="{{ $y - 10 }}" width="12" height="12" viewBox="0 0 48 48" overflow="visible" class="landmark-peta">@include('livewire.game.partials.juragan.ikon', ['i' => $ik])</svg>
                                 @endforeach
                                 <g transform="translate(108 66)" stroke="#1E1E1E" stroke-width=".6">
                                     <circle r="6" fill="#FFFEFA" fill-opacity=".85"/>
@@ -135,9 +135,6 @@
                                     <text y="-6.8" font-size="3" text-anchor="middle" stroke="none" fill="#1E1E1E" font-weight="800">U</text>
                                 </g>
                             </svg>
-                            <span class="awan-jr" style="--y: 6%; --d: 0s">☁️</span>
-                            <span class="awan-jr" style="--y: 64%; --d: -15s; --s: .75">☁️</span>
-                            <span class="pesawat-lintas">✈️</span>
 
                             <div class="relative h-full flex flex-col items-center justify-center text-center px-[3cqw]">
                                 <div class="font-hand text-[3.2cqw] leading-none text-charcoal-900 bg-white/70 rounded-full px-[1.6cqw]">keliling nusantara, jadi</div>
@@ -203,6 +200,129 @@
                         </template>
                     </div>
                 </div>
+                {{-- ================= KARTU MELAYANG (muncul di tengah setelah bidak berhenti) ================= --}}
+                @php
+                    $lelang = ($data['tahap'] ?? null) === 'lelang' ? ($data['lelang'] ?? null) : null;
+                    $tukar = $data['tukar'] ?? null;
+                    $kartuKey = match (true) {
+                        $giliranku && (bool) $tawaran => 'tawar-' . $tawaran['kotak'] . '-' . $tawaran['jenis'] . '-' . $seq,
+                        (bool) $lelang => 'lelang-' . $lelang['kotak'] . '-' . $seq,
+                        $tukar && in_array($saya->id, [$tukar['dari'], $tukar['ke']], true) => 'tukar-' . $tukar['batas'],
+                        default => null,
+                    };
+                    $namaKota = fn ($i) => $J::PAPAN[$i][1];
+                @endphp
+                @if ($kartuKey && ! $selesai)
+                    <div wire:key="kartu-{{ $kartuKey }}" class="absolute inset-0 z-[80] flex items-center justify-center p-4"
+                         x-data="{ tampil: false }" x-init="setTimeout(() => tampil = ! window.__jrSibuk, 150)" @jr-sibuk.window="tampil = ! $event.detail" x-show="tampil" x-cloak>
+                        <div class="absolute inset-0 bg-charcoal-900/25 backdrop-blur-[2px] rounded-[1.6rem]" x-show="tampil" x-transition.opacity></div>
+                        <div class="kartu-melayang relative w-full max-w-[19rem]" x-show="tampil">
+                            <div class="kartu-melayang-isi relative rounded-3xl border-2 border-charcoal-900 bg-cream-50 shadow-[6px_8px_0_#1E1E1E] overflow-hidden text-center">
+                                <div class="kilap-kartu"></div>
+
+                                @if ($giliranku && $tawaran)
+                                    @php
+                                        $i = $tawaran['kotak'];
+                                        $kt = $J::kotak($i);
+                                        $levelBaru = match ($tawaran['jenis']) { 'beli' => 0, 'bangun' => $tawaran['level'], default => $milik[$i]['level'] ?? 0 };
+                                        $calon = $data;
+                                        $calon['milik'][$i] = ['pemain' => $saya->id, 'level' => $levelBaru];
+                                    @endphp
+                                    <div class="py-1.5 text-white font-display font-extrabold text-sm" style="background: {{ $J::PULAU[$kt['pulau']][1] }}">{{ $kt['nama'] }} · {{ $J::PULAU[$kt['pulau']][0] }}</div>
+                                    <div class="relative h-32" style="background: linear-gradient(#CFEAF8, #F2F8E8 62%, #B5DB8F 63%)">
+                                        <div class="absolute left-1/2 bottom-2 w-28 h-28 bangunan-pratinjau">
+                                            @include('livewire.game.partials.juragan.bangunan', ['level' => $levelBaru, 'warna' => $warnaDari($saya->id), 'kotak' => $i])
+                                        </div>
+                                    </div>
+                                    <div class="p-4">
+                                        <p class="font-display font-extrabold text-lg leading-tight">
+                                            @switch($tawaran['jenis'])
+                                                @case('beli') Beli {{ $kt['nama'] }}? @break
+                                                @case('bangun') Bangun {{ $J::LEVEL[$levelBaru] }}? @break
+                                                @default Ambil alih dari {{ $namaDari($milik[$i]['pemain']) }}?
+                                            @endswitch
+                                        </p>
+                                        <div class="grid grid-cols-2 gap-2 mt-3 text-left">
+                                            <div class="rounded-xl bg-white border-2 border-charcoal-900 px-2.5 py-1.5"><div class="text-[10px] font-extrabold text-stone-500">BAYAR</div><div class="font-display font-extrabold">💰{{ $rupiah($tawaran['ongkos']) }}</div></div>
+                                            <div class="rounded-xl bg-white border-2 border-charcoal-900 px-2.5 py-1.5"><div class="text-[10px] font-extrabold text-stone-500">SEWA JADI</div><div class="font-display font-extrabold">💸{{ $rupiah($J::sewa($calon, $i)) }}</div></div>
+                                        </div>
+                                        <p class="text-[11px] font-bold text-stone-500 mt-1.5">uangmu 💰{{ $rupiah($uang[$saya->id] ?? 0) }}@if ($tawaran['jenis'] === 'beli') · kalau nggak beli, kotanya dilelang @endif</p>
+                                        <div class="flex gap-2 mt-3">
+                                            <button type="button" wire:click="aksi('ya')" wire:loading.attr="disabled" @click="window.suara?.('klik')" class="flex-1 py-2.5 rounded-2xl bg-sunset-500 text-white font-display font-extrabold border-2 border-charcoal-900 shadow-[3px_3px_0_#1E1E1E]">
+                                                {{ ['beli' => '🏷️ Beli', 'bangun' => '🏗️ Bangun', 'ambil' => '😈 Ambil'][$tawaran['jenis']] }}
+                                            </button>
+                                            <button type="button" wire:click="aksi('tidak')" class="flex-1 py-2.5 rounded-2xl bg-white font-extrabold border-2 border-charcoal-900">{{ $tawaran['jenis'] === 'beli' ? '🔨 Lelang' : 'Nggak dulu' }}</button>
+                                        </div>
+                                    </div>
+
+                                @elseif ($lelang)
+                                    @php
+                                        $kt = $J::kotak($lelang['kotak']);
+                                        $sisaLelang = max(0, (int) now()->diffInMilliseconds(\Illuminate\Support\Carbon::parse($lelang['batas']), false));
+                                        $uangku = $uang[$saya->id] ?? 0;
+                                        $bisaIkut = $ikut && empty($bangkrut[$saya->id]);
+                                    @endphp
+                                    <div class="py-1.5 bg-charcoal-900 text-white font-display font-extrabold text-sm">🔨 LELANG · {{ $kt['nama'] }}</div>
+                                    <div class="relative h-24" style="background: linear-gradient(#CFEAF8, #F2F8E8 62%, #B5DB8F 63%)">
+                                        <div class="absolute left-1/2 -translate-x-1/2 bottom-1 w-20 h-20">@include('livewire.game.partials.juragan.ikon', ['i' => $lelang['kotak']])</div>
+                                        <span class="palu-jr absolute right-3 top-2 text-3xl">🔨</span>
+                                    </div>
+                                    <div class="p-4">
+                                        <div class="text-[10px] font-extrabold text-stone-500">TAWARAN TERTINGGI · harga asli 💰{{ $rupiah($kt['harga']) }}</div>
+                                        <div wire:key="tawaran-{{ $lelang['harga'] }}" class="angka-uang font-display font-extrabold text-3xl">💰{{ $rupiah($lelang['harga']) }}</div>
+                                        <div class="text-sm font-bold">{{ $lelang['penawar'] ? 'oleh ' . $namaDari($lelang['penawar']) : 'belum ada yang nawar' }}</div>
+                                        <div wire:key="lelang-timer-{{ $lelang['batas'] }}" class="mx-auto mt-2 h-2 rounded-full bg-charcoal-900/15 overflow-hidden"
+                                             x-data="{ sisa: {{ $sisaLelang }}, total: {{ $J::WAKTU_LELANG * 1000 }}, t: null,
+                                                       init() { const akhir = Date.now() + this.sisa; this.t = setInterval(() => { this.sisa = Math.max(0, akhir - Date.now()); if (! this.sisa) { clearInterval(this.t); $wire.segarkan(); } }, 150); },
+                                                       destroy() { clearInterval(this.t); } }">
+                                            <div class="h-full rounded-full bg-sunset-500" :style="`width: ${Math.min(100, sisa / total * 100)}%`"></div>
+                                        </div>
+                                        @if ($bisaIkut)
+                                            <div class="grid grid-cols-3 gap-1.5 mt-3">
+                                                @foreach ([10, 50, 100] as $naik)
+                                                    @php $n = max(10, $lelang['harga'] + $naik); @endphp
+                                                    <button type="button" wire:click="aksi('tawar-lelang', {{ $n }})" @disabled($n > $uangku || $lelang['penawar'] === $saya->id) @click="window.suara?.('klik')"
+                                                            class="py-2 rounded-xl bg-mustard-400 font-display font-extrabold text-sm border-2 border-charcoal-900 shadow-[2px_2px_0_#1E1E1E] disabled:opacity-40">+{{ $naik }}</button>
+                                                @endforeach
+                                            </div>
+                                            <p class="text-[11px] font-bold text-stone-500 mt-1.5">{{ $lelang['penawar'] === $saya->id ? 'kamu lagi unggul 😎' : 'uangmu 💰' . $rupiah($uangku) }}</p>
+                                        @endif
+                                    </div>
+
+                                @elseif ($tukar)
+                                    @php
+                                        $daftarKota = fn ($ids) => collect($ids)->map(fn ($i) => $namaKota($i) . (($milik[$i]['level'] ?? 0) ? ' (' . $J::LEVEL[$milik[$i]['level']] . ')' : ''))->implode(', ');
+                                        $untukku = $tukar['ke'] === $saya->id;
+                                    @endphp
+                                    <div class="py-1.5 bg-sage-600 text-white font-display font-extrabold text-sm">🤝 TAWARAN TUKAR</div>
+                                    <div class="p-4">
+                                        <p class="font-display font-extrabold leading-tight">{{ $untukku ? $namaDari($tukar['dari']) . ' ngajak tukar!' : 'Nunggu jawaban ' . $namaDari($tukar['ke']) . '…' }}</p>
+                                        <div class="grid grid-cols-2 gap-2 mt-3 text-left text-xs font-semibold">
+                                            <div class="rounded-xl bg-white border-2 border-charcoal-900 p-2">
+                                                <div class="text-[10px] font-extrabold text-stone-500">{{ $untukku ? 'KAMU DAPAT' : 'KAMU KASIH' }}</div>
+                                                <div>{{ $daftarKota($tukar['beri_kota']) ?: '—' }}</div>
+                                                @if ($tukar['beri_uang'])<div class="font-extrabold">+ 💰{{ $rupiah($tukar['beri_uang']) }}</div>@endif
+                                            </div>
+                                            <div class="rounded-xl bg-white border-2 border-charcoal-900 p-2">
+                                                <div class="text-[10px] font-extrabold text-stone-500">{{ $untukku ? 'KAMU KASIH' : 'KAMU DAPAT' }}</div>
+                                                <div>{{ $daftarKota($tukar['minta_kota']) ?: '—' }}</div>
+                                                @if ($tukar['minta_uang'])<div class="font-extrabold">+ 💰{{ $rupiah($tukar['minta_uang']) }}</div>@endif
+                                            </div>
+                                        </div>
+                                        <div class="flex gap-2 mt-3">
+                                            @if ($untukku)
+                                                <button type="button" wire:click="aksi('terima-tukar')" class="flex-1 py-2.5 rounded-2xl bg-sage-600 text-white font-display font-extrabold border-2 border-charcoal-900 shadow-[3px_3px_0_#1E1E1E]">🤝 Deal!</button>
+                                                <button type="button" wire:click="aksi('tolak-tukar')" class="flex-1 py-2.5 rounded-2xl bg-white font-extrabold border-2 border-charcoal-900">Ogah</button>
+                                            @else
+                                                <button type="button" wire:click="aksi('batal-tukar')" class="flex-1 py-2.5 rounded-2xl bg-white font-extrabold border-2 border-charcoal-900">Batalin tawaran</button>
+                                            @endif
+                                        </div>
+                                    </div>
+                                @endif
+                            </div>
+                        </div>
+                    </div>
+                @endif
             </div>
             @if ($kej)
                 <span wire:key="jr-kej-{{ $seq }}" x-data x-init="$nextTick(() => window.dispatchEvent(new CustomEvent('jr-kejadian', { detail: @js(['seq' => $seq, 'kejadian' => $kej, 'posisi' => (object) $posisi]) })))"></span>
@@ -215,48 +335,72 @@
             @if (! $selesai)
                 <div class="relative rounded-3xl p-5 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] bg-charcoal-900 text-white text-center"
                      x-data="{ sibuk: false }" @jr-sibuk.window="sibuk = $event.detail">
-                    @if ($giliranku && $tahap === 'lempar')
+                    @if ($giliranku && $tahap === 'lempar' && $tukar)
+                        <p class="font-display font-extrabold text-lg">🤝 Nunggu jawaban {{ $namaDari($tukar['ke']) }}…</p>
+                        <p class="text-sm font-semibold text-white/70">Lihat kartu tengah papan.</p>
+                    @elseif ($giliranku && $tahap === 'lempar')
                         <p class="font-hand text-2xl text-mustard-300 leading-none mb-3">{{ ($kej['lagi'] ?? false) && ($kej['pemain'] ?? null) === $saya->id ? 'dobel! lempar lagi 🎉' : 'giliranmu, juragan!' }}</p>
                         <button type="button" wire:click="aksi('lempar')" wire:loading.attr="disabled" wire:target="aksi" :disabled="sibuk" @click="window.suara?.('klik')"
                                 class="tombol-denyut whitespace-nowrap px-8 py-3.5 rounded-2xl bg-mustard-400 text-charcoal-900 font-display font-extrabold text-xl border-2 border-charcoal-900 shadow-[4px_4px_0_#FF6B4A] disabled:opacity-60 disabled:animate-none">
                             <span x-show="! sibuk">🎲🎲 Lempar dadu!</span><span x-show="sibuk" x-cloak>tunggu bidaknya…</span>
                         </button>
+                        @php
+                            $kotaSiapa = collect($urutan)->mapWithKeys(fn ($pid) => [$pid => collect($milik)->filter(fn ($m) => $m['pemain'] === $pid)
+                                ->map(fn ($m, $i) => ['i' => (int) $i, 'nama' => $J::PAPAN[$i][1], 'level' => $J::LEVEL[$m['level']], 'warna' => $J::PULAU[$J::PAPAN[$i][2]][1]])->values()])->all();
+                            $lawanTukar = collect($urutan)->filter(fn ($pid) => $pid !== $saya->id && empty($bangkrut[$pid]))
+                                ->map(fn ($pid) => ['id' => $pid, 'nama' => $namaDari($pid), 'uang' => $uang[$pid] ?? 0])->values();
+                        @endphp
+                        <div x-data="{ buka: false, ke: {{ $lawanTukar->first()['id'] ?? 0 }}, beri: [], minta: [], beriUang: 0, mintaUang: 0, kota: @js($kotaSiapa), lawan: @js($lawanTukar) }" class="mt-3">
+                            <button type="button" @click="buka = true" :disabled="sibuk" class="px-4 py-2 rounded-xl bg-white/10 text-white text-sm font-extrabold border-2 border-white/40 disabled:opacity-50">🤝 Tukar kota dulu</button>
+                            <template x-teleport="body">
+                                <div x-show="buka" x-cloak class="fixed inset-0 z-[200] flex items-center justify-center p-4 bg-charcoal-900/50" @keydown.escape.window="buka = false" @click.self="buka = false">
+                                    <div x-show="buka" x-transition.scale.origin.bottom class="kartu-melayang w-full max-w-md max-h-[90vh] overflow-y-auto rounded-3xl border-2 border-charcoal-900 bg-cream-50 shadow-[6px_8px_0_#1E1E1E] p-5 text-charcoal-900 text-left">
+                                        <h3 class="font-display text-2xl font-extrabold">🤝 Ajak tukar kota</h3>
+                                        <label class="block text-[11px] font-extrabold tracking-widest text-stone-500 mt-3 mb-1">SAMA SIAPA?</label>
+                                        <div class="flex flex-wrap gap-1.5">
+                                            <template x-for="l in lawan" :key="l.id">
+                                                <button type="button" @click="ke = l.id; minta = []; mintaUang = 0" class="px-3 py-1.5 rounded-xl border-2 border-charcoal-900 text-sm font-extrabold" :class="ke === l.id ? 'bg-charcoal-900 text-white' : 'bg-white'" x-text="l.nama"></button>
+                                            </template>
+                                        </div>
+                                        <div class="grid grid-cols-2 gap-3 mt-4">
+                                            <div>
+                                                <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-1">KAMU KASIH</div>
+                                                <template x-for="k in kota[{{ $saya->id }}]" :key="k.i">
+                                                    <label class="flex items-center gap-1.5 text-sm font-semibold py-0.5"><input type="checkbox" :value="k.i" x-model.number="beri"><span class="w-2.5 h-2.5 rounded-full border border-charcoal-900" :style="`background:${k.warna}`"></span><span x-text="k.nama"></span></label>
+                                                </template>
+                                                <p x-show="! kota[{{ $saya->id }}].length" class="text-xs text-stone-500">belum punya kota</p>
+                                                <label class="block text-xs font-bold mt-2">+ uang 💰<input type="number" min="0" step="10" x-model.number="beriUang" class="w-full mt-0.5 rounded-lg border-2 border-charcoal-900 px-2 py-1"></label>
+                                            </div>
+                                            <div>
+                                                <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-1">KAMU MINTA</div>
+                                                <template x-for="k in (kota[ke] ?? [])" :key="k.i">
+                                                    <label class="flex items-center gap-1.5 text-sm font-semibold py-0.5"><input type="checkbox" :value="k.i" x-model.number="minta"><span class="w-2.5 h-2.5 rounded-full border border-charcoal-900" :style="`background:${k.warna}`"></span><span x-text="k.nama"></span></label>
+                                                </template>
+                                                <p x-show="! (kota[ke] ?? []).length" class="text-xs text-stone-500">dia belum punya kota</p>
+                                                <label class="block text-xs font-bold mt-2">+ uang 💰<input type="number" min="0" step="10" x-model.number="mintaUang" class="w-full mt-0.5 rounded-lg border-2 border-charcoal-900 px-2 py-1"></label>
+                                            </div>
+                                        </div>
+                                        <div class="flex gap-2 mt-5">
+                                            <button type="button" :disabled="! beri.length && ! minta.length"
+                                                    @click="$wire.aksi('usul-tukar', null, { ke, beri_kota: beri, minta_kota: minta, beri_uang: beriUang || 0, minta_uang: mintaUang || 0 }); buka = false"
+                                                    class="flex-1 py-3 rounded-2xl bg-sage-600 text-white font-display font-extrabold border-2 border-charcoal-900 shadow-[3px_3px_0_#1E1E1E] disabled:opacity-40">Kirim tawaran</button>
+                                            <button type="button" @click="buka = false" class="px-4 py-3 rounded-2xl bg-white font-extrabold border-2 border-charcoal-900">Batal</button>
+                                        </div>
+                                        <p class="text-[11px] font-semibold text-stone-500 mt-2">Minimal satu kota ikut ditukar. Dia punya {{ \App\Support\Game\Juragan::WAKTU_TUKAR }} detik buat jawab.</p>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
                     @elseif ($bisaTerbang)
                         <div class="text-4xl pesawat-jr inline-block">✈️</div>
                         <p class="font-display font-extrabold text-xl mt-1">Mau terbang ke mana?</p>
                         <p class="text-sm font-semibold text-white/70 mb-3">Ketuk kota tujuan di papan (yang berkedip), atau lempar dadu biasa.</p>
                         <button type="button" wire:click="aksi('lempar')" class="px-5 py-2.5 rounded-xl bg-white text-charcoal-900 font-extrabold text-sm border-2 border-charcoal-900">🎲 Lempar biasa aja</button>
                     @elseif ($giliranku && $tawaran)
-                        @php
-                            $i = $tawaran['kotak'];
-                            $kt = $J::kotak($i);
-                            $levelBaru = match ($tawaran['jenis']) { 'beli' => 0, 'bangun' => $tawaran['level'], default => $milik[$i]['level'] ?? 0 };
-                            $calon = $data;
-                            $calon['milik'][$i] = ['pemain' => $saya->id, 'level' => $levelBaru];
-                        @endphp
-                        <div wire:key="tawar-{{ $i }}-{{ $tawaran['jenis'] }}-{{ $levelBaru }}" class="tawaran-jr">
-                            <div class="mx-auto w-28 h-28 rounded-2xl border-2 border-charcoal-900 overflow-hidden relative" style="background: linear-gradient(#BFE3F7, #E8F4D8 65%, #9CCB6E 66%)">
-                                <div class="absolute inset-x-0 top-0 py-0.5 text-[11px] font-extrabold" style="background: {{ $J::PULAU[$kt['pulau']][1] }}">{{ $kt['emoji'] }} {{ $kt['nama'] }}</div>
-                                <div class="absolute left-1/2 -translate-x-1/2 bottom-1 w-20 h-24 bangunan-pratinjau">
-                                    @include('livewire.game.partials.juragan.bangunan', ['level' => $levelBaru, 'warna' => $warnaDari($saya->id), 'kotak' => $i])
-                                </div>
-                            </div>
-                            <p class="font-display font-extrabold text-xl mt-3">
-                                @switch($tawaran['jenis'])
-                                    @case('beli') Beli {{ $kt['nama'] }}? @break
-                                    @case('bangun') Bangun {{ $J::LEVEL[$levelBaru] }} di {{ $kt['nama'] }}? @break
-                                    @default 😈 Ambil alih {{ $kt['nama'] }} dari {{ $namaDari($milik[$i]['pemain']) }}?
-                                @endswitch
-                            </p>
-                            <p class="text-sm font-semibold text-white/75 mt-1">Bayar <b class="text-mustard-300">💰{{ $rupiah($tawaran['ongkos']) }}</b> · sewa jadi <b class="text-mustard-300">💸{{ $rupiah($J::sewa($calon, $i)) }}</b></p>
-                            <p class="text-xs font-bold text-white/50">uangmu 💰{{ $rupiah($uang[$saya->id] ?? 0) }}</p>
-                            <div class="flex justify-center gap-2 mt-3">
-                                <button type="button" wire:click="aksi('ya')" wire:loading.attr="disabled" @click="window.suara?.('klik')" class="px-6 py-3 rounded-2xl bg-sunset-500 text-white font-display font-extrabold border-2 border-white/80 shadow-[3px_3px_0_#F4B942]">
-                                    {{ ['beli' => '🏷️ Beli!', 'bangun' => '🏗️ Bangun!', 'ambil' => '😈 Ambil!'][$tawaran['jenis']] }}
-                                </button>
-                                <button type="button" wire:click="aksi('tidak')" class="px-5 py-3 rounded-2xl bg-white/10 text-white font-extrabold border-2 border-white/40">Nggak dulu</button>
-                            </div>
-                        </div>
+                        <p class="font-display font-extrabold text-lg">👆 Pilih di kartu tengah papan</p>
+                    @elseif (($data['tahap'] ?? null) === 'lelang')
+                        <p class="font-display font-extrabold text-lg">🔨 Lagi lelang {{ $J::PAPAN[$data['lelang']['kotak']][1] }}!</p>
+                        <p class="text-sm font-semibold text-white/70">Semua boleh nawar di kartu tengah papan.</p>
                     @elseif ($idGiliran)
                         <p class="font-display font-extrabold text-lg">⏳ Giliran {{ $namaDari($idGiliran) }}</p>
                         <p class="text-sm font-semibold text-white/70">{{ ['lempar' => 'lagi siap-siap lempar dadu…', 'tawar' => 'lagi mikir mau beli atau nggak… 🤔', 'terbang' => 'lagi milih mau terbang ke mana ✈️'][$tahap] ?? '' }}</p>
@@ -325,6 +469,11 @@
                                         @case('bangun') bangun {{ $J::LEVEL[$r['level']] }} di {{ $J::PAPAN[$r['kotak']][1] }} 🏗️ @break
                                         @case('ambil') ambil alih {{ $J::PAPAN[$r['kotak']][1] }} 😈 @break
                                         @case('macet') kejebak macet, giliran hangus 🚧 @break
+                                        @case('lelang-mulai') nggak beli {{ $J::PAPAN[$r['kotak']][1] }} → dilelang 🔨 @break
+                                        @case('lelang') menang lelang {{ $J::PAPAN[$r['kotak']][1] }} 💰{{ $rupiah($r['n']) }} 🔨 @break
+                                        @case('lelang-sepi') — lelang {{ $J::PAPAN[$r['kotak']][1] }} sepi, nggak ada yang nawar @break
+                                        @case('tukar') tukar kota sama {{ $namaDari($r['ke']) }} 🤝 @break
+                                        @case('tolak-tukar') nolak ajakan tukar {{ $namaDari($r['ke']) }} 🙅 @break
                                     @endswitch
                                 </span>
                             </li>
