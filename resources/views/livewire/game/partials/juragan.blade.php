@@ -21,6 +21,9 @@
     $warnaDari = fn ($id) => $WARNA[array_search($id, $urutan, true) % 8] ?? '#1E1E1E';
     $rupiah = fn ($n) => number_format($n, 0, ',', '.');
     $bisaTerbang = $giliranku && $tahap === 'terbang' && ! $selesai;
+    // Yang masih main (buat hitung kapan yang kena macet bisa jalan lagi)
+    $masihMain = collect($urutan)->filter(fn ($id) => empty($bangkrut[$id]) && ! ($pemain->firstWhere('id', $id)?->keluar ?? true))->values()->all();
+    $sisaMacet = fn ($id) => $J::sisaMacet($data, $masihMain, $id);
     $peringkat = collect($urutan)->sortByDesc(fn ($id) => (empty($bangkrut[$id]) ? 1e9 : 0) + $J::kekayaan($data, $id))->values();
 @endphp
 
@@ -98,7 +101,7 @@
                                         <span class="nama-khusus">{{ $k['nama'] }}</span>
                                         @if ($k['jenis'] === 'mulai')<span class="ket-khusus">+{{ $J::GAJI }} gaji</span>@endif
                                         @if ($k['jenis'] === 'pesta')<span class="ket-khusus">kas 💰{{ $rupiah($data['kas'] ?? 0) }}</span>@endif
-                                        @if ($k['jenis'] === 'macet')<span class="ket-khusus">diam 1 giliran</span>@endif
+                                        @if ($k['jenis'] === 'macet')<span class="ket-khusus">giliran berikutnya hangus</span>@endif
                                         @if ($k['jenis'] === 'bandara')<span class="ket-khusus">terbang ke mana aja</span>@endif
                                     </div>
                                 @endif
@@ -414,6 +417,12 @@
                         <p class="font-display font-extrabold text-lg">⏳ Giliran {{ $namaDari($idGiliran) }}</p>
                         <p class="text-sm font-semibold text-white/70">{{ ['lempar' => 'lagi siap-siap lempar dadu…', 'tawar' => 'lagi mikir mau beli atau nggak… 🤔', 'terbang' => 'lagi milih mau terbang ke mana ✈️'][$tahap] ?? '' }}</p>
                     @endif
+                    @if (! $selesai && ($smSaya = $sisaMacet($saya->id)) !== null)
+                        <div class="mt-3 mx-auto max-w-xs rounded-2xl bg-[#F4D06F] text-charcoal-900 border-2 border-charcoal-900 px-3 py-2 text-left">
+                            <div class="font-display font-extrabold">🚧 Kamu kejebak macet!</div>
+                            <div class="text-xs font-bold leading-snug">Giliranmu yang berikutnya hangus. Kamu bisa lempar dadu lagi setelah <b>{{ $smSaya }} giliran</b> orang lain.</div>
+                        </div>
+                    @endif
                     @if (! $ikut)
                         <p class="text-xs font-bold text-mustard-300 mt-2">👀 Kamu nonton dulu, ikut di game berikutnya.</p>
                     @endif
@@ -457,6 +466,9 @@
                                 <div class="flex-1 min-w-0">
                                     <div class="text-sm font-extrabold truncate">{{ $id === $saya->id ? $p->nama . ' (kamu)' : $p->nama }} @if (! empty($bangkrut[$id]))<span class="text-[10px] text-sunset-600">BANGKRUT</span>@endif</div>
                                     <div class="text-[11px] font-bold text-stone-500 truncate">🏙️ {{ $kota->count() }} · aset {{ $rupiah($J::kekayaan($data, $id)) }}</div>
+                                    @if (($sm = $sisaMacet($id)) !== null)
+                                        <div class="mt-0.5 inline-flex items-center gap-1 rounded-md bg-[#F4D06F] border border-charcoal-900 px-1.5 text-[10px] font-extrabold leading-4">🚧 macet · jalan lagi {{ $sm }} giliran lagi</div>
+                                    @endif
                                 </div>
                                 <span wire:key="uang-{{ $id }}-{{ $uang[$id] ?? 0 }}" class="angka-uang shrink-0 font-display font-extrabold text-base">💰{{ $rupiah($uang[$id] ?? 0) }}</span>
                             </div>
@@ -482,7 +494,8 @@
                                         @case('beli') beli {{ $J::PAPAN[$r['kotak']][1] }} 🏷️ @break
                                         @case('bangun') bangun {{ $J::LEVEL[$r['level']] }} di {{ $J::PAPAN[$r['kotak']][1] }} 🏗️ @break
                                         @case('ambil') ambil alih {{ $J::PAPAN[$r['kotak']][1] }} 😈 @break
-                                        @case('macet') kejebak macet, giliran hangus 🚧 @break
+                                        @case('masuk-macet') kejebak macet 🚧 giliran berikutnya hangus @break
+                                        @case('macet') masih macet, giliran dilewati 🚧 (habis ini bebas) @break
                                         @case('lelang-mulai') nggak beli {{ $J::PAPAN[$r['kotak']][1] }} → dilelang 🔨 @break
                                         @case('lelang') menang lelang {{ $J::PAPAN[$r['kotak']][1] }} 💰{{ $rupiah($r['n']) }} 🔨 @break
                                         @case('lelang-sepi') — lelang {{ $J::PAPAN[$r['kotak']][1] }} sepi, nggak ada yang nawar @break

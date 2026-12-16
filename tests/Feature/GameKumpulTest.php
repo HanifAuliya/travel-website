@@ -985,6 +985,37 @@ class GameKumpulTest extends TestCase
         $this->lihatSebagai($room, $a)->assertOk()->assertSee('jadi Juragan Nusantara');
     }
 
+    public function test_juragan_macet_dan_kapan_bebas(): void
+    {
+        $J = \App\Support\Game\Juragan::class;
+        [$room, $a, $b] = $this->ruangJuraganBaru();
+        $c = GamePemain::find($room->isi('urutan')[2]);
+        $urutan = [$a->id, $b->id, $c->id];
+
+        // A mendarat di Macet (petak 7) → giliran pindah ke B, A nunggu: sisa giliran B, C, (A hangus), B, C = 4
+        $room = $this->mejaJuragan($room, ['giliran' => $a->id, 'posisi' => [$a->id => 3, $b->id => 0, $c->id => 0]]);
+        $room = $this->lemparJR($room, $a->id, [1, 3]);
+        $this->assertSame(1, $room->isi('macet')[$a->id]);
+        $this->assertSame($b->id, $room->isi('giliran'));
+        $this->assertSame(4, $J::sisaMacet($room->data, $urutan, $a->id));
+        $this->assertNull($J::sisaMacet($room->data, $urutan, $b->id));
+        $this->assertSame('masuk-macet', $room->isi('riwayat')[0]['jenis']);
+
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Kamu kejebak macet!')->assertSee('4 giliran')->assertSee('giliran berikutnya hangus');
+        $this->lihatSebagai($room, $b)->assertOk()->assertSee('jalan lagi 4 giliran lagi')->assertDontSee('Kamu kejebak macet!');
+
+        // Giliran C habis → giliran A dilewati, langsung B; A udah bebas
+        $room = $this->mejaJuragan($room, ['giliran' => $c->id, 'tahap' => 'lempar']);
+        $room = $this->lemparJR($room, $c->id, [1, 2]);
+        if ($room->isi('tahap') === 'tawar') {
+            $room->aksi($c, 'ya');
+            $room = $room->fresh();
+        }
+        $this->assertSame($b->id, $room->isi('giliran'));
+        $this->assertSame(0, $room->isi('macet')[$a->id]);
+        $this->assertNull($J::sisaMacet($room->data, $urutan, $a->id));
+    }
+
     public function test_juragan_lelang_kota(): void
     {
         [$room, $a, $b] = $this->ruangJuraganBaru();

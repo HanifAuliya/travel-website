@@ -499,6 +499,7 @@ class Juragan extends Aturan
         } elseif ($k['jenis'] === 'macet') {
             $data['macet'][$id] = 1;
             $lagi = false;
+            $this->catat($data, ['jenis' => 'masuk-macet', 'pemain' => $id], false);
         } elseif ($k['jenis'] === 'bandara') {
             $data['terbang'][$id] = true;
             $lagi = false;
@@ -586,6 +587,27 @@ class Juragan extends Aturan
         $data['giliran_at'] = now()->toIso8601String();
         $data['kejadian']['lagi'] = true;
         $room->forceFill(['data' => $data])->save();
+    }
+
+    /**
+     * Berapa giliran orang lain lagi sampai pemain yang kena macet bisa jalan: sisa giliran yang lagi jalan,
+     * orang-orang sebelum dia, giliran dia yang hangus, lalu satu putaran orang lain. Null kalau nggak kena macet.
+     */
+    public static function sisaMacet(array $data, array $main, int $pemain): ?int
+    {
+        if (empty($data['macet'][$pemain]) || ! in_array($pemain, $main, true)) {
+            return null;
+        }
+        $main = array_values($main);
+        $m = count($main);
+        $g = array_search($data['giliran'], $main, true);
+        $p = array_search($pemain, $main, true);
+        if ($g === false || $g === $p) {
+            return $m - 1;
+        }
+        $antara = ($p - $g - 1 + $m) % $m;
+
+        return 1 + $antara + ($m - 1);
     }
 
     /** Ganti giliran ke pemain berikutnya (lewati yang bangkrut/keluar, yang kena macet kehilangan 1 giliran). */

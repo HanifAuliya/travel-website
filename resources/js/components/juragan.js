@@ -112,7 +112,7 @@ export default function juragan({ posisi = {}, seq = 0, id = 0, jumlah = null, l
             }
 
             // 2. Jalan (langkah pertama), lalu kartu kejutan, lalu langkah susulan (maju/mundur dari kartu)
-            const kejutan = info.filter((x) => x.jenis === 'kejutan' || x.jenis === 'macet');
+            const kejutan = info.filter((x) => x.jenis === 'kejutan' || x.jenis === 'macet' || x.jenis === 'masuk-macet');
             const lain = info.filter((x) => ! kejutan.includes(x));
             for (const [n, j] of jalan.entries()) {
                 if (n === 1) await this.kartu(kejutan.splice(0));
@@ -183,8 +183,12 @@ export default function juragan({ posisi = {}, seq = 0, id = 0, jumlah = null, l
                     this.tampilkan('🎁', x.teks, KEJUTAN_KELAS, `kartu kejutan buat ${this.nama(x.pemain)}`);
                     window.suara?.('soal');
                     await tunggu(1700);
+                } else if (x.jenis === 'masuk-macet') {
+                    this.tampilkan('🚧', `${this.nama(x.pemain)} kejebak macet!`, 'bg-sunset-500 text-white', 'giliran berikutnya hangus, habis itu jalan lagi');
+                    window.suara?.('salah');
+                    await tunggu(1700);
                 } else if (x.jenis === 'macet') {
-                    this.tampilkan('🚧', `${this.nama(x.pemain)} kejebak macet`, 'bg-sunset-500 text-white', 'giliran hangus');
+                    this.tampilkan('🚧', `${this.nama(x.pemain)} masih kena macet`, 'bg-sunset-500 text-white', 'giliran ini dilewati, putaran depan udah bebas');
                     await tunggu(1300);
                 }
             }
