@@ -1091,6 +1091,49 @@ class GameKumpulTest extends TestCase
     }
 
     /** @return array{GameRoom, GamePemain, GamePemain} */
+    public function test_juragan_mode_auto_dan_ditinggal(): void
+    {
+        $J = \App\Support\Game\Juragan::class;
+        [$room, $a, $b] = $this->ruangJuraganBaru();
+        $c = GamePemain::find($room->isi('urutan')[2]);
+
+        // Nyalain auto lewat tombol → tampil di layar
+        $room->aksi($a, 'auto');
+        $room = $room->fresh();
+        $this->assertTrue($room->isi('auto')[$a->id]);
+        $this->assertSame([$a->id], $J::pemainAuto($room, $room->data));
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Mode auto NYALA')->assertSee('data-tombol-auto', false);
+        $this->lihatSebagai($room, $b)->assertOk()->assertSee('🤖 auto');
+
+        // Giliran A (auto): belum jalan sebelum jeda, habis jeda lempar sendiri
+        $room = $this->mejaJuragan($room, ['giliran' => $a->id, 'tahap' => 'lempar', 'giliran_at' => now()->toIso8601String(),
+            'posisi' => [$a->id => 0, $b->id => 0, $c->id => 0], 'uang' => [$a->id => 1500, $b->id => 1500, $c->id => 1500]]);
+        $room->periksa();
+        $this->assertSame(0, $room->fresh()->isi('posisi')[$a->id]);
+        $this->travel($J::JEDA_AUTO + 1)->seconds();
+        $room->fresh()->periksa();
+        $room = $room->fresh();
+        $this->assertNotSame(0, $room->isi('posisi')[$a->id]);
+        $this->assertSame('auto', collect($room->isi('riwayat'))->firstWhere('jenis', 'lempar')['sebab']);
+        // Kalau dapat tawaran beli dengan duit banyak → dibeli sendiri, giliran lanjut
+        if ($room->isi('tahap') === 'tawar') {
+            $this->travel($J::JEDA_AUTO + 1)->seconds();
+            $room->periksa();
+            $room = $room->fresh();
+        }
+        $this->assertNotSame('tawar', $room->isi('tahap'));
+
+        // Matikan auto lagi
+        $room->aksi($a, 'auto');
+        $this->assertFalse($room->fresh()->isi('auto')[$a->id]);
+        $this->assertSame([], $J::pemainAuto($room->fresh(), $room->fresh()->data));
+
+        // Ditinggal (nggak buka room > 45 detik) → ikut dijalankan otomatis
+        $c->forceFill(['terlihat_at' => now()->subSeconds($J::BATAS_DITINGGAL + 5)])->save();
+        $this->assertSame([$c->id], $J::pemainAuto($room->fresh(), $room->fresh()->data));
+        $this->lihatSebagai($room->fresh(), $a)->assertSee('Mode auto mati');
+    }
+
     private function ruangJuraganBaru(): array
     {
         [$room, $orang] = $this->room('juragan', 3);

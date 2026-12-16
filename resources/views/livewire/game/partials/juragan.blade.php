@@ -24,6 +24,8 @@
     // Yang masih main (buat hitung kapan yang kena macet bisa jalan lagi)
     $masihMain = collect($urutan)->filter(fn ($id) => empty($bangkrut[$id]) && ! ($pemain->firstWhere('id', $id)?->keluar ?? true))->values()->all();
     $sisaMacet = fn ($id) => $J::sisaMacet($data, $masihMain, $id);
+    $pemainAuto = $room->status === 'main' ? $J::pemainAuto($room, $data) : [];
+    $autoSaya = ! empty($data['auto'][$saya->id]);
     $peringkat = collect($urutan)->sortByDesc(fn ($id) => (empty($bangkrut[$id]) ? 1e9 : 0) + $J::kekayaan($data, $id))->values();
 @endphp
 
@@ -364,7 +366,7 @@
                             ])>
                                 <span class="rounded-full p-0.5 shrink-0" style="background: {{ $warnaDari($id) }}">@include('livewire.skd.partials.avatar', ['k' => $tokoh($p), 'ukuran' => 'w-8 h-8 text-base'])</span>
                                 <div class="flex-1 min-w-0">
-                                    <div class="text-sm font-extrabold truncate">{{ $id === $saya->id ? 'Kamu' : $p->nama }} @if (! empty($bangkrut[$id]))<span class="text-[10px] text-sunset-600">BANGKRUT</span>@endif</div>
+                                    <div class="text-sm font-extrabold truncate">{{ $id === $saya->id ? 'Kamu' : $p->nama }} @if (in_array($id, $pemainAuto, true) && empty($bangkrut[$id]))<span class="text-[10px] font-extrabold text-[#2E7DA8]" title="{{ empty($data['auto'][$id]) ? 'Lagi ninggalin room, dijalankan otomatis' : 'Mode auto nyala' }}">🤖 auto</span>@endif @if (! empty($bangkrut[$id]))<span class="text-[10px] text-sunset-600">BANGKRUT</span>@endif</div>
                                     <div class="text-[11px] font-bold text-stone-500 truncate">🏙️ {{ $kota->count() }} · aset {{ $rupiah($J::kekayaan($data, $id)) }}</div>
                                     @if (($sm = $sisaMacet($id)) !== null)
                                         <div class="text-[10px] font-extrabold leading-4 text-[#A8641C] truncate" title="Kena macet: bisa jalan lagi setelah {{ $sm }} giliran orang lain">🚧 macet · bebas {{ $sm }} giliran lagi</div>
@@ -388,7 +390,7 @@
                                 <span class="w-2.5 h-2.5 mt-1.5 shrink-0 rounded-full border border-charcoal-900" style="background: {{ $warnaDari($r['pemain']) }}"></span>
                                 <span><b>{{ $namaDari($r['pemain']) }}</b>
                                     @switch($r['jenis'])
-                                        @case('lempar') lempar 🎲{{ $r['dadu'][0] }}+{{ $r['dadu'][1] }}{{ $r['dadu'][0] === $r['dadu'][1] ? ' (dobel!)' : '' }}{{ ($r['sebab'] ?? '') === 'waktu' ? ' (otomatis)' : '' }} @break
+                                        @case('lempar') lempar 🎲{{ $r['dadu'][0] }}+{{ $r['dadu'][1] }}{{ $r['dadu'][0] === $r['dadu'][1] ? ' (dobel!)' : '' }}{{ ($r['sebab'] ?? '') === 'waktu' ? ' (otomatis)' : (($r['sebab'] ?? '') === 'auto' ? ' 🤖' : '') }} @break
                                         @case('terbang') terbang naik pesawat ✈️ @break
                                         @case('kejutan') dapat kejutan: {{ $r['teks'] }} @break
                                         @case('beli') beli {{ $J::PAPAN[$r['kotak']][1] }} 🏷️ @break
@@ -504,6 +506,19 @@
                         </div>
                     @endif
                 </div>
+                @if ($ikut && empty($bangkrut[$saya->id]))
+                    <button type="button" wire:click="aksi('auto')" data-tombol-auto
+                            @class(['w-full flex items-center justify-between gap-3 rounded-2xl border-2 border-charcoal-900 px-4 py-2.5 text-left shadow-[3px_3px_0_#1E1E1E] transition active:translate-y-0.5 active:shadow-none lg:shrink-0',
+                                    'bg-[#BFE3F2]' => $autoSaya, 'bg-white' => ! $autoSaya])>
+                        <span>
+                            <span class="block font-display font-extrabold text-sm">🤖 Mode auto {{ $autoSaya ? 'NYALA' : 'mati' }}</span>
+                            <span class="block text-[11px] font-semibold text-stone-600 leading-snug">{{ $autoSaya ? 'Giliranmu dijalankan otomatis: lempar, beli kalau duitnya cukup, ikut lelang.' : 'Nyalain kalau mau ditinggal. Ditinggal >45 detik juga otomatis jalan.' }}</span>
+                        </span>
+                        <span @class(['relative shrink-0 w-11 h-6 rounded-full border-2 border-charcoal-900 transition', 'bg-[#2E7DA8]' => $autoSaya, 'bg-stone-300' => ! $autoSaya])>
+                            <span @class(['absolute top-0.5 w-4 h-4 rounded-full bg-white border-2 border-charcoal-900 transition-all', 'left-[1.3rem]' => $autoSaya, 'left-0.5' => ! $autoSaya])></span>
+                        </span>
+                    </button>
+                @endif
                 @if ($host && $idGiliran && ! $giliranku)
                     <div class="text-center -mt-2">
                         <button type="button" wire:click="lanjut" class="px-4 py-2 rounded-xl bg-white text-xs font-extrabold border-2 border-charcoal-900">⏭️ Jalankan giliran {{ $namaDari($idGiliran) }}</button>

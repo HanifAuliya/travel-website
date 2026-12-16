@@ -219,6 +219,12 @@ class Juragan extends Aturan
             return;
         }
         // Aksi yang boleh dilakukan siapa aja
+        if ($aksi === 'auto') {
+            $data['auto'][$id] = empty($data['auto'][$id]);
+            $room->forceFill(['data' => $data])->save();
+
+            return;
+        }
         if ($aksi === 'tawar-lelang') {
             $this->tawarLelang($room, $id, (int) $target);
 
@@ -273,22 +279,88 @@ class Juragan extends Aturan
 
             return;
         }
+        $auto = self::pemainAuto($room, $data);
         if (($data['tahap'] ?? null) === 'lelang') {
             if (now()->gte(Carbon::parse($data['lelang']['batas']))) {
                 $this->tutupLelang($room);
+            } else {
+                $this->autoTawarLelang($room, $auto);
             }
 
             return;
         }
-        if (! empty($data['tukar']) && now()->gte(Carbon::parse($data['tukar']['batas']))) {
-            $this->jawabTukar($room, false);
+        if (! empty($data['tukar'])) {
+            // Yang diajak tukar lagi auto → langsung ditolak (aman, nggak asal tukar)
+            if (now()->gte(Carbon::parse($data['tukar']['batas'])) || in_array($data['tukar']['ke'], $auto, true)) {
+                $this->jawabTukar($room, false);
+            }
 
             return;
         }
         if (! in_array($data['giliran'], $main, true)) {
             $this->selesaiGiliran($room, $data, true);
+        } elseif (in_array($data['giliran'], $auto, true) && now()->gte(Carbon::parse($data['giliran_at'])->addSeconds(self::JEDA_AUTO))) {
+            $this->mainAuto($room);
         } elseif (now()->gte(self::batas($room))) {
             $this->otomatis($room);
+        }
+    }
+
+    // ---------------------------------------------------------------- mode auto
+
+    /** Jeda sebelum pemain auto jalan (biar animasi giliran sebelumnya kelar & yang lain sempat lihat). */
+    public const JEDA_AUTO = 4;
+
+    /** Ditinggal lebih dari ini (HP ditutup / pindah aplikasi) → dimainkan otomatis. */
+    public const BATAS_DITINGGAL = 45;
+
+    /** Pemain yang dimainkan bot: nyalain mode auto sendiri, atau udah lama nggak buka room-nya. */
+    public static function pemainAuto(GameRoom $room, array $data): array
+    {
+        return $room->aktif()->get()
+            ->filter(fn (GamePemain $p) => in_array($p->id, $data['urutan'], true) && empty($data['bangkrut'][$p->id])
+                && (! empty($data['auto'][$p->id]) || ! $p->terlihat_at || $p->terlihat_at->lt(now()->subSeconds(self::BATAS_DITINGGAL))))
+            ->pluck('id')->all();
+    }
+
+    /** Otak bot: lempar, beli/bangun kalau masih ada cadangan, terbang ke kota terbaik yang kebeli. */
+    private function mainAuto(GameRoom $room): void
+    {
+        $data = $room->data;
+        $id = $data['giliran'];
+        $uang = $data['uang'][$id] ?? 0;
+        if ($data['tahap'] === 'tawar' && ($t = $data['tawaran'])) {
+            $sisa = $uang - $t['ongkos'];
+            $mau = match ($t['jenis']) {
+                'beli' => $sisa >= 150,
+                'bangun' => $sisa >= 300,
+                'ambil' => $sisa >= 600,
+                default => false,
+            };
+            $mau ? $this->terimaTawaran($room, $id) : $this->tolak($room);
+        } elseif ($data['tahap'] === 'terbang') {
+            $pilihan = collect(self::PAPAN)->keys()
+                ->filter(fn ($i) => self::PAPAN[$i][0] === 'kota' && empty($data['milik'][$i]) && self::PAPAN[$i][3] <= $uang - 150)
+                ->sortByDesc(fn ($i) => self::PAPAN[$i][3]);
+            $pilihan->isNotEmpty() ? $this->terbang($room, $id, $pilihan->first()) : $this->lempar($room, $id, 'auto');
+        } else {
+            $this->lempar($room, $id, 'auto');
+        }
+    }
+
+    /** Pemain auto ikut nawar lelang dengan wajar: maksimal ±80% harga asli & tetap nyisain cadangan. */
+    private function autoTawarLelang(GameRoom $room, array $auto): void
+    {
+        $data = $room->data;
+        $l = $data['lelang'];
+        $harga = self::PAPAN[$l['kotak']][3];
+        foreach ($auto as $id) {
+            $n = max(10, $l['harga'] + 10);
+            if ($l['penawar'] !== $id && $n <= $harga * 0.8 && $n <= ($data['uang'][$id] ?? 0) - 150) {
+                $this->tawarLelang($room, $id, $n);
+
+                return; // satu tawaran per cek, biar orang sempat bales
+            }
         }
     }
 
