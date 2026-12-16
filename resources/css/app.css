@@ -827,3 +827,118 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
     .mahkota-ut, .ular-ut, .lidah-ut, .bidak-lompat, .dadu-ut.guling, .dadu-ut.guling .bayang-dadu { animation: none !important; }
     .dadu-ut .kubus, .bidak-ut { transition: none !important; }
 }
+
+/* ===== Game Juragan Nusantara: papan 3D, bangunan, bidak, koin ===== */
+.panggung-jr { perspective: 1500px; perspective-origin: 50% 0%; padding: 2.5rem 0 1rem; }
+.papan-jr { --miring: 26deg; container-type: inline-size; transform: rotateX(var(--miring)); transform-origin: 50% 55%; transform-style: preserve-3d; }
+.papan-alas { transform-style: preserve-3d; background-image: radial-gradient(rgba(255, 255, 255, .08) 1px, transparent 1.4px); background-size: 1.6cqw 1.6cqw; }
+.petak-jr { transform-style: preserve-3d; background: #FFFEFA; box-shadow: 0 .5cqw 0 #1E1E1E; transition: transform .2s; }
+.petak-dimiliki { background: color-mix(in srgb, var(--pemilik) 22%, #FFFEFA); box-shadow: inset 0 0 0 .5cqw var(--pemilik); }
+.petak-tujuan { cursor: pointer; animation: petakTujuan 1s ease-in-out infinite; }
+.petak-tujuan:hover { transform: translateZ(1.2cqw); }
+@keyframes petakTujuan { 50% { box-shadow: 0 .5cqw 0 #1E1E1E, 0 0 0 .6cqw #F4B942; } }
+.nama-petak { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: max(6px, 1.55cqw); line-height: 1; color: #FFFEFA; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 0 rgba(0, 0, 0, .35); }
+.harga-petak { font-weight: 800; font-size: max(6px, 1.45cqw); line-height: 1; color: #1E1E1E; white-space: nowrap; }
+.emoji-petak { position: absolute; left: 50%; top: 52%; transform: translate(-50%, -50%) rotateX(calc(var(--miring) * -1)); transform-origin: 50% 80%; font-size: 4.2cqw; line-height: 1; filter: drop-shadow(0 .3cqw 0 rgba(30, 30, 30, .25)); }
+.emoji-khusus { font-size: 4.6cqw; line-height: 1; display: inline-block; filter: drop-shadow(0 .3cqw 0 rgba(30, 30, 30, .25)); }
+.nama-khusus { font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: max(6px, 1.7cqw); line-height: 1.05; margin-top: .4cqw; }
+.ket-khusus { font-weight: 700; font-size: max(5px, 1.15cqw); line-height: 1.1; opacity: .85; padding: 0 .4cqw; }
+.petak-macet { background: repeating-linear-gradient(-45deg, #F4B942 0 1.4cqw, #FFF1CF 1.4cqw 2.8cqw); }
+.petak-langit { background: linear-gradient(#8FD3F4, #DCE8F5); }
+.petak-pojok .emoji-khusus { font-size: 5.4cqw; }
+.kado-jr { animation: kadoGoyang 2.2s ease-in-out infinite; }
+@keyframes kadoGoyang { 0%, 70%, 100% { transform: rotate(0) scale(1); } 76% { transform: rotate(-12deg) scale(1.12); } 84% { transform: rotate(10deg) scale(1.12); } 92% { transform: rotate(-5deg); } }
+.pesawat-jr { animation: pesawatGoyang 2.6s ease-in-out infinite; }
+@keyframes pesawatGoyang { 50% { transform: translate(.4cqw, -.6cqw) rotate(-8deg); } }
+.putar-pelan { animation: kibarBendera 1.6s ease-in-out infinite; transform-origin: 20% 90%; }
+@keyframes kibarBendera { 50% { transform: rotate(-8deg) skewY(-4deg); } }
+
+/* Bangunan berdiri tegak di atas petak (dimiringkan balik melawan papan) */
+.bangunan-jr {
+    position: absolute; left: 50%; bottom: 23%; width: 68%; height: 66%; z-index: 5;
+    transform: translateX(-50%) rotateX(calc(var(--miring) * -1)); transform-origin: 50% 100%;
+    animation: bangunMuncul .7s cubic-bezier(.2, 1.5, .4, 1) backwards; pointer-events: none;
+}
+@keyframes bangunMuncul {
+    0% { transform: translateX(-50%) rotateX(calc(var(--miring) * -1)) scale(.2, 0); }
+    60% { transform: translateX(-50%) rotateX(calc(var(--miring) * -1)) scale(1.1, 1.2); }
+    100% { transform: translateX(-50%) rotateX(calc(var(--miring) * -1)) scale(1); }
+}
+.bangunan-pratinjau { animation: bangunPratinjau .6s cubic-bezier(.2, 1.5, .4, 1) backwards; transform-origin: 50% 100%; }
+@keyframes bangunPratinjau { 0% { transform: translateX(-50%) scale(.2, 0); } 100% { transform: translateX(-50%) scale(1); } }
+.bendera-jr { animation: benderaJr 1.4s ease-in-out infinite; transform-box: fill-box; transform-origin: 0% 50%; }
+@keyframes benderaJr { 50% { transform: skewY(-8deg) scaleX(.9); } }
+.asap-jr { animation: asapJr 2.4s ease-out infinite; transform-box: fill-box; }
+@keyframes asapJr { 0% { opacity: 0; transform: translateY(3px) scale(.6); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(-6px) scale(1.3); } }
+.jendela-jr { animation: jendelaJr 3s steps(1) infinite; }
+@keyframes jendelaJr { 0%, 60% { fill: #4A7FB5; } 61%, 100% { fill: #F4D06F; } }
+.lampu-jr { animation: lampuJr 1.2s ease-in-out infinite; }
+@keyframes lampuJr { 50% { opacity: .25; } }
+.kilau-jr { animation: kilauJr 2.4s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes kilauJr { 0%, 100% { opacity: 0; transform: scale(.3) rotate(0); } 50% { opacity: 1; transform: scale(1.2) rotate(90deg); } }
+.pohon-jr { animation: pohonJr 3s ease-in-out infinite; transform-box: fill-box; transform-origin: 50% 100%; }
+@keyframes pohonJr { 50% { transform: rotate(4deg); } }
+
+/* Tengah papan: laut, awan, pesawat lewat */
+.laut-jr { background: linear-gradient(#BFE3F7 0%, #DCF0FA 45%, #8FD3F4 46%, #4A9FD5 100%); }
+.laut-jr::after { content: ""; position: absolute; inset: 46% 0 0; opacity: .5; background: radial-gradient(ellipse 2.2cqw .5cqw at 50% 50%, rgba(255, 255, 255, .9) 40%, transparent 70%); background-size: 9cqw 5cqw; animation: ombakJr 8s linear infinite; }
+@keyframes ombakJr { to { background-position: 9cqw 0; } }
+.awan-jr { position: absolute; top: var(--y); left: -15%; font-size: calc(6cqw * var(--s, 1)); opacity: .9; animation: awanJr 26s linear infinite; animation-delay: var(--d); }
+@keyframes awanJr { to { left: 105%; } }
+.pesawat-lintas { position: absolute; top: 20%; left: -10%; font-size: 3.4cqw; animation: pesawatLintas 14s linear infinite 3s; }
+@keyframes pesawatLintas { 0% { left: -10%; top: 24%; } 100% { left: 110%; top: 8%; } }
+.pulau-jr { animation: pulauJr 3s ease-in-out infinite; }
+@keyframes pulauJr { 50% { transform: translateY(-.5cqw) rotate(-3deg); } }
+.judul-jr { text-shadow: .35cqw .35cqw 0 #F4B942, .7cqw .7cqw 0 #1E1E1E; letter-spacing: -.02em; }
+.dadu-jr { --s: 7.4cqw; }
+.dadu-jr .sisi { padding: .9cqw; border-radius: 1.4cqw; }
+.dadu-jr .titik { width: 1.25cqw; height: 1.25cqw; }
+.dadu-jr .titik-satu { width: 2cqw; height: 2cqw; }
+
+/* Bidak: kepala foto + alas pion, berdiri tegak */
+.lapisan-bidak-jr { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; }
+.lapisan-bidak-jr > div:last-child { transform: translateZ(8cqw) rotateX(calc(var(--miring) * -1)); }
+.bidak-jr {
+    position: absolute; width: 5.4cqw; height: 7.4cqw; transform-style: preserve-3d;
+    transform: translate(-50%, -88%) rotateX(calc(var(--miring) * -1)); transform-origin: 50% 100%;
+    transition: left .2s cubic-bezier(.3, 1.3, .5, 1), top .2s cubic-bezier(.3, 1.3, .5, 1);
+}
+.bidak-jr.tanpa-transisi { transition: none; }
+.bidak-jr.lambat { transition-duration: 1.1s; transition-timing-function: cubic-bezier(.45, 0, .3, 1); }
+.bidak-badan { position: absolute; inset: 0; transform-origin: 50% 100%; }
+.bidak-kepala { position: absolute; left: 0; right: 0; top: 0; aspect-ratio: 1; border-radius: 9999px; padding: .4cqw; background: var(--warna); border: 2px solid #1E1E1E; z-index: 2; }
+.bidak-kepala > span { border-width: 1.5px !important; }
+.bidak-saya { box-shadow: 0 0 0 .4cqw #FFFEFA, 0 0 0 .7cqw var(--warna); }
+.bidak-alas { position: absolute; left: 18%; right: 18%; bottom: 0; height: 32%; background: var(--warna); border: 2px solid #1E1E1E; border-radius: 40% 40% 50% 50% / 30% 30% 70% 70%; }
+.bidak-alas::after { content: ""; position: absolute; left: -12%; right: -12%; bottom: -1.2cqw; height: 1.4cqw; border-radius: 50%; background: rgba(30, 30, 30, .3); filter: blur(1px); }
+.bidak-loncat { animation: bidakLoncat .21s cubic-bezier(.3, .7, .4, 1); }
+@keyframes bidakLoncat { 0% { transform: scale(1.08, .9); } 45% { transform: translateY(-32%) scale(.94, 1.08); } 100% { transform: none; } }
+.bidak-terbang .bidak-badan { animation: bidakTerbang 1.45s ease-in-out; }
+@keyframes bidakTerbang { 0% { transform: none; } 25%, 75% { transform: translateY(-120%) rotate(-10deg) scale(1.3); } 100% { transform: none; } }
+.bidak-bangkrut { opacity: .35; filter: grayscale(1); }
+
+/* Koin, angka uang, debu */
+.koin-jr { position: absolute; z-index: 70; font-size: 3.2cqw; pointer-events: none; }
+.angka-jr {
+    position: absolute; z-index: 75; pointer-events: none; font-family: "Bricolage Grotesque", sans-serif; font-weight: 800; font-size: 3.4cqw;
+    padding: .2cqw 1cqw; border-radius: 1cqw; border: 2px solid #1E1E1E; animation: angkaJr 1.6s cubic-bezier(.2, 1.2, .4, 1) forwards;
+}
+.angka-jr.naik { background: #4A7C59; color: #FFFEFA; }
+.angka-jr.turun { background: #FF6B4A; color: #FFFEFA; }
+@keyframes angkaJr {
+    0% { opacity: 0; transform: translate(-50%, -100%) translateZ(10cqw) rotateX(-26deg) scale(.4); }
+    20% { opacity: 1; transform: translate(-50%, -260%) translateZ(10cqw) rotateX(-26deg) scale(1.15); }
+    80% { opacity: 1; transform: translate(-50%, -330%) translateZ(10cqw) rotateX(-26deg) scale(1); }
+    100% { opacity: 0; transform: translate(-50%, -380%) translateZ(10cqw) rotateX(-26deg) scale(.9); }
+}
+.debu-jr { position: absolute; z-index: 50; width: 2cqw; height: 2cqw; border-radius: 50%; background: #E8D5B5; border: 1.5px solid rgba(30, 30, 30, .4); animation: debuJr .8s ease-out forwards; }
+@keyframes debuJr { 0% { transform: translate(-50%, -50%) rotate(var(--a)) translateX(0) scale(.6); opacity: 1; } 100% { transform: translate(-50%, -50%) rotate(var(--a)) translateX(5cqw) scale(1.4); opacity: 0; } }
+.angka-uang { animation: angkaUang .5s cubic-bezier(.2, 1.6, .5, 1); }
+@keyframes angkaUang { 0% { transform: scale(1.4); color: #FF6B4A; } 100% { transform: none; } }
+.tawaran-jr { animation: capMasuk .5s cubic-bezier(.2, 1.6, .5, 1) backwards; }
+
+@media (max-width: 639px) { .papan-jr { --miring: 18deg; } .panggung-jr { padding-top: 1.5rem; } }
+@media (prefers-reduced-motion: reduce) {
+    .papan-jr { --miring: 0deg; }
+    .kado-jr, .pesawat-jr, .putar-pelan, .bangunan-jr, .bendera-jr, .asap-jr, .jendela-jr, .lampu-jr, .kilau-jr, .pohon-jr, .laut-jr::after, .awan-jr, .pesawat-lintas, .pulau-jr, .bidak-loncat, .petak-tujuan { animation: none !important; }
+}

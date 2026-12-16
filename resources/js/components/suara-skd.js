@@ -82,6 +82,8 @@ const EFEK = {
     langkah: () => nada(740, 0, 0.06, { jenis: 'triangle', keras: 0.14, ke: 990 }),
     naik: () => { [523, 587, 659, 784, 880, 1047, 1175].forEach((f, i) => nada(f, i * 0.12, 0.14, { jenis: 'triangle', keras: 0.15 })); },
     turun: () => { desis(0, 0.5, { dari: 300, ke: 2400, keras: 0.1 }); nada(880, 0.3, 1.1, { jenis: 'sawtooth', keras: 0.08, ke: 110 }); },
+    // Juragan: koin berdenting
+    koin: () => { [1568, 2093, 2637].forEach((f, i) => nada(f, i * 0.06, 0.18, { jenis: 'triangle', keras: 0.09 })); },
     // hasil akhir: fanfare
     menang: () => {
         [[523, 0], [659, 0.14], [784, 0.28], [1047, 0.42]].forEach(([f, t]) => nada(f, t, 0.22, { jenis: 'square', keras: 0.09 }));
