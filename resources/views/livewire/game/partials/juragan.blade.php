@@ -25,6 +25,26 @@
 @endphp
 
 <div class="relative">
+    {{-- Gradien bersama untuk semua ilustrasi Juragan (ikon kota, bangunan, peta) --}}
+    <svg width="0" height="0" class="absolute" aria-hidden="true">
+        <defs>
+            @foreach ([
+                'jr-emas' => ['#FFE38A', '#F4B942', '#C98A1E'], 'jr-merah' => ['#FF8A6E', '#E0533A', '#B83A26'],
+                'jr-pink' => ['#F8BBD0', '#E91E63', '#C2185B'], 'jr-laut' => ['#8FD3F4', '#4A9FD5', '#2F6FA8'],
+                'jr-toska' => ['#7FE0D6', '#2BB5B0', '#1E8A86'], 'jr-toska-laut' => ['#A8EDE6', '#4FC6C0', '#2A8FB5'],
+                'jr-kayu' => ['#D9A066', '#B07A44', '#7E5428'], 'jr-perak' => ['#FFFFFF', '#D9DDE2', '#9AA3AD'],
+                'jr-komodo' => ['#A8B88A', '#7C8F5A', '#55663A'], 'jr-bata' => ['#E8A877', '#C97B4A', '#9C5A30'],
+                'jr-kaca' => ['#CFE9FA', '#8FC2E8', '#5E95C6'], 'jr-kaca-gelap' => ['#8FB8DA', '#5A88B8', '#3A6694'],
+                'jr-hutan' => ['#7FC48A', '#3F8E55', '#2A6B3D'], 'jr-kantong' => ['#9FD39A', '#5FAE6A', '#3F8A4C'],
+                'jr-rumput' => ['#B5E08F', '#86C267', '#5E9E48'], 'jr-tanah' => ['#E8C08F', '#C98B4E', '#A06A35'],
+                'jr-aspal' => ['#B9B9B9', '#8E8E8E', '#6B6B6B'], 'jr-pohon' => ['#8FD39A', '#4A9C5A', '#2F6B3D'],
+                'jr-pulau' => ['#C8E6A0', '#9CCB6E', '#73A84E'],
+            ] as $id => [$a, $b, $c])
+                <linearGradient id="{{ $id }}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{{ $a }}"/><stop offset=".55" stop-color="{{ $b }}"/><stop offset="1" stop-color="{{ $c }}"/></linearGradient>
+            @endforeach
+            <pattern id="jr-ombak" width="12" height="6" patternUnits="userSpaceOnUse"><path d="M0 3 q3 -2.4 6 0 t6 0" fill="none" stroke="#FFFFFF" stroke-opacity=".45" stroke-width=".7"/></pattern>
+        </defs>
+    </svg>
     <div class="grid lg:grid-cols-12 gap-6 items-start">
         {{-- ================= PAPAN ================= --}}
         <div class="lg:col-span-8">
@@ -51,21 +71,19 @@
                                  data-petak="{{ $i }}">
                                 @if ($k['jenis'] === 'kota')
                                     @php $warnaPulau = $J::PULAU[$k['pulau']][1]; @endphp
-                                    <div @class(['absolute inset-0 rounded-[0.8cqw] overflow-hidden', 'bg-white' => ! $m, 'petak-dimiliki' => $m])>
-                                        <div class="h-[26%] flex items-center justify-center px-[0.4cqw]" style="background: {{ $warnaPulau }}">
+                                    <div @class(['absolute inset-0 rounded-[0.8cqw] overflow-hidden petak-kota', 'petak-dimiliki' => $m])>
+                                        <div class="absolute inset-x-0 bottom-0 h-[33%] flex flex-col items-center justify-center leading-none" style="background: {{ $warnaPulau }}">
                                             <span class="nama-petak">{{ $k['nama'] }}</span>
-                                        </div>
-                                        <div class="absolute inset-x-0 bottom-0 h-[24%] flex items-center justify-center">
                                             <span class="harga-petak">{{ $m ? '💸' . $rupiah($J::sewa($data, $i)) : '💰' . $rupiah($k['harga']) }}</span>
                                         </div>
                                     </div>
                                     @if ($m)
                                         <div wire:key="bangunan-{{ $i }}-{{ $m['level'] }}-{{ $m['pemain'] }}" class="bangunan-jr">
-                                            @include('livewire.game.partials.juragan.bangunan', ['level' => $m['level'], 'warna' => $pemilik])
+                                            @include('livewire.game.partials.juragan.bangunan', ['level' => $m['level'], 'warna' => $pemilik, 'kotak' => $i])
                                         </div>
                                         @if ($m['level'] === 4)<span class="absolute -top-[1.4cqw] -right-[1cqw] text-[2.4cqw] z-10">⭐</span>@endif
                                     @else
-                                        <span class="emoji-petak">{{ $k['emoji'] }}</span>
+                                        <span class="ikon-petak">@include('livewire.game.partials.juragan.ikon', ['i' => $i])</span>
                                     @endif
                                 @else
                                     <div @class(['absolute inset-0 rounded-[0.8cqw] overflow-hidden flex flex-col items-center justify-center text-center',
@@ -76,7 +94,7 @@
                                         'bg-mustard-300 text-charcoal-900' => $k['jenis'] === 'kejutan',
                                         'bg-[#FFE3DC] text-charcoal-900' => $k['jenis'] === 'pajak',
                                     ])>
-                                        <span @class(['emoji-khusus', 'kado-jr' => $k['jenis'] === 'kejutan', 'pesawat-jr' => $k['jenis'] === 'bandara', 'putar-pelan' => $k['jenis'] === 'mulai'])>{{ $k['emoji'] }}</span>
+                                        <span @class(['ikon-khusus', 'kado-jr' => $k['jenis'] === 'kejutan'])>@include('livewire.game.partials.juragan.ikon', ['i' => $i])</span>
                                         <span class="nama-khusus">{{ $k['nama'] }}</span>
                                         @if ($k['jenis'] === 'mulai')<span class="ket-khusus">+{{ $J::GAJI }} gaji</span>@endif
                                         @if ($k['jenis'] === 'pesta')<span class="ket-khusus">kas 💰{{ $rupiah($data['kas'] ?? 0) }}</span>@endif
@@ -90,15 +108,39 @@
                         {{-- Tengah papan: pemandangan + dadu --}}
                         <div class="tengah-jr relative rounded-[1.6cqw] border-2 border-charcoal-900 overflow-hidden" style="grid-row: 2 / 8; grid-column: 2 / 8;">
                             <div class="absolute inset-0 laut-jr"></div>
-                            <span class="awan-jr" style="--y: 10%; --d: 0s">☁️</span>
-                            <span class="awan-jr" style="--y: 30%; --d: -9s; --s: .7">☁️</span>
-                            <span class="awan-jr" style="--y: 62%; --d: -17s; --s: .85">☁️</span>
+                            {{-- Peta Nusantara (gambar sendiri, disederhanakan) --}}
+                            <svg viewBox="0 0 120 80" preserveAspectRatio="xMidYMid meet" class="absolute inset-0 w-full h-full" aria-hidden="true">
+                                <rect x="-40" y="-40" width="200" height="160" fill="url(#jr-ombak)" class="ombak-peta"/>
+                                <path d="M20 46 Q44 26 66 36 T108 34" fill="none" stroke="#FFFEFA" stroke-width=".8" stroke-dasharray="2 2.4" opacity=".9"/>
+                                <g stroke="#1E1E1E" stroke-width=".9" stroke-linejoin="round" fill="url(#jr-pulau)">
+                                    <path d="M5 13 C9 12 14 17 19 22 C25 28 31 35 35 41 C37 45 37 49 35 50 C31 48 26 43 21 37 C15 30 9 23 5 17 C4 15 4 14 5 13 Z"/>
+                                    <path d="M38 52 C44 51 52 51.5 60 52.5 C66 53 71 54 73 55.5 C71 57 64 57 56 56.5 C48 56 41 55 38 53.5 Z"/>
+                                    <ellipse cx="76" cy="57" rx="1.7" ry="1.1"/><ellipse cx="80.5" cy="57.4" rx="2.1" ry="1.2"/>
+                                    <ellipse cx="87" cy="58" rx="3.4" ry="1.3"/><ellipse cx="94.5" cy="58.6" rx="2.8" ry="1.2"/><ellipse cx="99.5" cy="61" rx="3.2" ry="1.4"/>
+                                    <path d="M44 24 C46 18 50 15 55 14 C60 13 65 15 67 20 C69 25 67 31 64 36 C61 40 55 42 50 40 C46 38 43 34 43 30 C43 28 43 26 44 24 Z"/>
+                                    <path d="M74 22 C77 20.5 82 20.5 86 22 L84 23.5 C81 23 78 23.5 77 25 C76.5 27 78 28.5 81 29 L86 29.5 L85 31 L80 31.5 C78.5 33 79 37 80.5 41 L78.5 42 C76.5 39 75.5 35 75.5 32 C74 35 72.5 39 70.5 41 L69.5 39.5 C71.5 36 73 32 73 28 C72 26 72.5 23.5 74 22 Z"/>
+                                    <ellipse cx="93" cy="28" rx="1.4" ry="2.6"/><ellipse cx="95" cy="38" rx="2.4" ry="1.2"/>
+                                    <path d="M100 32 C104 29 110 30 115 33 C118 35 119 39 119 44 L119 52 C114 51 108 48 104 45 C101 43 101 40 102 37 C99 36.5 97 34.5 98 32.5 C99 31.5 100 31.5 100 32 Z"/>
+                                </g>
+                                <g stroke="none" fill="#2F5A3B" opacity=".3">
+                                    <circle cx="20" cy="30" r="1.6"/><circle cx="54" cy="24" r="2"/><circle cx="58" cy="32" r="1.4"/><circle cx="110" cy="41" r="2"/><circle cx="52" cy="54" r="1"/>
+                                </g>
+                                {{-- Landmark kecil di peta --}}
+                                @foreach ([[21, 33, 2], [43, 53, 27], [87, 57.5, 16], [68, 47, 12], [50, 25, 8], [99, 27, 26], [76, 56.5, 18], [62, 53.5, 23]] as [$x, $y, $ik])
+                                    <svg x="{{ $x - 6 }}" y="{{ $y - 10 }}" width="12" height="12" viewBox="0 0 48 48" overflow="visible" class="landmark-peta" style="animation-delay: -{{ $loop->index * .4 }}s">@include('livewire.game.partials.juragan.ikon', ['i' => $ik])</svg>
+                                @endforeach
+                                <g transform="translate(108 66)" stroke="#1E1E1E" stroke-width=".6">
+                                    <circle r="6" fill="#FFFEFA" fill-opacity=".85"/>
+                                    <path d="M0 -5 L1.3 0 L0 5 L-1.3 0 Z" fill="#D9483B"/><path d="M-5 0 L0 1.3 L5 0 L0 -1.3 Z" fill="#1E1E1E" fill-opacity=".5"/>
+                                    <text y="-6.8" font-size="3" text-anchor="middle" stroke="none" fill="#1E1E1E" font-weight="800">U</text>
+                                </g>
+                            </svg>
+                            <span class="awan-jr" style="--y: 6%; --d: 0s">☁️</span>
+                            <span class="awan-jr" style="--y: 64%; --d: -15s; --s: .75">☁️</span>
                             <span class="pesawat-lintas">✈️</span>
-                            <span class="absolute left-[6%] bottom-[8%] text-[5cqw] pulau-jr">🏝️</span>
-                            <span class="absolute right-[7%] bottom-[10%] text-[3.6cqw] pulau-jr" style="animation-delay: -1.3s">⛵</span>
 
                             <div class="relative h-full flex flex-col items-center justify-center text-center px-[3cqw]">
-                                <div class="font-hand text-[3.2cqw] leading-none text-charcoal-900/70">keliling nusantara, jadi</div>
+                                <div class="font-hand text-[3.2cqw] leading-none text-charcoal-900 bg-white/70 rounded-full px-[1.6cqw]">keliling nusantara, jadi</div>
                                 <div class="font-display font-extrabold text-[6.2cqw] leading-[0.95] text-charcoal-900 judul-jr">Juragan<br>Nusantara</div>
 
                                 <div wire:ignore class="flex gap-[3cqw] my-[2.6cqw]">
@@ -193,10 +235,10 @@
                             $calon['milik'][$i] = ['pemain' => $saya->id, 'level' => $levelBaru];
                         @endphp
                         <div wire:key="tawar-{{ $i }}-{{ $tawaran['jenis'] }}-{{ $levelBaru }}" class="tawaran-jr">
-                            <div class="mx-auto w-28 h-28 rounded-2xl border-2 border-charcoal-900 overflow-hidden relative" style="background: linear-gradient(#BFE3F7, #FFF6E3 70%)">
+                            <div class="mx-auto w-28 h-28 rounded-2xl border-2 border-charcoal-900 overflow-hidden relative" style="background: linear-gradient(#BFE3F7, #E8F4D8 65%, #9CCB6E 66%)">
                                 <div class="absolute inset-x-0 top-0 py-0.5 text-[11px] font-extrabold" style="background: {{ $J::PULAU[$kt['pulau']][1] }}">{{ $kt['emoji'] }} {{ $kt['nama'] }}</div>
                                 <div class="absolute left-1/2 -translate-x-1/2 bottom-1 w-20 h-24 bangunan-pratinjau">
-                                    @include('livewire.game.partials.juragan.bangunan', ['level' => $levelBaru, 'warna' => $warnaDari($saya->id)])
+                                    @include('livewire.game.partials.juragan.bangunan', ['level' => $levelBaru, 'warna' => $warnaDari($saya->id), 'kotak' => $i])
                                 </div>
                             </div>
                             <p class="font-display font-extrabold text-xl mt-3">

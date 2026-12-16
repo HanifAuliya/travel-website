@@ -1,69 +1,117 @@
-{{-- Bangunan di kota Juragan Nusantara. $level 0–4 (Kavling, Rumah, Vila, Gedung, Ikon Kota), $warna = warna pemilik. --}}
-@php $w = $warna ?? '#FF6B4A'; @endphp
-<svg viewBox="0 0 40 46" class="w-full h-full overflow-visible" aria-hidden="true">
-    {{-- bayangan tanah --}}
-    <ellipse cx="20" cy="43.5" rx="{{ [9, 13, 16, 12, 15][$level] }}" ry="2.2" fill="#1E1E1E" opacity=".22"/>
+{{--
+    Bangunan isometrik di kota Juragan Nusantara.
+    $level 0–4 (Kavling, Rumah, Vila, Gedung, Ikon Kota), $warna = warna pemilik, $kotak = indeks petak (buat ikon kota).
+    Tiap balok digambar 3 sisi: kiri (terang), kanan (bayangan), atas — biar kelihatan timbul.
+--}}
+@php
+    $w = $warna ?? '#FF6B4A';
+    $L = 1.3; // tebal garis
+    // Titik isometrik: dari titik dasar depan ($x, $y), lebar sisi $a, tinggi $h
+    $balok = function (float $x, float $y, float $a, float $h, string $kiri, string $kanan, string $atas) use ($L): string {
+        $p = fn (...$t) => implode(' ', array_map(fn ($v) => round($v, 2), $t));
+        $b = $a / 2;
+        return '<polygon points="' . $p($x - $a, $y - $b, $x, $y, $x, $y - $h, $x - $a, $y - $b - $h) . '" fill="' . $kiri . '"/>'
+            . '<polygon points="' . $p($x, $y, $x + $a, $y - $b, $x + $a, $y - $b - $h, $x, $y - $h) . '" fill="' . $kanan . '"/>'
+            . '<polygon points="' . $p($x, $y - $h, $x + $a, $y - $b - $h, $x, $y - $a - $h, $x - $a, $y - $b - $h) . '" fill="' . $atas . '"/>';
+    };
+    // Atap limas di atas balok
+    $atap = function (float $x, float $y, float $a, float $h, float $t, string $warna, string $gelap): string {
+        $p = fn (...$v) => implode(' ', array_map(fn ($n) => round($n, 2), $v));
+        $b = $a / 2;
+        $puncak = [$x, $y - $h - $b - $t];
+        return '<polygon points="' . $p($x - $a - 1, $y - $b - $h + .5, $x, $y - $h + 1, ...$puncak) . '" fill="' . $warna . '"/>'
+            . '<polygon points="' . $p($x, $y - $h + 1, $x + $a + 1, $y - $b - $h + .5, ...$puncak) . '" fill="' . $warna . '"/>'
+            . '<polygon points="' . $p($x, $y - $h + 1, $x + $a + 1, $y - $b - $h + .5, ...$puncak) . '" fill="#1E1E1E" fill-opacity=".28" stroke="none"/>'
+            . '<line x1="' . round($x - $a / 2, 2) . '" y1="' . round($y - $h - $b / 2 - $t / 2, 2) . '" x2="' . round($x - .5, 2) . '" y2="' . round($y - $h - $t * .2, 2) . '" stroke="#FFFEFA" stroke-opacity=".45" stroke-width="1"/>';
+    };
+    // Jendela di sisi kiri / kanan balok (u = posisi sepanjang sisi 0–1, v = tinggi dari dasar)
+    $jendela = function (string $sisi, float $x, float $y, float $a, float $u0, float $u1, float $v0, float $v1, string $isi, string $kelas = '') : string {
+        $b = $a / 2;
+        $titik = $sisi === 'kiri'
+            ? fn ($u, $v) => [$x - $a + $u * $a, $y - $b + $u * $b - $v]
+            : fn ($u, $v) => [$x + $u * $a, $y - $u * $b - $v];
+        $t = array_merge($titik($u0, $v0), $titik($u1, $v0), $titik($u1, $v1), $titik($u0, $v1));
+        return '<polygon class="' . $kelas . '" points="' . implode(' ', array_map(fn ($n) => round($n, 2), $t)) . '" fill="' . $isi . '" stroke-width=".7"/>';
+    };
+    // Tanah: belah ketupat rumput
+    $tanah = fn (float $a, string $isi = 'url(#jr-rumput)') => '<polygon points="' . implode(' ', [24 - $a, 46 - $a / 2, 24, 46, 24 + $a, 46 - $a / 2, 24, 46 - $a]) . '" fill="' . $isi . '"/>';
+@endphp
+<svg viewBox="0 0 48 52" class="w-full h-full overflow-visible" aria-hidden="true">
+    <ellipse cx="24" cy="47" rx="{{ [13, 15, 18, 14, 17][$level] }}" ry="3.2" fill="#1E1E1E" opacity=".25"/>
+    <g stroke="#1E1E1E" stroke-width="{{ $L }}" stroke-linejoin="round" stroke-linecap="round">
     @switch($level)
         @case(0)
-            {{-- Kavling: gundukan tanah + bendera pemilik berkibar --}}
-            <path d="M8 43 Q20 36 32 43 Z" fill="#C98B4E" stroke="#1E1E1E" stroke-width="1.2" stroke-linejoin="round"/>
-            <path d="M12 41 l2 -1 M24 40 l2 1" stroke="#8B5A2B" stroke-width="1" stroke-linecap="round"/>
-            <line x1="19" y1="40" x2="19" y2="16" stroke="#1E1E1E" stroke-width="1.6" stroke-linecap="round"/>
-            <path class="bendera-jr" d="M19.5 16.5 C24 14.5 27 19 32 17 L32 26 C27 28 24 23.5 19.5 25.5 Z" fill="{{ $w }}" stroke="#1E1E1E" stroke-width="1.1" stroke-linejoin="round"/>
-            <circle cx="19" cy="15.5" r="1.3" fill="#F4B942" stroke="#1E1E1E" stroke-width=".8"/>
+            {{-- Kavling: tanah berpagar + papan & bendera pemilik --}}
+            {!! $tanah(15, 'url(#jr-tanah)') !!}
+            @foreach ([[12, 40], [17, 42.5], [31, 42.5], [36, 40]] as [$x, $y])
+                <line x1="{{ $x }}" y1="{{ $y }}" x2="{{ $x }}" y2="{{ $y - 4 }}" stroke-width="1.1"/>
+            @endforeach
+            <path d="M12 37.5 L17 40 M31 40 L36 37.5" stroke-width=".9"/>
+            <line x1="24" y1="40" x2="24" y2="12" stroke-width="1.8"/>
+            <path class="bendera-jr" d="M24.6 12.5 C29 10.5 32 15 37 13 L37 22 C32 24 29 19.5 24.6 21.5 Z" fill="{{ $w }}"/>
+            <circle cx="24" cy="11.5" r="1.5" fill="url(#jr-emas)" stroke-width=".9"/>
+            <rect x="14" y="27" width="8" height="5.5" rx=".8" fill="#FFFEFA" stroke-width=".9" transform="skewY(26) translate(0 -8)"/>
+            <path d="M18 33 V39" stroke-width="1"/>
             @break
         @case(1)
-            {{-- Rumah: atap warna pemilik, cerobong berasap --}}
-            <rect x="26" y="15" width="3.6" height="8" fill="#B9B2A6" stroke="#1E1E1E" stroke-width="1.1"/>
-            <g class="asap-jr"><circle cx="28" cy="11" r="1.8" fill="#FFFEFA" opacity=".9"/><circle cx="30" cy="7.5" r="1.3" fill="#FFFEFA" opacity=".7"/></g>
-            <rect x="10" y="26" width="20" height="17" rx="1" fill="#FFF6E3" stroke="#1E1E1E" stroke-width="1.2"/>
-            <path d="M7 27.5 L20 15.5 L33 27.5 Z" fill="{{ $w }}" stroke="#1E1E1E" stroke-width="1.2" stroke-linejoin="round"/>
-            <rect x="17" y="33" width="6" height="10" rx="1" fill="#8B5A2B" stroke="#1E1E1E" stroke-width="1"/>
-            <rect x="11.8" y="29.5" width="4" height="4" fill="#8FD3F4" stroke="#1E1E1E" stroke-width=".9" class="jendela-jr"/>
-            <rect x="24.2" y="29.5" width="4" height="4" fill="#8FD3F4" stroke="#1E1E1E" stroke-width=".9"/>
+            {{-- Rumah: balok krem, atap limas warna pemilik, cerobong berasap --}}
+            {!! $tanah(16) !!}
+            {!! $balok(24, 44, 11, 10, '#FFF6E3', '#E8D9BC', '#FFFEFA') !!}
+            {!! $jendela('kiri', 24, 44, 11, .2, .5, 3.5, 7, '#8FD3F4', 'jendela-jr') !!}
+            {!! $jendela('kanan', 24, 44, 11, .2, .45, 0, 6.5, '#8B5A2B') !!}
+            {!! $jendela('kanan', 24, 44, 11, .6, .85, 3.5, 7, '#8FD3F4') !!}
+            {!! $balok(29.5, 25.5, 1.8, 7, '#B9B2A6', '#8F887D', '#D9D2C6') !!}
+            {!! $atap(24, 44, 11, 10, 7, $w, 'url(#jr-atap-gelap)') !!}
+            <g class="asap-jr" stroke="none"><circle cx="30" cy="12" r="2.2" fill="#FFFEFA" opacity=".9"/><circle cx="32.5" cy="7.5" r="1.6" fill="#FFFEFA" opacity=".7"/></g>
+            <circle cx="11" cy="39" r="3.4" fill="url(#jr-pohon)" class="pohon-jr"/>
             @break
         @case(2)
-            {{-- Vila: rumah dua lantai + rumah kecil + pohon --}}
-            <circle cx="6" cy="33" r="4.5" fill="#4A7C59" stroke="#1E1E1E" stroke-width="1.1" class="pohon-jr"/>
-            <rect x="5.3" y="36" width="1.4" height="7" fill="#8B5A2B"/>
-            <rect x="11" y="20" width="16" height="23" rx="1" fill="#FFF6E3" stroke="#1E1E1E" stroke-width="1.2"/>
-            <path d="M8.5 21.5 L19 11 L29.5 21.5 Z" fill="{{ $w }}" stroke="#1E1E1E" stroke-width="1.2" stroke-linejoin="round"/>
-            <rect x="13.5" y="24" width="4" height="4" fill="#8FD3F4" stroke="#1E1E1E" stroke-width=".9" class="jendela-jr"/>
-            <rect x="20.5" y="24" width="4" height="4" fill="#8FD3F4" stroke="#1E1E1E" stroke-width=".9"/>
-            <rect x="16" y="34" width="6" height="9" rx="1" fill="#8B5A2B" stroke="#1E1E1E" stroke-width="1"/>
-            <line x1="11" y1="31" x2="27" y2="31" stroke="#1E1E1E" stroke-width=".8"/>
-            <rect x="27" y="31" width="10" height="12" rx="1" fill="#FFF6E3" stroke="#1E1E1E" stroke-width="1.1"/>
-            <path d="M25.5 32 L32 26.5 L38.5 32 Z" fill="{{ $w }}" stroke="#1E1E1E" stroke-width="1.1" stroke-linejoin="round" opacity=".85"/>
-            <rect x="30" y="35" width="4" height="4" fill="#8FD3F4" stroke="#1E1E1E" stroke-width=".8"/>
+            {{-- Vila: dua lantai + kolam + pohon --}}
+            {!! $tanah(19) !!}
+            <polygon points="30,42 36,39 40,41 34,44" fill="url(#jr-laut)" stroke-width=".9"/>
+            {!! $balok(21, 43, 12, 17, '#FFF6E3', '#E8D9BC', '#FFFEFA') !!}
+            <polygon points="9,37 21,43 21,42 9,36" fill="{{ $w }}" stroke-width=".7"/>
+            @foreach ([[.15, .45], [.55, .85]] as [$u0, $u1])
+                {!! $jendela('kiri', 21, 43, 12, $u0, $u1, 3, 7.5, '#8FD3F4', 'jendela-jr') !!}
+                {!! $jendela('kiri', 21, 43, 12, $u0, $u1, 10, 14.5, '#8FD3F4') !!}
+            @endforeach
+            {!! $jendela('kanan', 21, 43, 12, .15, .4, 0, 7, '#8B5A2B') !!}
+            {!! $jendela('kanan', 21, 43, 12, .55, .85, 10, 14.5, '#8FD3F4', 'jendela-jr') !!}
+            {!! $atap(21, 43, 12, 17, 8, $w, 'url(#jr-atap-gelap)') !!}
+            <circle cx="38" cy="30" r="4.2" fill="url(#jr-pohon)" class="pohon-jr"/>
+            <line x1="38" y1="34" x2="38" y2="38" stroke-width="1.4"/>
             @break
         @case(3)
-            {{-- Gedung: menara kaca, jendela kelap-kelip, antena berkedip --}}
-            <line x1="20" y1="2" x2="20" y2="7" stroke="#1E1E1E" stroke-width="1.2"/>
-            <circle cx="20" cy="2" r="1.4" fill="#FF6B4A" class="lampu-jr"/>
-            <rect x="11" y="7" width="18" height="36" rx="1.5" fill="#DCE8F5" stroke="#1E1E1E" stroke-width="1.2"/>
-            <rect x="11" y="7" width="18" height="4.5" fill="{{ $w }}" stroke="#1E1E1E" stroke-width="1.2"/>
-            @for ($b = 0; $b < 5; $b++)
-                @for ($k = 0; $k < 3; $k++)
-                    <rect x="{{ 13 + $k * 5.3 }}" y="{{ 14 + $b * 5.4 }}" width="3.4" height="3.4" rx=".4" fill="#4A7FB5" class="jendela-jr" style="animation-delay: {{ (($b * 3 + $k) * 0.53) % 3 }}s"/>
-                @endfor
+            {{-- Gedung: menara kaca + gedung pendamping, jendela kelap-kelip, antena --}}
+            {!! $tanah(18, 'url(#jr-aspal)') !!}
+            {!! $balok(33, 44, 7, 12, '#FFF6E3', '#E8D9BC', '#FFFEFA') !!}
+            {!! $balok(22, 45, 9, 32, 'url(#jr-kaca)', 'url(#jr-kaca-gelap)', '#DCE8F5') !!}
+            @for ($b = 0; $b < 6; $b++)
+                @foreach ([[.12, .42], [.58, .88]] as $k => [$u0, $u1])
+                    {!! $jendela('kiri', 22, 45, 9, $u0, $u1, 3 + $b * 4.6, 6 + $b * 4.6, '#F4D06F', $b % 2 === $k ? 'jendela-jr' : '') !!}
+                    {!! $jendela('kanan', 22, 45, 9, $u0, $u1, 3 + $b * 4.6, 6 + $b * 4.6, $b % 3 === $k ? '#F4D06F' : '#2F5F8F') !!}
+                @endforeach
             @endfor
-            <rect x="17" y="38" width="6" height="5" fill="#1E1E1E"/>
-            <rect x="5" y="32" width="6" height="11" fill="#FFF6E3" stroke="#1E1E1E" stroke-width="1"/>
-            <rect x="29" y="28" width="6" height="15" fill="#FFF6E3" stroke="#1E1E1E" stroke-width="1"/>
+            <polygon points="13,8.5 22,13 22,10 13,5.5" fill="{{ $w }}" stroke-width=".9"/>
+            <polygon points="22,13 31,8.5 31,5.5 22,10" fill="{{ $w }}" stroke-width=".9" opacity=".8"/>
+            <line x1="22" y1="4.5" x2="22" y2="-3" stroke-width="1.2"/>
+            <circle cx="22" cy="-3.5" r="1.6" fill="#FF6B4A" class="lampu-jr"/>
             @break
         @case(4)
-            {{-- Ikon Kota: menara emas berkubah, panji pemilik, kilau berputar --}}
-            <g class="kilau-jr"><path d="M20 -6 L21.2 -1 L26 0 L21.2 1 L20 6 L18.8 1 L14 0 L18.8 -1 Z" fill="#FFF3C4" transform="translate(0 10)"/></g>
-            <rect x="6" y="37" width="28" height="6" rx="1" fill="#F4B942" stroke="#1E1E1E" stroke-width="1.2"/>
-            <rect x="10" y="22" width="20" height="15" fill="#FFF6E3" stroke="#1E1E1E" stroke-width="1.2"/>
-            @foreach ([12.5, 18, 23.5] as $x)
-                <path d="M{{ $x }} 37 V28 a2 2 0 0 1 4 0 V37" fill="#8FD3F4" stroke="#1E1E1E" stroke-width=".9"/>
-            @endforeach
-            <path d="M13 22 Q20 8 27 22 Z" fill="#F4B942" stroke="#1E1E1E" stroke-width="1.2" stroke-linejoin="round"/>
-            <rect x="18.6" y="4" width="2.8" height="9" fill="#F4B942" stroke="#1E1E1E" stroke-width="1"/>
-            <circle cx="20" cy="3.5" r="2" fill="#FF6B4A" stroke="#1E1E1E" stroke-width=".9" class="lampu-jr"/>
-            <path class="bendera-jr" d="M30 22 V12 M30 12.5 C33 11.5 35 14 38 13 V18 C35 19 33 16.5 30 17.5" fill="{{ $w }}" stroke="#1E1E1E" stroke-width="1" stroke-linejoin="round"/>
-            <path class="bendera-jr" d="M10 22 V12 M10 12.5 C7 11.5 5 14 2 13 V18 C5 19 7 16.5 10 17.5" fill="{{ $w }}" stroke="#1E1E1E" stroke-width="1" stroke-linejoin="round"/>
+            {{-- Ikon Kota: landmark kota di atas alas emas, sinar berputar --}}
+            <g class="sinar-jr" stroke="none" opacity=".45">
+                @for ($s = 0; $s < 8; $s++)
+                    <path d="M24 22 L{{ 24 + 30 * cos(deg2rad($s * 45)) }} {{ 22 + 30 * sin(deg2rad($s * 45)) }} L{{ 24 + 30 * cos(deg2rad($s * 45 + 14)) }} {{ 22 + 30 * sin(deg2rad($s * 45 + 14)) }} Z" fill="#FFE9A8"/>
+                @endfor
+            </g>
+            {!! $balok(24, 47, 16, 5, 'url(#jr-emas)', '#B7791F', '#F4D06F') !!}
+            <polygon points="12,36 24,42 36,36 24,30" fill="{{ $w }}" stroke-width=".9" opacity=".9"/>
+            <svg x="1" y="-10" width="46" height="48" viewBox="0 0 48 48" overflow="visible">
+                @include('livewire.game.partials.juragan.ikon', ['i' => $kotak ?? 27])
+            </svg>
+            <g class="kilau-jr" stroke="none"><path d="M40 4 l1.2 3.6 3.6 1.2 -3.6 1.2 -1.2 3.6 -1.2 -3.6 -3.6 -1.2 3.6 -1.2 Z" fill="#FFFEFA"/></g>
+            <g class="kilau-jr" stroke="none" style="animation-delay: -1.2s"><path d="M8 14 l1 3 3 1 -3 1 -1 3 -1 -3 -3 -1 3 -1 Z" fill="#FFF3C4"/></g>
             @break
     @endswitch
+    </g>
 </svg>
