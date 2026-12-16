@@ -26,6 +26,8 @@ export default ({ sayaId, batas }) => ({
 
     async segarkan() {
         if (document.hidden || this.sibuk) return;
+        // Ada panel chat di samping papan (layar lebar) → biar panel itu aja yang nanya
+        if (document.querySelector('[data-obrolan-panel]') && window.matchMedia('(min-width: 1024px)').matches) return;
         this.sibuk = true;
         try {
             this.tambah(await this.$wire.ambil(this.terakhir));

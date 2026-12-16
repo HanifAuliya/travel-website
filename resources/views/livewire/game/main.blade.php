@@ -4,9 +4,13 @@
     $miring = ['-rotate-1', 'rotate-1', '-rotate-[0.5deg]', 'rotate-[0.5deg]', '-rotate-1'];
     $hidup = $aktif->where('hidup', true)->values();
 @endphp
-@php $obrolanSamping = $saya && $room->online; @endphp
+@php
+    $obrolanSamping = $saya && $room->online;
+    // Game papan: halaman lebih lebar di layar besar & chat jadi panel di samping papan
+    $gamePapan = in_array($room->jenis, \App\Models\GameRoom::GAME_PAPAN, true) && $saya && $room->status !== 'lobi';
+@endphp
 <main class="px-4 sm:px-8 pt-8 pb-20" wire:poll.1500ms="segarkan">
-    <div @class(['mx-auto', 'max-w-3xl' => ! $obrolanSamping, 'max-w-3xl lg:max-w-6xl' => $obrolanSamping])>
+    <div @class(['mx-auto', 'max-w-3xl' => ! $obrolanSamping && ! $gamePapan, 'max-w-3xl lg:max-w-6xl' => $obrolanSamping || $gamePapan])>
     {{-- Mode online: obrolan di kanan (layar lebar) biar nggak perlu scroll ke bawah --}}
     <div @class(['lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8 lg:items-start' => $obrolanSamping])>
     <div class="min-w-0">
@@ -116,7 +120,9 @@
         @endif
     </div>
         @if ($saya && ! $room->online && in_array($room->jenis, \App\Models\GameRoom::OBROLAN_MELAYANG, true))
-            <livewire:game.obrolan :room-id="$room->id" :key="'obrolan-' . $room->id . '-' . $saya->id" />
+            <div @class(['lg:hidden' => $gamePapan])>
+                <livewire:game.obrolan :room-id="$room->id" :key="'obrolan-' . $room->id . '-' . $saya->id" />
+            </div>
         @endif
     </div>
 </main>

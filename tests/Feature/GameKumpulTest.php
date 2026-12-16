@@ -955,7 +955,7 @@ class GameKumpulTest extends TestCase
         $lain = collect([$a, $b])->firstWhere('id', '!=', $giliran->id);
 
         $this->lihatSebagai($room, $giliran)->assertOk()->assertSee('Lempar dadu!')->assertSee('Juragan')->assertSee('Jakarta')
-            ->assertSee('Dompet para juragan')->assertSee('Bayar sewa sana');
+            ->assertSee('Dompet para juragan')->assertSee('Bayar sewa sana')->assertSee('data-obrolan-panel', false)->assertSee('lg:max-w-6xl', false);
         $this->lihatSebagai($room, $lain)->assertOk()->assertDontSee('Lempar dadu!')->assertSee('Giliran ' . $giliran->nama);
 
         session(["game.pemain.{$room->id}" => $giliran->id]);

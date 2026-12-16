@@ -45,9 +45,9 @@
             <pattern id="jr-ombak" width="12" height="6" patternUnits="userSpaceOnUse"><path d="M0 3 q3 -2.4 6 0 t6 0" fill="none" stroke="#FFFFFF" stroke-opacity=".45" stroke-width=".7"/></pattern>
         </defs>
     </svg>
-    <div class="grid lg:grid-cols-12 gap-6 items-start">
+    <div class="grid lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[minmax(0,1fr)_23rem] gap-6 items-start">
         {{-- ================= PAPAN ================= --}}
-        <div class="lg:col-span-8">
+        <div class="min-w-0">
             <div class="panggung-jr">
                 <div class="papan-jr relative mx-auto w-full max-w-[680px] aspect-square">
                     {{-- Petak-petak --}}
@@ -339,7 +339,7 @@
         </div>
 
         {{-- ================= PANEL ================= --}}
-        <div class="lg:col-span-4 space-y-5">
+        <div class="min-w-0 space-y-5">
             {{-- Aksi --}}
             @if (! $selesai)
                 <div class="relative rounded-3xl p-5 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] bg-charcoal-900 text-white text-center"
@@ -433,6 +433,11 @@
                 @endif
             @endif
 
+            {{-- Chat (layar lebar; di HP pakai chat melayang) --}}
+            <div class="hidden lg:block">
+                <livewire:game.obrolan :room-id="$room->id" :panel="true" :key="'obrolan-panel-' . $room->id . '-' . $saya->id" />
+            </div>
+
             {{-- Dompet semua juragan --}}
             <div class="relative bg-cream-50 rounded-3xl p-4 sticker-box !transform-none">
                 <h3 class="font-display font-extrabold mb-2">💼 Dompet para juragan</h3>
@@ -444,16 +449,16 @@
                         @endphp
                         @if ($p)
                             <div wire:key="dompet-{{ $id }}" data-dompet="{{ $id }}" @class([
-                                'relative flex items-center gap-2.5 rounded-2xl border-2 border-charcoal-900 bg-white px-2.5 py-2',
+                                'relative flex items-center gap-2 rounded-2xl border-2 border-charcoal-900 bg-white px-2 py-1.5',
                                 'giliran-nyala' => $id === $idGiliran,
                                 'opacity-45 grayscale' => ! empty($bangkrut[$id]) || $p->keluar,
                             ])>
-                                <span class="rounded-full p-0.5 shrink-0" style="background: {{ $warnaDari($id) }}">@include('livewire.skd.partials.avatar', ['k' => $tokoh($p), 'ukuran' => 'w-9 h-9 text-lg'])</span>
+                                <span class="rounded-full p-0.5 shrink-0" style="background: {{ $warnaDari($id) }}">@include('livewire.skd.partials.avatar', ['k' => $tokoh($p), 'ukuran' => 'w-8 h-8 text-base'])</span>
                                 <div class="flex-1 min-w-0">
                                     <div class="text-sm font-extrabold truncate">{{ $id === $saya->id ? $p->nama . ' (kamu)' : $p->nama }} @if (! empty($bangkrut[$id]))<span class="text-[10px] text-sunset-600">BANGKRUT</span>@endif</div>
-                                    <div class="text-[11px] font-bold text-stone-500 truncate">🏙️ {{ $kota->count() }} kota · aset 💰{{ $rupiah($J::kekayaan($data, $id)) }}</div>
+                                    <div class="text-[11px] font-bold text-stone-500 truncate">🏙️ {{ $kota->count() }} · aset {{ $rupiah($J::kekayaan($data, $id)) }}</div>
                                 </div>
-                                <span wire:key="uang-{{ $id }}-{{ $uang[$id] ?? 0 }}" class="angka-uang font-display font-extrabold text-lg">💰{{ $rupiah($uang[$id] ?? 0) }}</span>
+                                <span wire:key="uang-{{ $id }}-{{ $uang[$id] ?? 0 }}" class="angka-uang shrink-0 font-display font-extrabold text-base">💰{{ $rupiah($uang[$id] ?? 0) }}</span>
                             </div>
                         @endif
                     @endforeach

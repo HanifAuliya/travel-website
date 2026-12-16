@@ -46,10 +46,10 @@
         @endforeach
     </div>
 
-    <div class="grid lg:grid-cols-12 gap-6 items-start">
+    <div class="grid lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[minmax(0,1fr)_23rem] gap-6 items-start">
         {{-- ================= PAPAN ================= --}}
-        <div class="lg:col-span-8">
-            <div class="bingkai-ut relative mx-auto w-full max-w-[660px] p-[2.2%] rounded-[1.8rem] border-[3px] border-charcoal-900 shadow-[7px_7px_0_#1E1E1E]">
+        <div class="min-w-0">
+            <div class="bingkai-ut relative mx-auto w-full max-w-[720px] p-[2.2%] rounded-[1.8rem] border-[3px] border-charcoal-900 shadow-[7px_7px_0_#1E1E1E]">
             @foreach (['top-[-1.2%] left-[-1.2%]', 'top-[-1.2%] right-[-1.2%] -scale-x-100', 'bottom-[-1.2%] left-[-1.2%] -scale-y-100', 'bottom-[-1.2%] right-[-1.2%] -scale-100'] as $sudutDaun)
                 <svg viewBox="0 0 40 40" class="absolute {{ $sudutDaun }} w-[11%] z-20 pointer-events-none daun-ut" aria-hidden="true">
                     <path d="M4 4 C14 2 22 8 24 18 C14 18 6 12 4 4 Z" fill="#4A9C5A" stroke="#1E1E1E" stroke-width="1.4" stroke-linejoin="round"/>
@@ -280,7 +280,7 @@
         </div>
 
         {{-- ================= DADU & GILIRAN ================= --}}
-        <div class="lg:col-span-4 space-y-5">
+        <div class="min-w-0 space-y-5">
             <div class="relative bg-[#2F5A3B] rounded-3xl p-5 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] text-center text-white overflow-hidden"
                  x-data="{ sibuk: false }" @ut-sibuk.window="sibuk = $event.detail">
                 <div class="absolute inset-2 rounded-[1.1rem] border-2 border-dashed border-white/25 pointer-events-none"></div>
@@ -326,6 +326,11 @@
                         <p class="text-[11px] font-bold text-white/60 mt-1">kelamaan → dadunya dilempar otomatis</p>
                     @endif
                 @endif
+            </div>
+
+            {{-- Chat (layar lebar; di HP pakai chat melayang) --}}
+            <div class="hidden lg:block">
+                <livewire:game.obrolan :room-id="$room->id" :panel="true" :key="'obrolan-panel-' . $room->id . '-' . $saya->id" />
             </div>
 
             @if ($host && ! $selesai && $idGiliran && ! $giliranku)

@@ -28,9 +28,14 @@ class Obrolan extends Component
     #[Locked]
     public int $roomId;
 
-    public function mount(int $roomId): void
+    /** true = panel chat tetap di samping papan (layar lebar); false = chat melayang */
+    #[Locked]
+    public bool $panel = false;
+
+    public function mount(int $roomId, bool $panel = false): void
     {
         $this->roomId = $roomId;
+        $this->panel = $panel;
     }
 
     private function saya(): ?GamePemain
@@ -84,7 +89,7 @@ class Obrolan extends Component
 
     public function render()
     {
-        return view('livewire.skd.obrolan', [
+        return view($this->panel ? 'livewire.game.obrolan-panel' : 'livewire.skd.obrolan', [
             'sayaId' => $this->saya()?->id, 'batas' => GameObrolan::BATAS_HURUF, 'cepat' => self::CEPAT[\App\Models\GameRoom::query()->whereKey($this->roomId)->value('jenis')] ?? self::CEPAT['habisin'],
         ]);
     }

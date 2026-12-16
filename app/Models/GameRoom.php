@@ -127,6 +127,9 @@ class GameRoom extends Model
     /** Game yang ruangannya selalu punya chat melayang (gelembung yang muncul lalu hilang). */
     public const OBROLAN_MELAYANG = ['habisin', 'ulartangga', 'juragan'];
 
+    /** Game papan: di layar lebar halamannya lebih lebar & chat jadi panel di samping papan */
+    public const GAME_PAPAN = ['ulartangga', 'juragan'];
+
     public static function buat(string $jenis, bool $online = false): self
     {
         return self::create([
