@@ -41,7 +41,9 @@ export default function juragan({ posisi = {}, seq = 0, id = 0, jumlah = null, l
             const perPetak = {};
             Object.entries(this.pos).forEach(([pid, n]) => (perPetak[n] ??= []).push(pid));
             Object.entries(perPetak).forEach(([n, ids]) => {
-                const [x, y] = this.titikPetak(+n);
+                const [x, tengah] = this.titikPetak(+n);
+                // Berdiri di bagian depan petak (pita nama) biar nggak ketutup gambar kota
+                const y = tengah + PETAK * 0.3;
                 ids.forEach((pid, i) => {
                     const el = this.bidak(pid);
                     if (! el) return;
@@ -49,7 +51,7 @@ export default function juragan({ posisi = {}, seq = 0, id = 0, jumlah = null, l
                     const baris = ids.length > 2 ? Math.floor(i / 2) - (Math.ceil(ids.length / 2) - 1) / 2 : 0;
                     el.classList.toggle('tanpa-transisi', ! halus);
                     el.style.left = `${x + kolom * 4.6}%`;
-                    el.style.top = `${y + baris * 3.4}%`;
+                    el.style.top = `${y + baris * 2}%`;
                     el.style.zIndex = Math.round(y * 10) + i;
                 });
             });

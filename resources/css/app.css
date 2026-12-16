@@ -886,13 +886,11 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
 .landmark-peta { opacity: .9; }
 /* Kartu melayang di tengah papan: masuk berputar dari bawah, lalu mengambang pelan */
 .kartu-melayang { animation: kartuMunculJr .55s cubic-bezier(.2, 1.4, .4, 1) backwards; z-index: 2; }
-.kartu-melayang-isi { animation: kartuMengambang 3.2s ease-in-out .6s infinite; }
 @keyframes kartuMunculJr {
     0% { opacity: 0; transform: scale(.15) rotate(-10deg); }
     60% { opacity: 1; transform: scale(1.05) rotate(2deg); }
     100% { transform: none; }
 }
-@keyframes kartuMengambang { 50% { transform: translateY(-4px); } }
 /* Panah kartu yang nunjuk ke kotanya */
 .panah-kartu { position: absolute; width: 18px; height: 18px; background: #FDFBF7; border: 2px solid #1E1E1E; transform: translate(-50%, -50%) rotate(45deg); z-index: 0; }
 .panah-bawah { top: 100%; border-top: 0; border-left: 0; margin-top: -2px; }
