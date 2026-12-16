@@ -885,14 +885,24 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
 @keyframes sinarJr { to { transform: rotate(360deg); } }
 .landmark-peta { opacity: .9; }
 /* Kartu melayang di tengah papan: masuk berputar dari bawah, lalu mengambang pelan */
-.kartu-melayang { animation: kartuMasuk .6s cubic-bezier(.2, 1.4, .4, 1) backwards; perspective: 800px; }
-.kartu-melayang-isi { animation: kartuMengambang 3.2s ease-in-out .6s infinite; transform-origin: 50% 100%; }
-@keyframes kartuMasuk {
-    0% { opacity: 0; transform: translateY(60px) rotateX(55deg) rotate(-8deg) scale(.6); }
-    60% { opacity: 1; transform: translateY(-8px) rotateX(-6deg) rotate(2deg) scale(1.04); }
+.kartu-melayang { animation: kartuMunculJr .55s cubic-bezier(.2, 1.4, .4, 1) backwards; z-index: 2; }
+.kartu-melayang-isi { animation: kartuMengambang 3.2s ease-in-out .6s infinite; }
+@keyframes kartuMunculJr {
+    0% { opacity: 0; transform: scale(.15) rotate(-10deg); }
+    60% { opacity: 1; transform: scale(1.05) rotate(2deg); }
     100% { transform: none; }
 }
-@keyframes kartuMengambang { 50% { transform: translateY(-5px) rotate(-.6deg); } }
+@keyframes kartuMengambang { 50% { transform: translateY(-4px); } }
+/* Panah kartu yang nunjuk ke kotanya */
+.panah-kartu { position: absolute; width: 18px; height: 18px; background: #FDFBF7; border: 2px solid #1E1E1E; transform: translate(-50%, -50%) rotate(45deg); z-index: 0; }
+.panah-bawah { top: 100%; border-top: 0; border-left: 0; margin-top: -2px; }
+.panah-atas { top: 0; border-bottom: 0; border-right: 0; margin-top: 2px; }
+.panah-kiri { left: 0; border-top: 0; border-right: 0; margin-left: 2px; }
+.panah-kanan { left: 100%; border-bottom: 0; border-left: 0; margin-left: -2px; }
+.kartu-melayang-isi > .relative { z-index: 1; }
+/* Kota yang lagi ditawarkan menyala */
+.petak-sorot { z-index: 30 !important; animation: petakSorot 1s ease-in-out infinite; }
+@keyframes petakSorot { 0%, 100% { box-shadow: 0 .65cqw 0 #A8987E, 0 0 0 .5cqw #F4B942; } 50% { box-shadow: 0 .65cqw 0 #A8987E, 0 0 0 1cqw #FFE38A, 0 0 2.5cqw #F4B942; } }
 .kilap-kartu { position: absolute; inset: 0; pointer-events: none; z-index: 5; background: linear-gradient(115deg, transparent 35%, rgba(255, 255, 255, .7) 48%, transparent 60%); background-size: 250% 100%; animation: kilapKartu 3.5s ease-in-out .5s infinite; }
 @keyframes kilapKartu { 0% { background-position: 130% 0; } 40%, 100% { background-position: -30% 0; } }
 .palu-jr { animation: paluJr 1.1s ease-in-out infinite; transform-origin: 80% 80%; display: inline-block; }
@@ -991,5 +1001,5 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
 @media (max-width: 639px) { .papan-jr { --miring: 18deg; } .panggung-jr { padding-top: 1.5rem; } }
 @media (prefers-reduced-motion: reduce) {
     .papan-jr { --miring: 0deg; }
-    .kado-jr, .pesawat-jr, .putar-pelan, .bangunan-jr, .pesawat-ikon-jr, .api-jr, .ikan-jr, .lidah-jr, .sinar-jr, .ombak-peta, .panggung-jr::before, .kartu-melayang, .kartu-melayang-isi, .kilap-kartu, .palu-jr, .angka-uang, .bendera-jr, .asap-jr, .jendela-jr, .lampu-jr, .kilau-jr, .pohon-jr, .laut-jr::after, .awan-jr, .pesawat-lintas, .pulau-jr, .bidak-loncat, .petak-tujuan { animation: none !important; }
+    .kado-jr, .pesawat-jr, .putar-pelan, .bangunan-jr, .pesawat-ikon-jr, .api-jr, .ikan-jr, .lidah-jr, .sinar-jr, .ombak-peta, .panggung-jr::before, .kartu-melayang, .kartu-melayang-isi, .petak-sorot, .kilap-kartu, .palu-jr, .angka-uang, .bendera-jr, .asap-jr, .jendela-jr, .lampu-jr, .kilau-jr, .pohon-jr, .laut-jr::after, .awan-jr, .pesawat-lintas, .pulau-jr, .bidak-loncat, .petak-tujuan { animation: none !important; }
 }

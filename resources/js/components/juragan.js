@@ -251,3 +251,60 @@ export default function juragan({ posisi = {}, seq = 0, id = 0, jumlah = null, l
         },
     };
 }
+
+/**
+ * Kartu tawaran melayang yang nempel di kota yang ditawarkan: dicoba di atas, bawah,
+ * kanan, lalu kiri petak (yang muat di papan), dengan panah menunjuk ke petaknya.
+ */
+export function kartuJr(kotak) {
+    return {
+        tampil: false, x: null, y: null, panah: null, pX: 0, pY: 0, asal: '50% 50%', petak: null,
+        init() {
+            setTimeout(() => this.sibuk(!!window.__jrSibuk), 150);
+        },
+        sibuk(lagi) {
+            this.tampil = !lagi;
+            if (this.tampil) this.$nextTick(() => this.atur());
+            else this.sorot(false);
+        },
+        sorot(nyala) {
+            this.petak?.classList.toggle('petak-sorot', nyala);
+        },
+        atur() {
+            if (kotak === null || !this.tampil) return;
+            this.petak = document.querySelector(`[data-petak="${kotak}"]`);
+            const k = this.$refs.kartu;
+            if (!this.petak || !k) return;
+            const w = this.$el.getBoundingClientRect();
+            const r = this.petak.getBoundingClientRect();
+            const kw = k.offsetWidth, kh = k.offsetHeight, jarak = 12, tepi = 6;
+            const t = { kiri: r.left - w.left, kanan: r.right - w.left, atas: r.top - w.top, bawah: r.bottom - w.top };
+            const cx = (t.kiri + t.kanan) / 2, cy = (t.atas + t.bawah) / 2;
+            const jepit = (v, min, max) => Math.min(Math.max(v, min), Math.max(min, max));
+            const datar = jepit(cx - kw / 2, tepi, w.width - kw - tepi);
+            const tegak = jepit(cy - kh / 2, tepi, w.height - kh - tepi);
+            const pilihan = [
+                ['bawah', t.atas - jarak - kh >= tepi, datar, t.atas - jarak - kh],
+                ['atas', t.bawah + jarak + kh <= w.height - tepi, datar, t.bawah + jarak],
+                ['kiri', t.kanan + jarak + kw <= w.width - tepi, t.kanan + jarak, tegak],
+                ['kanan', t.kiri - jarak - kw >= tepi, t.kiri - jarak - kw, tegak],
+            ];
+            const p = pilihan.find((c) => c[1]);
+            if (p) {
+                [this.panah, , this.x, this.y] = p;
+            } else {
+                // Nggak muat di mana pun → tengah papan, tanpa panah
+                [this.panah, this.x, this.y] = [null, (w.width - kw) / 2, Math.max(tepi, (w.height - kh) / 2)];
+            }
+            this.pX = jepit(cx - this.x, 22, kw - 22);
+            this.pY = jepit(cy - this.y, 22, kh - 22);
+            // Kartu "keluar" dari arah kotanya
+            this.asal = `${cx - this.x}px ${cy - this.y}px`;
+            this.sorot(true);
+        },
+        destroy() {
+            this.sorot(false);
+        },
+    };
+}
+
