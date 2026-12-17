@@ -31,6 +31,8 @@ class Kapal extends Aturan
         'kapten' => ['Kamar Kapten', 1560, 110, 330, 270],
         'palka' => ['Palka', 1560, 620, 330, 270],
         'haluan' => ['Haluan', 1960, 330, 330, 340],
+        'awak' => ['Kamar Awak', 1000, 100, 440, 150],
+        'meriam' => ['Ruang Meriam', 1000, 750, 440, 150],
     ];
 
     /** Lorong penghubung (sengaja masuk ±60 ke ruangan biar pas belok nggak nyangkut) */
@@ -38,6 +40,7 @@ class Kapal extends Aturan
         [360, 170, 110, 220], [360, 170, 260, 110], [360, 610, 110, 220], [360, 720, 260, 110],
         [830, 280, 190, 100], [830, 620, 190, 100], [1420, 280, 200, 100], [1420, 620, 200, 100],
         [1830, 280, 190, 130], [1830, 590, 190, 130], [420, 445, 600, 110], [1420, 445, 600, 110],
+        [1170, 190, 100, 160], [1170, 650, 100, 160], [830, 150, 230, 100], [1380, 150, 240, 100], [830, 770, 230, 100], [1380, 770, 240, 100],
     ];
 
     /** Tugas: kunci => [nama, ruang, x, y] (mini game-nya di resources/js/components/kapal.js) */
@@ -51,6 +54,8 @@ class Kapal extends Aturan
         'pompa' => ['Pompa air palka', 'palka', 1720, 840],
         'jangkar' => ['Tarik jangkar', 'haluan', 2200, 500],
         'jaring' => ['Rapikan jaring', 'haluan', 2050, 620],
+        'lipat' => ['Lipat baju awak', 'awak', 1100, 170],
+        'mesiu' => ['Isi mesiu meriam', 'meriam', 1340, 840],
     ];
 
     public const TUGAS_PER_AWAK = 5;
@@ -62,12 +67,36 @@ class Kapal extends Aturan
         'tambal-b' => ['Tambal bocor (Gudang)', 'bocor', 860, 860],
     ];
 
-    /** Lorong rahasia penyusup, berpasangan */
+    /** Lorong rahasia penyusup: semua nyambung, masuk dari mana aja bisa pilih keluar di mana. [x, y, ruang] */
     public const LUBANG = [
-        [[160, 370], [600, 860]],
-        [[860, 145], [1600, 145]],
-        [[1860, 650], [2255, 640]],
+        [160, 370, 'kemudi'], [860, 145, 'dapur'], [600, 860, 'gudang'], [1400, 130, 'awak'], [1040, 870, 'meriam'],
+        [1600, 145, 'kapten'], [1860, 650, 'palka'], [2255, 640, 'haluan'],
     ];
+
+    /** Semua koordinat di atas digambar dengan ukuran dasar, lalu kapalnya diperbesar segini (tokoh tetap). */
+    public const SKALA = 1.3;
+
+    private static ?array $peta = null;
+
+    /** Peta dalam ukuran sebenarnya (sudah dikali SKALA): dipakai aturan, endpoint gerak & JS. */
+    public static function peta(): array
+    {
+        if (self::$peta) {
+            return self::$peta;
+        }
+        $k = self::SKALA;
+        $kali = fn (array $a, int $mulai, int $n) => array_replace($a, array_combine(range($mulai, $mulai + $n - 1), array_map(fn ($v) => (int) round($v * $k), array_slice($a, $mulai, $n))));
+
+        return self::$peta = [
+            'lebar' => (int) round(self::LEBAR * $k), 'tinggi' => (int) round(self::TINGGI * $k),
+            'ruang' => array_map(fn ($r) => $kali($r, 1, 4), self::RUANG),
+            'lorong' => array_map(fn ($r) => $kali($r, 0, 4), self::LORONG),
+            'tugas' => array_map(fn ($t) => $kali($t, 2, 2), self::TUGAS),
+            'perbaiki' => array_map(fn ($t) => $kali($t, 2, 2), self::PERBAIKI),
+            'lubang' => array_map(fn ($l) => $kali($l, 0, 2), self::LUBANG),
+            'meja' => $kali(self::MEJA, 0, 2),
+        ];
+    }
 
     public const MEJA = [1220, 500];
 
@@ -114,7 +143,8 @@ class Kapal extends Aturan
     public static function bisaDiinjak(float $x, float $y): bool
     {
         $r = self::JARI;
-        foreach ([...array_map(fn ($a) => array_slice($a, 1), self::RUANG), ...self::LORONG] as [$a, $b, $w, $h]) {
+        $peta = self::peta();
+        foreach ([...array_map(fn ($a) => array_slice($a, 1), $peta['ruang']), ...$peta['lorong']] as [$a, $b, $w, $h]) {
             if ($x >= $a + $r && $x <= $a + $w - $r && $y >= $b + $r && $y <= $b + $h - $r) {
                 return true;
             }
@@ -162,7 +192,8 @@ class Kapal extends Aturan
         $n = max(1, count($ids));
         foreach (array_values($ids) as $i => $id) {
             $sudut = 2 * M_PI * $i / $n - M_PI / 2;
-            self::simpanPosisi($room->id, $id, ['x' => round(self::MEJA[0] + cos($sudut) * 140), 'y' => round(self::MEJA[1] + sin($sudut) * 140), 'a' => 1, 'g' => 0, 'v' => 0, 'p' => self::cap()]);
+            $meja = self::peta()['meja'];
+            self::simpanPosisi($room->id, $id, ['x' => round($meja[0] + cos($sudut) * 160), 'y' => round($meja[1] + sin($sudut) * 160), 'a' => 1, 'g' => 0, 'v' => 0, 'p' => self::cap()]);
         }
         self::gudang()->put("kapal:ids:{$room->id}", array_values($room->isi('urutan', $ids)), now()->addHours(6));
     }
@@ -260,7 +291,7 @@ class Kapal extends Aturan
         $kunci = (string) ($isi['kunci'] ?? '');
 
         if ($aksi === 'tugas' && ! $penyusup && $pemain->hidup && isset($data['tugas'][$id][$kunci]) && ! $data['tugas'][$id][$kunci]
-            && self::dekat($room, $id, array_slice(self::TUGAS[$kunci], 2), self::JARAK_PAKAI + 40)) {
+            && self::dekat($room, $id, array_slice(self::peta()['tugas'][$kunci], 2), self::JARAK_PAKAI + 40)) {
             $data['tugas'][$id][$kunci] = true;
             $room->forceFill(['data' => $data])->save();
             $this->cekMenang($room);
@@ -276,7 +307,7 @@ class Kapal extends Aturan
                 }
             }
         } elseif ($aksi === 'darurat' && $pemain->hidup && empty($data['sabotase']['batas'])
-            && ($data['darurat'][$id] ?? 0) < self::DARURAT_PER_ORANG && self::dekat($room, $id, self::MEJA, self::JARAK_PAKAI + 40)) {
+            && ($data['darurat'][$id] ?? 0) < self::DARURAT_PER_ORANG && self::dekat($room, $id, self::peta()['meja'], self::JARAK_PAKAI + 40)) {
             $data['darurat'][$id] = ($data['darurat'][$id] ?? 0) + 1;
             $room->forceFill(['data' => $data])->save();
             $this->mulaiRapat($room, $id, null);
@@ -286,7 +317,7 @@ class Kapal extends Aturan
             $this->catat($data, ['jenis' => 'sabotase', 'sabotase' => $kunci]);
             $room->forceFill(['data' => $data])->save();
         } elseif ($aksi === 'perbaiki' && $pemain->hidup && ($s = $data['sabotase']) && isset(self::PERBAIKI[$kunci])
-            && self::PERBAIKI[$kunci][1] === $s['jenis'] && self::dekat($room, $id, array_slice(self::PERBAIKI[$kunci], 2), self::JARAK_PAKAI + 40)) {
+            && self::PERBAIKI[$kunci][1] === $s['jenis'] && self::dekat($room, $id, array_slice(self::peta()['perbaiki'][$kunci], 2), self::JARAK_PAKAI + 40)) {
             $s['beres'] = array_values(array_unique([...$s['beres'], $kunci]));
             $perlu = collect(self::PERBAIKI)->filter(fn ($p) => $p[1] === $s['jenis'])->count();
             if (count($s['beres']) >= $perlu) {

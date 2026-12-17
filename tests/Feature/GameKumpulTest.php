@@ -1169,7 +1169,7 @@ class GameKumpulTest extends TestCase
 
         // Tugas: harus dekat stasiunnya
         $kunci = array_key_first($room->isi('tugas')[$awak[0]->id]);
-        [, , $tx, $ty] = $K::TUGAS[$kunci];
+        [, , $tx, $ty] = $K::peta()['tugas'][$kunci];
         $K::simpanPosisi($room->id, $awak[0]->id, ['x' => $tx < 1200 ? 2200 : 200, 'y' => 500, 'a' => 1, 'g' => 0, 'v' => 0, 'p' => $cap]);
         $room->aksi($awak[0], 'tugas', null, ['kunci' => $kunci]);
         $this->assertFalse($room->fresh()->isi('tugas')[$awak[0]->id][$kunci]);
@@ -1179,7 +1179,7 @@ class GameKumpulTest extends TestCase
         $this->assertSame((int) floor(1 / 20 * 100), $K::progres($room->fresh()->data));
         // Penyusup nggak bisa ngerjain tugas
         $kp = array_key_first($room->isi('tugas')[$penyusup->id]);
-        [, , $px, $py] = $K::TUGAS[$kp];
+        [, , $px, $py] = $K::peta()['tugas'][$kp];
         $K::simpanPosisi($room->id, $penyusup->id, ['x' => $px, 'y' => $py, 'a' => 1, 'g' => 0, 'v' => 0]);
         $room->fresh()->aksi($penyusup, 'tugas', null, ['kunci' => $kp]);
         $this->assertFalse($room->fresh()->isi('tugas')[$penyusup->id][$kp]);
@@ -1199,7 +1199,7 @@ class GameKumpulTest extends TestCase
         // Yang tumbang jadi penonton: tugasnya nggak dihitung (tinggal 3 awak × 5 = 15) & nggak bisa ngerjain
         $this->assertSame((int) floor(1 / 15 * 100), $K::progres($room->data));
         $kh = array_key_first($room->isi('tugas')[$awak[1]->id]);
-        [, , $hx, $hy] = $K::TUGAS[$kh];
+        [, , $hx, $hy] = $K::peta()['tugas'][$kh];
         $K::simpanPosisi($room->id, $awak[1]->id, ['x' => $hx, 'y' => $hy, 'a' => 1, 'g' => 0, 'v' => 0]);
         $room->aksi($awak[1]->fresh(), 'tugas', null, ['kunci' => $kh]);
         $this->assertFalse($room->fresh()->isi('tugas')[$awak[1]->id][$kh]);
@@ -1247,7 +1247,7 @@ class GameKumpulTest extends TestCase
         $awak = $room->hidup()->whereNotIn('id', $room->isi('penyusup'))->orderBy('id')->get();
 
         // Rapat darurat: harus dekat meja, cuma sekali
-        $K::simpanPosisi($room->id, $awak[0]->id, ['x' => $K::MEJA[0] + 30, 'y' => $K::MEJA[1], 'a' => 1, 'g' => 0, 'v' => 0]);
+        $K::simpanPosisi($room->id, $awak[0]->id, ['x' => $K::peta()['meja'][0] + 30, 'y' => $K::peta()['meja'][1], 'a' => 1, 'g' => 0, 'v' => 0]);
         $room->aksi($awak[0], 'darurat');
         $room = $room->fresh();
         $this->assertSame('rapat', $room->fase);
@@ -1260,7 +1260,7 @@ class GameKumpulTest extends TestCase
         $room = $room->fresh();
         $this->assertSame('jalan', $room->fase);
         $this->assertSame(2, $room->isi('kumpul'));
-        $K::simpanPosisi($room->id, $awak[0]->id, ['x' => $K::MEJA[0] + 30, 'y' => $K::MEJA[1], 'a' => 1, 'g' => 0, 'v' => 0]);
+        $K::simpanPosisi($room->id, $awak[0]->id, ['x' => $K::peta()['meja'][0] + 30, 'y' => $K::peta()['meja'][1], 'a' => 1, 'g' => 0, 'v' => 0]);
         $room->aksi($awak[0], 'darurat');
         $this->assertSame('jalan', $room->fresh()->fase);
 
@@ -1268,7 +1268,7 @@ class GameKumpulTest extends TestCase
         $this->travel($K::JEDA_SABOTASE + 1)->seconds();
         $room->fresh()->aksi($penyusup, 'sabotase', null, ['kunci' => 'gelap']);
         $this->assertSame('gelap', $room->fresh()->isi('sabotase')['jenis']);
-        [, , $sx, $sy] = $K::PERBAIKI['saklar'];
+        [, , $sx, $sy] = $K::peta()['perbaiki']['saklar'];
         $K::simpanPosisi($room->id, $awak[1]->id, ['x' => $sx, 'y' => $sy, 'a' => 1, 'g' => 0, 'v' => 0]);
         $room->fresh()->aksi($awak[1], 'perbaiki', null, ['kunci' => 'saklar']);
         $this->assertNull($room->fresh()->isi('sabotase'));
@@ -1298,7 +1298,7 @@ class GameKumpulTest extends TestCase
         $chat()->call('kirim', 'halo')->assertDispatched('toast', pesan: 'Chat cuma bisa pas rapat 🤫');
         $this->assertSame(0, \App\Models\GameObrolan::where('room_id', $room->id)->count());
 
-        $K::simpanPosisi($room->id, $a->id, ['x' => $K::MEJA[0], 'y' => $K::MEJA[1] + 40, 'a' => 1, 'g' => 0, 'v' => 0]);
+        $K::simpanPosisi($room->id, $a->id, ['x' => $K::peta()['meja'][0], 'y' => $K::peta()['meja'][1] + 40, 'a' => 1, 'g' => 0, 'v' => 0]);
         $room->aksi($a->fresh(), 'darurat');
         $this->assertSame('rapat', $room->fresh()->fase);
         $chat()->call('kirim', 'siapa nih');

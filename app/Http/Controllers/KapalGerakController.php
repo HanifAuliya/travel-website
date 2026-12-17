@@ -22,8 +22,8 @@ class KapalGerakController extends Controller
         $lama = Kapal::posisi($room, [$id])[$id] ?? null;
         // Kalau server baru mindahin (kumpul / nerkam) dan HP belum tahu, posisi kiriman HP diabaikan
         if ($request->has('x') && (! $lama || ($lama['p'] ?? null) === $request->input('p'))) {
-            $x = max(0, min(Kapal::LEBAR, (float) $request->input('x')));
-            $y = max(0, min(Kapal::TINGGI, (float) $request->input('y')));
+            $x = max(0, min(Kapal::peta()['lebar'], (float) $request->input('x')));
+            $y = max(0, min(Kapal::peta()['tinggi'], (float) $request->input('y')));
             Kapal::simpanPosisi($room, $id, ['x' => round($x), 'y' => round($y), 'a' => $request->input('a') < 0 ? -1 : 1,
                 'g' => $request->boolean('g') ? 1 : 0, 'v' => $request->boolean('v') ? 1 : 0, 'p' => $lama['p'] ?? null,
                 // Cap waktu dari HP pengirim (sudah disamakan ke jam server): lebih rata daripada waktu kiriman sampai

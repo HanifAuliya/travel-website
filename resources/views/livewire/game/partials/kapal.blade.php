@@ -42,8 +42,7 @@
     ];
     $config = $ikut && ! $selesai ? [
         'saya' => $saya->id, 'token' => $K::token($room, $saya->id), 'url' => route('game.kapal.gerak'), 'mulai' => $data['mulai_at'] ?? '',
-        'lebar' => $K::LEBAR, 'tinggi' => $K::TINGGI, 'jari' => $K::JARI,
-        'ruang' => $K::RUANG, 'lorong' => $K::LORONG, 'tugas' => $K::TUGAS, 'perbaiki' => $K::PERBAIKI, 'lubang' => $K::LUBANG, 'meja' => $K::MEJA,
+        ...$K::peta(), 'jari' => $K::JARI, 'namaRuang' => array_map(fn ($r) => $r[0], $K::RUANG),
         'jarakBunuh' => $K::JARAK_BUNUH, 'jarakPakai' => $K::JARAK_PAKAI,
     ] : null;
     $suaraRapat = $fase === 'rapat' ? $room->suaraFase('rapat') : [];

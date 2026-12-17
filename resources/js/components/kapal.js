@@ -109,7 +109,7 @@ export function kapalHantu(cfg) {
         peta: false, spanduk: null, tumbang: false, mini: null, menuSabotase: false, stik: { x: 0, y: 0 },
         saya: { x: cfg.meja[0], y: cfg.meja[1] }, hidup: true, penyusup: false, daftarTugas: [], titikPerbaiki: [], sabotase: null,
         sisaBocor: 0, jedaBunuh: 0, jedaSabotase: 0, targetBunuh: null, mayatDekat: null, lubangDekat: null,
-        bisaPakai: false, labelPakai: 'Pakai', ikonPakai: '✋', warnaSaya: '#fff', fase: 'jalan',
+        pilihLubang: null, bisaPakai: false, labelPakai: 'Pakai', ikonPakai: '✋', warnaSaya: '#fff', fase: 'jalan',
 
         init() {
             this.bacaStatus(true);
@@ -280,7 +280,7 @@ export function kapalHantu(cfg) {
         },
 
         susunTitik() {
-            const ikon = { kompas: '🧭', peta: '🗺️', masak: '🍲', rempah: '⚖️', tali: '🪢', lentera: '🏮', pompa: '💧', jangkar: '⚓', jaring: '🕸️' };
+            const ikon = { kompas: '🧭', peta: '🗺️', masak: '🍲', rempah: '⚖️', tali: '🪢', lentera: '🏮', pompa: '💧', jangkar: '⚓', jaring: '🕸️', lipat: '👕', mesiu: '💣' };
             let html = '';
             if (! this.penyusup && this.hidup) {
                 for (const t of this.daftarTugas.filter((t) => ! t.beres)) {
@@ -351,7 +351,7 @@ export function kapalHantu(cfg) {
                 return;
             }
             const me = S.me;
-            const bebas = st.fase === 'jalan' && ! this.mini && S.siap && ! this.tumbang;
+            const bebas = st.fase === 'jalan' && ! this.mini && S.siap && ! this.tumbang && ! me.v;
             let dx = 0;
             let dy = 0;
             if (bebas) {
@@ -473,10 +473,13 @@ export function kapalHantu(cfg) {
             for (const [idTeks, n] of Object.entries(S.node)) {
                 n.el.classList.toggle('sasaran-kapal', Number(idTeks) === target);
             }
-            const lubang = st.penyusup && st.hidup && st.fase === 'jalan'
-                ? cfg.lubang.flatMap((pas, i) => pas.map((titik, j) => ({ i, j, x: titik[0], y: titik[1] }))).find((l) => jarak(l, me) <= 80)
-                : null;
-            this.lubangDekat = lubang ?? null;
+            let lubang = null;
+            if (st.penyusup && st.hidup && st.fase === 'jalan') {
+                lubang = me.v ? S.dalamLubang : cfg.lubang.findIndex((l) => Math.hypot(l[0] - me.x, l[1] - me.y) <= 90);
+                if (lubang < 0) lubang = null;
+            }
+            if (this.lubangDekat !== lubang) this.lubangDekat = lubang;
+            if (me.v && st.fase !== 'jalan') this.keluarLubang();
         },
 
         // ---------------------------------------------------------------- jaringan
@@ -568,15 +571,38 @@ export function kapalHantu(cfg) {
             this.menuSabotase = false;
             this.$wire.aksi('sabotase', null, { kunci: jenis });
         },
+        // Lorong rahasia: masuk → pilih keluar di ruangan mana aja (semua lubang nyambung)
         lewatLubang() {
-            const l = this.lubangDekat;
-            if (! l) return;
-            const tujuan = cfg.lubang[l.i][1 - l.j];
+            if (S.me.v) {
+                this.keluarLubang();
+                return;
+            }
+            const i = this.lubangDekat;
+            if (i === null) return;
             suara.lubang();
             S.me.v = 1;
-            S.kirim = true;
-            setTimeout(() => { S.me.x = tujuan[0]; S.me.y = tujuan[1] - 40; S.kirim = true; }, 350);
-            setTimeout(() => { S.me.v = 0; S.kirim = true; suara.lubang(); }, 750);
+            S.me.x = cfg.lubang[i][0];
+            S.me.y = cfg.lubang[i][1];
+            this.masukLubang(i);
+        },
+        masukLubang(i) {
+            S.dalamLubang = i;
+            this.lubangDekat = i;
+            this.pilihLubang = cfg.lubang.map((l, j) => ({ j, nama: cfg.namaRuang[l[2]] ?? l[2] })).filter((l) => l.j !== i);
+        },
+        keLubang(j) {
+            if (! S.me.v) return;
+            suara.lubang();
+            S.me.x = cfg.lubang[j][0];
+            S.me.y = cfg.lubang[j][1];
+            this.masukLubang(j);
+        },
+        keluarLubang() {
+            if (! S.me.v) return;
+            suara.lubang();
+            S.me.y += 30;
+            S.me.v = 0;
+            this.pilihLubang = null;
         },
 
         // ---------------------------------------------------------------- tugas mini
@@ -846,6 +872,38 @@ const MINI = {
         };
         requestAnimationFrame(putar);
         return { petunjuk: 'Klik kerekan berkali-kali sampai jangkar naik', bersih: () => (jalan = false) };
+    },
+
+    lipat(arena, selesai) {
+        const d = el('div', 'relative mx-auto w-80 h-52 rounded-2xl bg-[#8E5E33] border-4 border-charcoal-900 overflow-hidden');
+        const tumpuk = el('div', 'absolute right-3 bottom-3 w-20 h-16 rounded-lg bg-[#6B4423] border-[3px] border-charcoal-900 grid place-items-end justify-center text-xs font-extrabold text-white pb-1', 'lemari');
+        d.appendChild(tumpuk);
+        let sisa = 6;
+        ['👕', '👖', '🧦', '👕', '🧣', '👖'].forEach((e) => {
+            const b = el('button', 'absolute text-3xl transition-all duration-300 hover:scale-110', e);
+            b.type = 'button'; b.style.left = acak(10, 200) + 'px'; b.style.top = acak(10, 140) + 'px'; b.style.transform = `rotate(${acak(-40, 40)}deg)`;
+            b.onclick = () => {
+                b.disabled = true; suara.klik();
+                b.style.left = '255px'; b.style.top = (150 - (6 - sisa) * 9) + 'px'; b.style.transform = 'rotate(0) scale(.7)';
+                if (--sisa === 0) setTimeout(selesai, 300);
+            };
+            d.appendChild(b);
+        });
+        arena.appendChild(d);
+        return { petunjuk: 'Klik baju yang berserakan buat dilipat ke lemari' };
+    },
+
+    mesiu(arena, selesai) {
+        const r = MINI.pompa(arena, selesai);
+        const air = arena.querySelector('.air');
+        // Bagian kosong (cokelat) nyusut dari atas → mesiu hitam kelihatan naik dari bawah
+        air.classList.remove('bg-[#3E8FB0]');
+        air.style.background = '#5A3A22';
+        air.style.top = '0'; air.style.bottom = 'auto';
+        air.parentElement.style.background = '#2B2B2B';
+        air.parentElement.querySelector('div:last-child').textContent = 'mesiu';
+        arena.querySelector('button').innerHTML = 'TAHAN<br>💣';
+        return { petunjuk: 'Tahan tombol buat ngisi mesiu sampai penuh', bersih: r.bersih };
     },
 
     jaring(arena, selesai) {
