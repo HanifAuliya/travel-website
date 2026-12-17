@@ -103,6 +103,18 @@ export function kapalHantu(cfg) {
     };
     const rects = [...Object.values(cfg.ruang).map((r) => r.slice(1)), ...cfg.lorong];
     const bisaDiinjak = (x, y) => rects.some(([a, b, w, h]) => x >= a + cfg.jari && x <= a + w - cfg.jari && y >= b + cfg.jari && y <= b + h - cfg.jari);
+    // Titik lantai terdekat (buat keluar lorong / kalau sampai nyangkut di dinding)
+    const lantaiTerdekat = (x, y) => {
+        if (bisaDiinjak(x, y)) return [x, y];
+        let best = null;
+        for (const [a, b, w, h] of rects) {
+            const px = Math.min(Math.max(x, a + cfg.jari + 2), a + w - cfg.jari - 2);
+            const py = Math.min(Math.max(y, b + cfg.jari + 2), b + h - cfg.jari - 2);
+            const d = Math.hypot(px - x, py - y);
+            if (w > cfg.jari * 2 + 4 && h > cfg.jari * 2 + 4 && (! best || d < best[2])) best = [px, py, d];
+        }
+        return best ? [best[0], best[1]] : [x, y];
+    };
     const jarak = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
 
     return {
@@ -369,6 +381,10 @@ export function kapalHantu(cfg) {
                     me.x = Math.max(40, Math.min(cfg.lebar - 40, nx));
                     me.y = Math.max(40, Math.min(cfg.tinggi - 40, ny));
                 } else {
+                    if (! bisaDiinjak(me.x, me.y)) {
+                        // Nyangkut di dinding (mis. habis dipindah server) → tarik ke lantai terdekat
+                        [me.x, me.y] = lantaiTerdekat(me.x, me.y);
+                    }
                     if (bisaDiinjak(nx, me.y)) me.x = nx;
                     if (bisaDiinjak(me.x, ny)) me.y = ny;
                 }
@@ -600,7 +616,7 @@ export function kapalHantu(cfg) {
         keluarLubang() {
             if (! S.me.v) return;
             suara.lubang();
-            S.me.y += 30;
+            [S.me.x, S.me.y] = lantaiTerdekat(S.me.x, S.me.y + 30);
             S.me.v = 0;
             this.pilihLubang = null;
         },
