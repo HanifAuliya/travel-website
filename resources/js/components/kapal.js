@@ -3,6 +3,37 @@
 // posisi semua orang lewat POST /game/kapal/gerak: tiap ±250 ms kalau lagi jalan, ±700 ms kalau diam.
 
 const KECEPATAN = 270;
+const TUNDA = 0.45; // detik: orang lain digambar sedikit di belakang (> jeda kirim + telat jaringan) biar selalu ada dua titik buat dihaluskan
+
+/** Posisi tokoh lain pada jam server `jam`, di antara dua kiriman yang mengapitnya. */
+function putarUlang(n, jam) {
+    const b = n.buf;
+    let i = b.length - 1;
+    while (i > 0 && b[i - 1].t > jam) i--;
+    const sesudah = b[i];
+    const sebelum = b[i - 1];
+    let x = sesudah.x;
+    let y = sesudah.y;
+    let jalan = sesudah.g;
+    if (sebelum && jam >= sebelum.t && jam <= sesudah.t) {
+        const f = (jam - sebelum.t) / Math.max(0.001, sesudah.t - sebelum.t);
+        x = sebelum.x + (sesudah.x - sebelum.x) * f;
+        y = sebelum.y + (sesudah.y - sebelum.y) * f;
+        jalan = sebelum.g || sesudah.g;
+    } else if (jam > sesudah.t && sebelum && sesudah.g) {
+        // Kiriman berikutnya telat sedikit: terusin arah geraknya sebentar
+        const v = Math.min(jam - sesudah.t, 0.2) / Math.max(0.001, sesudah.t - sebelum.t);
+        x = sesudah.x + (sesudah.x - sebelum.x) * v;
+        y = sesudah.y + (sesudah.y - sebelum.y) * v;
+    } else if (jam < b[0].t) {
+        x = b[0].x; y = b[0].y;
+    }
+    n.a = (sebelum && jam < sesudah.t ? sebelum : sesudah).a;
+    // Koreksi kecil dihaluskan; loncatan besar (lorong, kumpul) langsung
+    const beda = Math.hypot(x - n.x, y - n.y);
+    const f = beda > 200 ? 1 : 0.3;
+    n.x += (x - n.x) * f; n.y += (y - n.y) * f; n.g = jalan; n.v = sesudah.v;
+}
 const PANDANG = { awak: 330, penyusup: 430, gelap: 140 };
 
 let audio = null;
@@ -336,21 +367,18 @@ export function kapalHantu(cfg) {
             }
             me.g = gerak ? 1 : 0;
 
-            // Orang lain mendekati posisi dari server
-            const k = Math.min(1, dt * 8);
+            // Orang lain diputar ulang ±0,3 detik di belakang jam server, mulus di antara dua posisi yang diketahui
+            const jamTampil = (t / 1000) + (S.selisihJam ?? 0) - TUNDA;
             for (const [id, n] of Object.entries(S.node)) {
                 if (Number(id) === cfg.saya) {
                     n.x = me.x; n.y = me.y; n.a = me.a; n.g = me.g; n.v = me.v;
-                } else if (n.baru) {
-                    n.x = n.tx; n.y = n.ty; n.baru = false;
-                } else {
-                    n.x += (n.tx - n.x) * k;
-                    n.y += (n.ty - n.y) * k;
+                } else if (n.buf?.length) {
+                    putarUlang(n, jamTampil);
                 }
             }
             this.gambar();
             this.cekSekitar(t);
-            if ((gerak && t - S.terakhirKirim > 240) || t - S.terakhirKirim > 700) {
+            if (t - S.terakhirKirim > (gerak ? 220 : 320)) {
                 S.kirim = true;
             }
         },
@@ -365,9 +393,11 @@ export function kapalHantu(cfg) {
             this.$refs.dunia.style.transform = `translate(${Math.round(w / 2 - me.x * s)}px, ${Math.round(h / 2 - me.y * s)}px) scale(${s})`;
             const gelap = st.sabotase?.jenis === 'gelap' && ! st.penyusup;
             const r = ! st.hidup ? 0 : (st.penyusup ? PANDANG.penyusup : (gelap ? PANDANG.gelap : PANDANG.awak));
-            this.$refs.pandang.style.background = r
-                ? `radial-gradient(circle at 50% 50%, transparent ${r * s * 0.78}px, rgba(4,10,22,.9) ${r * s}px)`
-                : 'none';
+            const latar = r ? `radial-gradient(circle at 50% 50%, transparent ${Math.round(r * s * 0.78)}px, rgba(4,10,22,.9) ${Math.round(r * s)}px)` : 'none';
+            if (latar !== S.latarPandang) {
+                S.latarPandang = latar;
+                this.$refs.pandang.style.background = latar;
+            }
             for (const [idTeks, n] of Object.entries(S.node)) {
                 const id = Number(idTeks);
                 const o = n.o;
@@ -385,7 +415,7 @@ export function kapalHantu(cfg) {
                 n.el.classList.toggle('hadap-kiri', n.a < 0);
                 n.tampil = tampil;
             }
-            this.saya = { x: Math.round(me.x), y: Math.round(me.y) };
+            if (this.peta) this.saya = { x: Math.round(me.x), y: Math.round(me.y) };
         },
 
         cekSekitar(t) {
@@ -448,7 +478,8 @@ export function kapalHantu(cfg) {
                     try {
                         const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(isi) });
                         if (r.ok) {
-                            this.terimaPosisi((await r.json()).s);
+                            const j = await r.json();
+                            this.terimaPosisi(j.s, j.n);
                         }
                     } catch (e) { /* coba lagi */ }
                 }
@@ -457,8 +488,11 @@ export function kapalHantu(cfg) {
             jalan();
         },
 
-        terimaPosisi(semua) {
-            for (const [idTeks, [x, y, a, g, v, p]] of Object.entries(semua)) {
+        terimaPosisi(semua, jamServer) {
+            // Selisih jam server − jam HP (dihaluskan)
+            const selisih = jamServer - performance.now() / 1000;
+            S.selisihJam = S.selisihJam === undefined || Math.abs(selisih - S.selisihJam) > 1 ? selisih : S.selisihJam * 0.9 + selisih * 0.1;
+            for (const [idTeks, [x, y, a, g, v, p, t]] of Object.entries(semua)) {
                 const id = Number(idTeks);
                 if (id === cfg.saya) {
                     if (! S.siap || p !== S.p) {
@@ -469,8 +503,14 @@ export function kapalHantu(cfg) {
                 }
                 const n = S.node[id];
                 if (n) {
-                    n.tx = x; n.ty = y; n.a = a; n.g = g; n.v = v;
-                    if (Math.hypot(n.x - x, n.y - y) > 400) { n.x = x; n.y = y; }
+                    n.buf ??= [];
+                    const akhir = n.buf[n.buf.length - 1];
+                    if (! akhir || t > akhir.t) {
+                        // Loncat jauh (kumpul / lorong / nerkam) → jangan diseret melintasi peta
+                        if (akhir && Math.hypot(akhir.x - x, akhir.y - y) > 300) n.buf = [];
+                        n.buf.push({ t, x, y, a, g, v });
+                        if (n.buf.length > 12) n.buf.shift();
+                    }
                 }
             }
         },

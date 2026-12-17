@@ -29,9 +29,10 @@ class KapalGerakController extends Controller
         }
         $semua = [];
         foreach (Kapal::posisi($room, Kapal::idsRoom($room)) as $pid => $pos) {
-            $semua[$pid] = [$pos['x'], $pos['y'], $pos['a'], $pos['g'], $pos['v'], $pos['p'] ?? null];
+            $semua[$pid] = [$pos['x'], $pos['y'], $pos['a'], $pos['g'], $pos['v'], $pos['p'] ?? null, round($pos['t'] ?? 0, 3)];
         }
 
-        return response()->json(['ok' => true, 's' => $semua]);
+        // n = jam server, biar HP bisa memutar ulang gerakan orang lain sesuai waktu aslinya (mulus)
+        return response()->json(['ok' => true, 'n' => round(microtime(true), 3), 's' => $semua]);
     }
 }
