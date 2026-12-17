@@ -63,6 +63,11 @@ class Obrolan extends Component
         if (! $saya || $isi === '') {
             return null;
         }
+        if ($pesan = self::kunciKapal($saya)) {
+            $this->dispatch('toast', pesan: $pesan);
+
+            return null;
+        }
         if (! RateLimiter::attempt("game-obrolan:{$saya->id}", 6, fn () => true, 10)) {
             $this->dispatch('toast', pesan: 'Pelan-pelan ngetiknya 😅');
 
@@ -74,6 +79,20 @@ class Obrolan extends Component
         ])->setRelation('pemain', $saya);
 
         return self::bentuk($pesan);
+    }
+
+    /** Kapal Hantu: selama main, chat cuma dibuka pas rapat & cuma buat yang masih hidup (kayak aslinya: diam-diaman pas jalan). */
+    public static function kunciKapal(GamePemain $saya): ?string
+    {
+        $room = \App\Models\GameRoom::query()->find($saya->room_id, ['id', 'jenis', 'status', 'fase']);
+        if (! $room || $room->jenis !== 'kapal' || $room->status !== 'main') {
+            return null;
+        }
+        if ($room->fase !== 'rapat') {
+            return 'Chat cuma bisa pas rapat 🤫';
+        }
+
+        return $saya->hidup ? null : 'Hantu nggak bisa ikut ngobrol 👻';
     }
 
     private static function bentuk(GameObrolan $c): array

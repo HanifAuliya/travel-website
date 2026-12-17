@@ -63,6 +63,16 @@ const suara = {
     lubang: () => bunyi(300, 0.2, 'triangle', 0.08),
 };
 
+/** Buat kolom chat: alasan chat dikunci di Kapal Hantu (atau null kalau boleh). Sama dengan Obrolan::kunciKapal. */
+window.kunciChatKapal = () => {
+    const el = document.getElementById('kapal-status');
+    if (! el) return null;
+    const st = JSON.parse(el.dataset.s);
+    if (st.fase === 'selesai') return null;
+    if (st.fase !== 'rapat') return 'Chat cuma bisa pas rapat 🤫';
+    return st.ikut && ! st.hidup ? 'Hantu nggak bisa ikut ngobrol 👻' : null;
+};
+
 export function awakHtml(o, kelas = '') {
     const kepala = o.foto
         ? `<img src="${o.foto}" alt="" class="w-full h-full object-cover" draggable="false">`

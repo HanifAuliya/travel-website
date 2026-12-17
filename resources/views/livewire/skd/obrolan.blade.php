@@ -22,6 +22,9 @@
     @if ($sayaId)
         <div x-show="ketik" x-cloak x-transition.opacity
              class="fixed right-20 sm:right-24 bottom-4 sm:bottom-6 z-40 w-[min(22rem,calc(100vw-6rem))]">
+<div x-data="{ kunci: null, t: null, cek() { this.kunci = window.kunciChatKapal?.() ?? null }, init() { this.cek(); this.t = setInterval(() => this.cek(), 400) }, destroy() { clearInterval(this.t) } }">
+            <p x-show="kunci" x-cloak class="rounded-full bg-charcoal-900 text-white text-xs font-extrabold text-center px-3 py-2" x-text="kunci"></p>
+            <div x-show="! kunci">
             <div class="flex flex-wrap gap-1.5 pb-2 justify-end">
                 @foreach ($cepat ?? ['😂', '🔥', '😭', 'Gas! 🚀', 'Bentar…', 'Susah woy', 'GG 🏆'] as $tombolCepat)
                     <button type="button" @click="kirim(@js($tombolCepat))" class="shrink-0 px-2.5 py-1 rounded-full border-2 border-charcoal-900 bg-white/90 hover:bg-mustard-300 text-xs font-bold shadow-[2px_2px_0_#1E1E1E]">{{ $tombolCepat }}</button>
@@ -32,6 +35,8 @@
                        class="flex-1 min-w-0 rounded-full border-2 border-charcoal-900 bg-white px-4 py-2.5 text-sm shadow-[3px_3px_0_#1E1E1E] focus:outline-none focus:ring-2 focus:ring-sunset-500">
                 <button type="submit" :disabled="! teks.trim()" class="w-11 shrink-0 rounded-full bg-charcoal-900 text-white font-extrabold border-2 border-charcoal-900 hover:bg-sage-600 disabled:opacity-40" aria-label="Kirim">➤</button>
             </form>
+            </div>
+            </div>
         </div>
     @endif
 

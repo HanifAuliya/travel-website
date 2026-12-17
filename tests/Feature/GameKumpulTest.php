@@ -1278,6 +1278,30 @@ class GameKumpulTest extends TestCase
         $this->assertSame([$penyusup->id], $room->isi('pemenang_ids'));
     }
 
+    public function test_kapal_hantu_chat_cuma_pas_rapat(): void
+    {
+        $K = \App\Support\Game\Kapal::class;
+        [$room, $orang] = $this->room('kapal', 4);
+        $room->mulai();
+        $room = $room->fresh();
+        $a = $orang[0];
+        session(["game.pemain.{$room->id}" => $a->id]);
+        $chat = fn () => \Livewire\Livewire::test(\App\Livewire\Game\Obrolan::class, ['roomId' => $room->id, 'panel' => true]);
+        $chat()->call('kirim', 'halo')->assertDispatched('toast', pesan: 'Chat cuma bisa pas rapat 🤫');
+        $this->assertSame(0, \App\Models\GameObrolan::where('room_id', $room->id)->count());
+
+        $K::simpanPosisi($room->id, $a->id, ['x' => $K::MEJA[0], 'y' => $K::MEJA[1] + 40, 'a' => 1, 'g' => 0, 'v' => 0]);
+        $room->aksi($a->fresh(), 'darurat');
+        $this->assertSame('rapat', $room->fresh()->fase);
+        $chat()->call('kirim', 'siapa nih');
+        $this->assertSame(1, \App\Models\GameObrolan::where('room_id', $room->id)->count());
+
+        // Hantu nggak bisa ngobrol
+        $a->update(['hidup' => false]);
+        $chat()->call('kirim', 'aku dibunuh X')->assertDispatched('toast', pesan: 'Hantu nggak bisa ikut ngobrol 👻');
+        $this->assertSame(1, \App\Models\GameObrolan::where('room_id', $room->id)->count());
+    }
+
     private function ruangJuraganBaru(): array
     {
         [$room, $orang] = $this->room('juragan', 3);

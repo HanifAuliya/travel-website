@@ -24,6 +24,9 @@
     </div>
     @if ($sayaId)
         <div class="px-3 pb-3 pt-2 border-t-2 border-charcoal-900/10">
+<div x-data="{ kunci: null, t: null, cek() { this.kunci = window.kunciChatKapal?.() ?? null }, init() { this.cek(); this.t = setInterval(() => this.cek(), 400) }, destroy() { clearInterval(this.t) } }">
+            <p x-show="kunci" x-cloak class="rounded-full bg-charcoal-900 text-white text-xs font-extrabold text-center px-3 py-2" x-text="kunci"></p>
+            <div x-show="! kunci">
             <div class="flex gap-1.5 overflow-x-auto pb-2 -mx-1 px-1 [scrollbar-width:none]">
                 @foreach ($cepat as $tombolCepat)
                     <button type="button" @click="kirim(@js($tombolCepat))" class="shrink-0 px-2 py-0.5 rounded-full border-2 border-charcoal-900 bg-white hover:bg-mustard-300 text-xs font-bold">{{ $tombolCepat }}</button>
@@ -34,6 +37,8 @@
                        class="flex-1 min-w-0 rounded-full border-2 border-charcoal-900 bg-white px-3.5 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-sunset-500">
                 <button type="submit" :disabled="! teks.trim()" class="w-10 shrink-0 rounded-full bg-charcoal-900 text-white font-extrabold border-2 border-charcoal-900 hover:bg-sage-600 disabled:opacity-40" aria-label="Kirim">➤</button>
             </form>
+            </div>
+            </div>
         </div>
     @endif
 </div>
