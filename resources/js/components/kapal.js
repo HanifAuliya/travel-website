@@ -195,7 +195,7 @@ export function kapalHantu(cfg) {
 
         penandaPeta() {
             let h = '';
-            if (! this.penyusup) {
+            if (! this.penyusup && this.hidup) {
                 for (const t of this.daftarTugas.filter((t) => ! t.beres)) h += `<circle cx="${t.x}" cy="${t.y}" r="22" fill="#F5B700" stroke="#1E1E1E" stroke-width="5" class="kedip-bahaya"/>`;
             }
             for (const p of this.titikPerbaiki) h += `<circle cx="${p.x}" cy="${p.y}" r="28" fill="#E5484D" stroke="#fff" stroke-width="6" class="kedip-bahaya"/>`;
@@ -282,7 +282,7 @@ export function kapalHantu(cfg) {
         susunTitik() {
             const ikon = { kompas: '🧭', peta: '🗺️', masak: '🍲', rempah: '⚖️', tali: '🪢', lentera: '🏮', pompa: '💧', jangkar: '⚓', jaring: '🕸️' };
             let html = '';
-            if (! this.penyusup) {
+            if (! this.penyusup && this.hidup) {
                 for (const t of this.daftarTugas.filter((t) => ! t.beres)) {
                     html += `<div class="titik-tugas" style="left:${t.x}px;top:${t.y}px"><span>${ikon[t.k] ?? '❗'}</span></div>`;
                 }
@@ -439,7 +439,7 @@ export function kapalHantu(cfg) {
             const me = S.me;
             let pakai = null;
             if (st.fase === 'jalan') {
-                if (! st.penyusup) {
+                if (! st.penyusup && st.hidup) {
                     const tugas = this.daftarTugas.find((tg) => ! tg.beres && jarak(tg, me) <= cfg.jarakPakai);
                     if (tugas) pakai = { jenis: 'tugas', k: tugas.k, label: 'Pakai', ikon: '✋' };
                 }

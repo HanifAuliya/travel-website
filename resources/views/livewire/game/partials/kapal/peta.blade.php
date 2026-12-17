@@ -119,8 +119,9 @@
 
     {{-- ===== HUD ===== --}}
     <div class="absolute left-2 top-2 z-10 max-w-[13rem] rounded-2xl bg-black/55 backdrop-blur-sm text-white px-3 py-2 text-[11px] font-bold leading-snug" x-show="! peta">
-        <div class="font-display font-extrabold text-xs mb-1" x-text="penyusup ? '🗡️ Tugas palsu (pura-pura aja)' : (hidup ? '📋 Tugasmu' : '👻 Tugas hantu')"></div>
-        <template x-for="t in daftarTugas" :key="t.k">
+        <div class="font-display font-extrabold text-xs mb-1" x-text="! hidup ? '👻 Kamu hantu' : (penyusup ? '🗡️ Tugas palsu (pura-pura aja)' : '📋 Tugasmu')"></div>
+        <p x-show="! hidup" class="text-white/80">Tinggal mantau aja: jalan tembus dinding & lihat semua kejadian. Jangan bocorin ke yang masih hidup ya 🤫</p>
+        <template x-for="t in hidup ? daftarTugas : []" :key="t.k">
             <div :class="t.beres ? 'text-[#7EE0A6] line-through opacity-80' : ''"><span x-text="t.ruang"></span>: <span x-text="t.nama"></span></div>
         </template>
         <template x-if="sabotase">
@@ -185,7 +186,7 @@
         <template x-if="hidup">
             <button type="button" class="tombol-kapal bg-[#C2410C]" @click="lapor()" :disabled="! mayatDekat"><span class="text-2xl">📢</span><span>Lapor</span></button>
         </template>
-        <button type="button" class="tombol-kapal bg-[#1E5C8A]" @click="pakai()" :disabled="! bisaPakai"><span class="text-2xl" x-text="ikonPakai"></span><span x-text="labelPakai"></span></button>
+        <button type="button" x-show="hidup" class="tombol-kapal bg-[#1E5C8A]" @click="pakai()" :disabled="! bisaPakai"><span class="text-2xl" x-text="ikonPakai"></span><span x-text="labelPakai"></span></button>
     </div>
     <div x-show="menuSabotase" x-transition class="absolute right-3 bottom-28 z-20 rounded-2xl bg-[#2A0508]/95 border-2 border-white/20 p-2 space-y-2 text-white">
         <button type="button" class="block w-full text-left rounded-xl bg-white/10 hover:bg-white/20 px-3 py-2 text-sm font-extrabold" @click="sabot('gelap')">🕯️ Padamkan lentera <span class="block text-[11px] font-semibold text-white/70">pandangan awak menyempit</span></button>

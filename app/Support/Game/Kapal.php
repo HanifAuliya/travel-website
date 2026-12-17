@@ -203,7 +203,7 @@ class Kapal extends Aturan
         }
         $room->fase('jalan', [
             'urutan' => $pemain->pluck('id')->values()->all(), 'warna' => $warna, 'penyusup' => $penyusup, 'tugas' => $tugas,
-            'mayat' => [], 'darurat' => [], 'sabotase' => null, 'kumpul' => 1, 'rapat' => null, 'usir' => null, 'kejadian' => null, 'seq' => 0,
+            'mayat' => [], 'mati' => [], 'darurat' => [], 'sabotase' => null, 'kumpul' => 1, 'rapat' => null, 'usir' => null, 'kejadian' => null, 'seq' => 0,
             'jeda_bunuh' => array_fill_keys($penyusup, now()->addSeconds(15)->toIso8601String()),
             'jeda_sabotase' => now()->addSeconds(20)->toIso8601String(), 'mulai_at' => now()->toIso8601String(),
         ]);
@@ -217,13 +217,13 @@ class Kapal extends Aturan
         return in_array($id, $room->isi('penyusup', []), true);
     }
 
-    /** Persen tugas awak yang udah beres (0–100). */
+    /** Persen tugas awak yang udah beres (0–100). Awak yang udah tumbang jadi penonton: tugasnya nggak dihitung lagi. */
     public static function progres(array $data): int
     {
         $total = 0;
         $beres = 0;
         foreach ($data['tugas'] ?? [] as $id => $daftar) {
-            if (in_array($id, $data['penyusup'] ?? [], true) || ! empty($data['keluar'][$id])) {
+            if (in_array($id, $data['penyusup'] ?? [], true) || ! empty($data['keluar'][$id]) || ! empty($data['mati'][$id])) {
                 continue;
             }
             $total += count($daftar);
@@ -259,7 +259,7 @@ class Kapal extends Aturan
         $penyusup = self::penyusup($room, $id);
         $kunci = (string) ($isi['kunci'] ?? '');
 
-        if ($aksi === 'tugas' && ! $penyusup && isset($data['tugas'][$id][$kunci]) && ! $data['tugas'][$id][$kunci]
+        if ($aksi === 'tugas' && ! $penyusup && $pemain->hidup && isset($data['tugas'][$id][$kunci]) && ! $data['tugas'][$id][$kunci]
             && self::dekat($room, $id, array_slice(self::TUGAS[$kunci], 2), self::JARAK_PAKAI + 40)) {
             $data['tugas'][$id][$kunci] = true;
             $room->forceFill(['data' => $data])->save();
@@ -318,6 +318,7 @@ class Kapal extends Aturan
             return;
         }
         $korban->update(['hidup' => false]);
+        $data['mati'][$korban->id] = true;
         $data['mayat'][] = ['id' => $korban->id, 'x' => $pos[$korban->id]['x'], 'y' => $pos[$korban->id]['y']];
         $data['jeda_bunuh'][$pelaku->id] = now()->addSeconds(self::JEDA_BUNUH)->toIso8601String();
         $this->catat($data, ['jenis' => 'bunuh', 'pelaku' => $pelaku->id, 'korban' => $korban->id]);
@@ -352,6 +353,7 @@ class Kapal extends Aturan
             'suara' => $room->suaraFase('rapat'), 'sisa' => 0];
         if ($keluar) {
             $room->pemain()->whereKey($keluar)->update(['hidup' => false]);
+            $data['mati'][$keluar] = true;
         }
         $sisa = $room->hidup()->pluck('id')->intersect($data['penyusup'])->count();
         $data['usir']['sisa'] = $sisa;

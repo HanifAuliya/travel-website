@@ -68,7 +68,7 @@ class GameRoom extends Model
         'kapal' => ['Among Us / social deduction', 'Peran rahasia & jalan-jalan', '10–15 menit', [
             'Semua jadi awak kapal pinisi, tapi 1–2 orang diam-diam jadi Penyusup. Jalan keliling kapal dan kerjain tugas mini di tiap ruangan.',
             'Penyusup nyingkirin awak diam-diam, kabur lewat lorong rahasia, dan bikin sabotase (lentera padam, kapal bocor).',
-            'Nemu awak tumbang? Lapor → rapat, diskusi di chat, lalu voting siapa yang dibuang ke laut. Tugas beres / penyusup habis → awak menang.',
+            'Nemu awak tumbang? Lapor → rapat, diskusi di chat, lalu voting siapa yang dibuang ke laut. Yang tumbang jadi hantu penonton. Tugas beres / penyusup habis → awak menang.',
         ]],
         'juragan' => ['Monopoli / Get Rich', 'Papan & bisnis', '20–30 menit', [
             'Semua mulai dengan modal 💰1.500. Lempar 2 dadu, keliling papan berisi kota-kota Indonesia; lewat MULAI dapat gaji.',

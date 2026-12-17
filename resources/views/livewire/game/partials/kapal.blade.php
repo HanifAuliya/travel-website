@@ -205,7 +205,7 @@
                     @elseif ($sayaHidup)
                         Kerjain semua tugasmu & cari tahu siapa penyusupnya. Nemu mayat → lapor!
                     @else
-                        Kamu udah tumbang, tapi tugasmu masih bisa dikerjain biar awak menang.
+                        Kamu udah tumbang & jadi penonton. Pantau aja jalannya game, tugasmu nggak dihitung lagi.
                     @endif
                 </p>
             </div>

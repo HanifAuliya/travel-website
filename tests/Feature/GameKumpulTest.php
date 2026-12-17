@@ -1196,6 +1196,14 @@ class GameKumpulTest extends TestCase
         $this->assertFalse($awak[1]->fresh()->hidup);
         $room = $room->fresh();
         $this->assertCount(1, $room->isi('mayat'));
+        // Yang tumbang jadi penonton: tugasnya nggak dihitung (tinggal 3 awak × 5 = 15) & nggak bisa ngerjain
+        $this->assertSame((int) floor(1 / 15 * 100), $K::progres($room->data));
+        $kh = array_key_first($room->isi('tugas')[$awak[1]->id]);
+        [, , $hx, $hy] = $K::TUGAS[$kh];
+        $K::simpanPosisi($room->id, $awak[1]->id, ['x' => $hx, 'y' => $hy, 'a' => 1, 'g' => 0, 'v' => 0]);
+        $room->aksi($awak[1]->fresh(), 'tugas', null, ['kunci' => $kh]);
+        $this->assertFalse($room->fresh()->isi('tugas')[$awak[1]->id][$kh]);
+        $room = $room->fresh();
         $this->assertSame('bunuh', $room->isi('kejadian')['jenis']);
         // Langsung lagi → masih jeda
         $room->aksi($penyusup, 'bunuh', $awak[2]->id);
