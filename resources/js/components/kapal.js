@@ -3,7 +3,7 @@
 // posisi semua orang lewat POST /game/kapal/gerak: tiap ±250 ms kalau lagi jalan, ±700 ms kalau diam.
 
 const KECEPATAN = 270;
-const TUNDA = 0.45; // detik: orang lain digambar sedikit di belakang (> jeda kirim + telat jaringan) biar selalu ada dua titik buat dihaluskan
+const TUNDA = 0.45; // detik, awal: orang lain digambar sedikit di belakang biar selalu ada dua titik buat dihaluskan (lalu menyesuaikan jaringan)
 
 /** Posisi tokoh lain pada jam server `jam`, di antara dua kiriman yang mengapitnya. */
 function putarUlang(n, jam) {
@@ -378,7 +378,11 @@ export function kapalHantu(cfg) {
             me.g = gerak ? 1 : 0;
 
             // Orang lain diputar ulang ±0,3 detik di belakang jam server, mulus di antara dua posisi yang diketahui
-            const jamTampil = (t / 1000) + (S.selisihJam ?? 0) - TUNDA;
+            // Tundaan ikut jaringan: naik cepat kalau data sering telat, turun pelan kalau lancar
+            const target = Math.min(1.2, Math.max(0.25, (S.butuh ?? TUNDA) + 0.08));
+            S.tunda ??= TUNDA;
+            S.tunda += Math.max(-0.1 * dt, Math.min(0.3 * dt, target - S.tunda));
+            const jamTampil = (t / 1000) + (S.selisihJam ?? 0) - S.tunda;
             for (const [id, n] of Object.entries(S.node)) {
                 if (Number(id) === cfg.saya) {
                     n.x = me.x; n.y = me.y; n.a = me.a; n.g = me.g; n.v = me.v;
@@ -388,9 +392,7 @@ export function kapalHantu(cfg) {
             }
             this.gambar();
             this.cekSekitar(t);
-            if (t - S.terakhirKirim > (gerak ? 220 : 320)) {
-                S.kirim = true;
-            }
+
         },
 
         gambar() {
@@ -479,29 +481,46 @@ export function kapalHantu(cfg) {
 
         // ---------------------------------------------------------------- jaringan
         async kirimPosisi() {
-            const jalan = async () => {
-                if (S.kirim || ! S.siap) {
-                    S.kirim = false;
-                    S.terakhirKirim = performance.now();
-                    const me = S.me;
-                    const isi = S.siap ? { t: cfg.token, x: me.x, y: me.y, a: me.a, g: me.g, v: me.v, p: S.p } : { t: cfg.token };
-                    try {
-                        const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(isi) });
-                        if (r.ok) {
-                            const j = await r.json();
+            // Jadwal tetap, nggak nunggu jawaban sebelumnya (maks 2 kiriman di jalan) — biar irama kiriman
+            // nggak ikut lambat kalau sinyal HP lagi jelek. Jawaban yang datang telat (lebih tua) diabaikan.
+            S.nomor = 0;
+            S.nomorDipakai = 0;
+            S.diJalan = 0;
+            const kirim = async () => {
+                const nomor = ++S.nomor;
+                S.diJalan++;
+                S.kirim = false;
+                S.terakhirKirim = performance.now();
+                const me = S.me;
+                const w = S.selisihJam === undefined ? undefined : Math.round((performance.now() / 1000 + S.selisihJam) * 1000) / 1000;
+                const isi = S.siap ? { t: cfg.token, x: me.x, y: me.y, a: me.a, g: me.g, v: me.v, p: S.p, w } : { t: cfg.token };
+                try {
+                    const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(isi) });
+                    if (r.ok) {
+                        const j = await r.json();
+                        if (nomor > S.nomorDipakai) {
+                            S.nomorDipakai = nomor;
                             this.terimaPosisi(j.s, j.n);
                         }
-                    } catch (e) { /* coba lagi */ }
-                }
-                this.tKirim = setTimeout(jalan, 120);
+                    }
+                } catch (e) { /* coba lagi */ }
+                S.diJalan--;
             };
-            jalan();
+            const jadwal = () => {
+                const jeda = performance.now() - S.terakhirKirim;
+                if (S.diJalan < 2 && (! S.siap ? S.diJalan === 0 : jeda >= (S.me.g ? 200 : 300))) {
+                    kirim();
+                }
+                this.tKirim = setTimeout(jadwal, 50);
+            };
+            jadwal();
         },
 
         terimaPosisi(semua, jamServer) {
             // Selisih jam server − jam HP (dihaluskan)
             const selisih = jamServer - performance.now() / 1000;
             S.selisihJam = S.selisihJam === undefined || Math.abs(selisih - S.selisihJam) > 1 ? selisih : S.selisihJam * 0.9 + selisih * 0.1;
+            S.butuh = (S.butuh ?? TUNDA) * 0.985; // pelan-pelan turun lagi kalau jaringan membaik
             for (const [idTeks, [x, y, a, g, v, p, t]] of Object.entries(semua)) {
                 const id = Number(idTeks);
                 if (id === cfg.saya) {
@@ -515,6 +534,8 @@ export function kapalHantu(cfg) {
                 if (n) {
                     n.buf ??= [];
                     const akhir = n.buf[n.buf.length - 1];
+                    // Seberapa "basi" data terbaru orang ini tadinya → tundaan gambar harus segitu biar nggak kehabisan
+                    if (akhir && t > akhir.t) S.butuh = Math.max(S.butuh, jamServer - akhir.t);
                     if (! akhir || t > akhir.t) {
                         // Loncat jauh (kumpul / lorong / nerkam) → jangan diseret melintasi peta
                         if (akhir && Math.hypot(akhir.x - x, akhir.y - y) > 300) n.buf = [];
