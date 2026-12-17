@@ -22,6 +22,7 @@ import pilihLokasi from './components/pilih-lokasi';
 import dengarSoal from './components/dengar-soal';
 import ularTangga, { daduUT } from './components/ular-tangga';
 import juragan, { kartuJr } from './components/juragan';
+import { kapalHantu } from './components/kapal';
 import { setupReveal } from './components/reveal';
 import { setupCountdownChip } from './components/countdown-chip';
 import { setupKonfirmasi } from './components/konfirmasi';
@@ -36,6 +37,7 @@ document.addEventListener('DOMContentLoaded', setupLoadingPindah);
 setupSuaraSkd();
 
 Alpine.data('heroVideo', heroVideo);
+Alpine.data('kapalHantu', kapalHantu);
 Alpine.data('awards', awards);
 Alpine.data('petaJejak', petaJejak);
 Alpine.data('lightbox', lightbox);

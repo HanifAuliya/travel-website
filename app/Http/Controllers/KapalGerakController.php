@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Support\Game\Kapal;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * Kapal Hantu: HP kirim posisinya ±5× per detik dan dapat posisi semua orang. Sengaja tanpa sesi & database
+ * (cuma cache) biar ringan; pemain dikenali dari token rahasia yang cuma dikasih ke HP-nya sendiri.
+ */
+class KapalGerakController extends Controller
+{
+    public function __invoke(Request $request): JsonResponse
+    {
+        $pemilik = Kapal::pemilikToken((string) $request->input('t'));
+        if (! $pemilik) {
+            return response()->json(['ok' => false], 403);
+        }
+        [$room, $id] = $pemilik;
+        $lama = Kapal::posisi($room, [$id])[$id] ?? null;
+        // Kalau server baru mindahin (kumpul / nerkam) dan HP belum tahu, posisi kiriman HP diabaikan
+        if ($request->has('x') && (! $lama || ($lama['p'] ?? null) === $request->input('p'))) {
+            $x = max(0, min(Kapal::LEBAR, (float) $request->input('x')));
+            $y = max(0, min(Kapal::TINGGI, (float) $request->input('y')));
+            Kapal::simpanPosisi($room, $id, ['x' => round($x), 'y' => round($y), 'a' => $request->input('a') < 0 ? -1 : 1,
+                'g' => $request->boolean('g') ? 1 : 0, 'v' => $request->boolean('v') ? 1 : 0, 'p' => $lama['p'] ?? null]);
+        }
+        $semua = [];
+        foreach (Kapal::posisi($room, Kapal::idsRoom($room)) as $pid => $pos) {
+            $semua[$pid] = [$pos['x'], $pos['y'], $pos['a'], $pos['g'], $pos['v'], $pos['p'] ?? null];
+        }
+
+        return response()->json(['ok' => true, 's' => $semua]);
+    }
+}

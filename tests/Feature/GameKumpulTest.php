@@ -1134,6 +1134,150 @@ class GameKumpulTest extends TestCase
         $this->lihatSebagai($room->fresh(), $a)->assertSee('Mode auto mati');
     }
 
+    public function test_kapal_hantu_alur_lengkap(): void
+    {
+        $K = \App\Support\Game\Kapal::class;
+        [$room3] = $this->room('kapal', 3);
+        $this->assertNotNull($room3->mulai()); // minimal 4 orang
+        [$room, $orang] = $this->room('kapal', 5);
+        $this->assertNull($room->mulai());
+        $room = $room->fresh();
+        $this->assertSame('jalan', $room->fase);
+        $penyusup = GamePemain::find($room->isi('penyusup')[0]);
+        $awak = $room->hidup()->whereNotIn('id', $room->isi('penyusup'))->orderBy('id')->get();
+        $this->assertCount(1, $room->isi('penyusup'));
+        $this->assertSame('penyusup', $penyusup->peran);
+        $this->assertCount($K::TUGAS_PER_AWAK, $room->isi('tugas')[$awak[0]->id]);
+        // Semua dikumpulkan di sekeliling meja
+        $pos = $K::posisi($room->id, $room->isi('urutan'));
+        $this->assertCount(5, $pos);
+
+        // Tampilan: peran cuma kelihatan ke yang bersangkutan
+        $this->lihatSebagai($room, $penyusup)->assertOk()->assertSee('Kamu Penyusup')->assertSee('kapalHantu', false);
+        $this->lihatSebagai($room, $awak[0])->assertOk()->assertSee('Kamu Awak Kapal')->assertDontSee('Kamu Penyusup');
+
+        // Endpoint gerak: token salah ditolak, token benar simpan posisi (kalau cap server sudah diketahui)
+        $this->postJson('/game/kapal/gerak', ['t' => 'ngawur'])->assertForbidden();
+        $tok = $K::token($room, $awak[0]->id);
+        $awal = $this->postJson('/game/kapal/gerak', ['t' => $tok])->assertOk()->json('s');
+        $this->assertCount(5, $awal);
+        $cap = $awal[$awak[0]->id][5];
+        $this->postJson('/game/kapal/gerak', ['t' => $tok, 'x' => 999, 'y' => 333, 'a' => -1, 'g' => 1, 'p' => 'basi'])->assertOk();
+        $this->assertNotSame(999.0, (float) $K::posisi($room->id, [$awak[0]->id])[$awak[0]->id]['x']);
+        $this->postJson('/game/kapal/gerak', ['t' => $tok, 'x' => 999, 'y' => 333, 'a' => -1, 'g' => 1, 'p' => $cap])->assertOk();
+        $this->assertEquals(999, $K::posisi($room->id, [$awak[0]->id])[$awak[0]->id]['x']);
+
+        // Tugas: harus dekat stasiunnya
+        $kunci = array_key_first($room->isi('tugas')[$awak[0]->id]);
+        [, , $tx, $ty] = $K::TUGAS[$kunci];
+        $K::simpanPosisi($room->id, $awak[0]->id, ['x' => $tx < 1200 ? 2200 : 200, 'y' => 500, 'a' => 1, 'g' => 0, 'v' => 0, 'p' => $cap]);
+        $room->aksi($awak[0], 'tugas', null, ['kunci' => $kunci]);
+        $this->assertFalse($room->fresh()->isi('tugas')[$awak[0]->id][$kunci]);
+        $K::simpanPosisi($room->id, $awak[0]->id, ['x' => $tx, 'y' => $ty, 'a' => 1, 'g' => 0, 'v' => 0, 'p' => $cap]);
+        $room->fresh()->aksi($awak[0], 'tugas', null, ['kunci' => $kunci]);
+        $this->assertTrue($room->fresh()->isi('tugas')[$awak[0]->id][$kunci]);
+        $this->assertSame((int) floor(1 / 20 * 100), $K::progres($room->fresh()->data));
+        // Penyusup nggak bisa ngerjain tugas
+        $kp = array_key_first($room->isi('tugas')[$penyusup->id]);
+        [, , $px, $py] = $K::TUGAS[$kp];
+        $K::simpanPosisi($room->id, $penyusup->id, ['x' => $px, 'y' => $py, 'a' => 1, 'g' => 0, 'v' => 0]);
+        $room->fresh()->aksi($penyusup, 'tugas', null, ['kunci' => $kp]);
+        $this->assertFalse($room->fresh()->isi('tugas')[$penyusup->id][$kp]);
+
+        // Bunuh: masih jeda di awal, lalu bisa kalau dekat
+        $K::simpanPosisi($room->id, $penyusup->id, ['x' => 1300, 'y' => 500, 'a' => 1, 'g' => 0, 'v' => 0]);
+        $K::simpanPosisi($room->id, $awak[1]->id, ['x' => 1350, 'y' => 500, 'a' => 1, 'g' => 0, 'v' => 0]);
+        $room->fresh()->aksi($penyusup, 'bunuh', $awak[1]->id);
+        $this->assertTrue($awak[1]->fresh()->hidup);
+        $this->travel(16)->seconds();
+        $K::simpanPosisi($room->id, $penyusup->id, ['x' => 1300, 'y' => 500, 'a' => 1, 'g' => 0, 'v' => 0]);
+        $K::simpanPosisi($room->id, $awak[1]->id, ['x' => 1350, 'y' => 500, 'a' => 1, 'g' => 0, 'v' => 0]);
+        $room->fresh()->aksi($penyusup, 'bunuh', $awak[1]->id);
+        $this->assertFalse($awak[1]->fresh()->hidup);
+        $room = $room->fresh();
+        $this->assertCount(1, $room->isi('mayat'));
+        $this->assertSame('bunuh', $room->isi('kejadian')['jenis']);
+        // Langsung lagi → masih jeda
+        $room->aksi($penyusup, 'bunuh', $awak[2]->id);
+        $this->assertTrue($awak[2]->fresh()->hidup);
+
+        // Lapor mayat → rapat
+        $K::simpanPosisi($room->id, $awak[0]->id, ['x' => 1400, 'y' => 520, 'a' => 1, 'g' => 0, 'v' => 0]);
+        $room->fresh()->aksi($awak[0], 'lapor');
+        $room = $room->fresh();
+        $this->assertSame('rapat', $room->fase);
+        $this->assertSame($awak[1]->id, $room->isi('rapat')['mayat']);
+        $this->lihatSebagai($room, $awak[0])->assertOk()->assertSee('Mayat ditemukan!');
+        // Voting belum boleh saat diskusi
+        $room->aksi($awak[0], 'pilih', $penyusup->id);
+        $this->assertSame([], $room->fresh()->suaraFase('rapat'));
+        $this->travel($K::WAKTU_DISKUSI + 1)->seconds();
+        foreach ($room->hidup()->get() as $p) {
+            $room->fresh()->aksi($p, 'pilih', $p->id === $penyusup->id ? $awak[0]->id : $penyusup->id);
+        }
+        $room = $room->fresh();
+        $this->assertSame('usir', $room->fase);
+        $this->assertSame($penyusup->id, $room->isi('usir')['id']);
+        $this->assertTrue($room->isi('usir')['penyusup']);
+        $this->lihatSebagai($room, $awak[0])->assertOk()->assertSee('adalah Penyusup.');
+        // Habis animasi → awak menang
+        $this->travel($K::WAKTU_USIR + 1)->seconds();
+        $room->periksa();
+        $room = $room->fresh();
+        $this->assertSame('selesai', $room->status);
+        $this->assertSame('awak', $room->isi('pihak'));
+        $this->lihatSebagai($room, $awak[0])->assertOk()->assertSee('Awak Kapal Menang');
+    }
+
+    public function test_kapal_hantu_sabotase_darurat_dan_penyusup_menang(): void
+    {
+        $K = \App\Support\Game\Kapal::class;
+        [$room, $orang] = $this->room('kapal', 4);
+        $room->mulai();
+        $room = $room->fresh();
+        $penyusup = GamePemain::find($room->isi('penyusup')[0]);
+        $awak = $room->hidup()->whereNotIn('id', $room->isi('penyusup'))->orderBy('id')->get();
+
+        // Rapat darurat: harus dekat meja, cuma sekali
+        $K::simpanPosisi($room->id, $awak[0]->id, ['x' => $K::MEJA[0] + 30, 'y' => $K::MEJA[1], 'a' => 1, 'g' => 0, 'v' => 0]);
+        $room->aksi($awak[0], 'darurat');
+        $room = $room->fresh();
+        $this->assertSame('rapat', $room->fase);
+        $this->travel($K::WAKTU_RAPAT + 1)->seconds();
+        $room->periksa();
+        $this->assertSame('usir', $room->fresh()->fase);
+        $this->assertNull($room->fresh()->isi('usir')['id']);
+        $this->travel($K::WAKTU_USIR + 1)->seconds();
+        $room->fresh()->periksa();
+        $room = $room->fresh();
+        $this->assertSame('jalan', $room->fase);
+        $this->assertSame(2, $room->isi('kumpul'));
+        $K::simpanPosisi($room->id, $awak[0]->id, ['x' => $K::MEJA[0] + 30, 'y' => $K::MEJA[1], 'a' => 1, 'g' => 0, 'v' => 0]);
+        $room->aksi($awak[0], 'darurat');
+        $this->assertSame('jalan', $room->fresh()->fase);
+
+        // Sabotase gelap → diperbaiki di panel
+        $this->travel($K::JEDA_SABOTASE + 1)->seconds();
+        $room->fresh()->aksi($penyusup, 'sabotase', null, ['kunci' => 'gelap']);
+        $this->assertSame('gelap', $room->fresh()->isi('sabotase')['jenis']);
+        [, , $sx, $sy] = $K::PERBAIKI['saklar'];
+        $K::simpanPosisi($room->id, $awak[1]->id, ['x' => $sx, 'y' => $sy, 'a' => 1, 'g' => 0, 'v' => 0]);
+        $room->fresh()->aksi($awak[1], 'perbaiki', null, ['kunci' => 'saklar']);
+        $this->assertNull($room->fresh()->isi('sabotase'));
+
+        // Sabotase bocor nggak ditambal → penyusup menang
+        $this->travel($K::JEDA_SABOTASE + 1)->seconds();
+        $room->fresh()->aksi($penyusup, 'sabotase', null, ['kunci' => 'bocor']);
+        $this->assertNotNull($room->fresh()->isi('sabotase')['batas']);
+        $this->lihatSebagai($room->fresh(), $awak[0])->assertOk();
+        $this->travel($K::WAKTU_BOCOR + 1)->seconds();
+        $room->fresh()->periksa();
+        $room = $room->fresh();
+        $this->assertSame('selesai', $room->status);
+        $this->assertSame('penyusup', $room->isi('pihak'));
+        $this->assertSame([$penyusup->id], $room->isi('pemenang_ids'));
+    }
+
     private function ruangJuraganBaru(): array
     {
         [$room, $orang] = $this->room('juragan', 3);

@@ -4,6 +4,7 @@ use App\Http\Controllers\Admin\LoginController;
 use App\Http\Controllers\Admin\PanelController;
 use App\Http\Controllers\DeployHookController;
 use App\Http\Controllers\HomeController;
+use App\Http\Controllers\KapalGerakController;
 use App\Http\Controllers\NextTripController;
 use App\Http\Controllers\GameController;
 use App\Http\Controllers\SkdController;
@@ -19,6 +20,8 @@ Route::get('/skd/{kode}', [SkdController::class, 'room'])->where('kode', '[A-Za-
 // Game kumpul-kumpul: Penyusup, Malam di Desa, Tebak Gaya
 Route::get('/game', [GameController::class, 'index'])->name('game');
 Route::get('/game/{kode}', [GameController::class, 'room'])->where('kode', '[A-Za-z]{4}')->name('game.room');
+// Kapal Hantu: kirim & ambil posisi semua pemain (ringan, tanpa sesi; dikenali dari token)
+Route::post('/game/kapal/gerak', KapalGerakController::class)->withoutMiddleware('web')->middleware('throttle:900,1')->name('game.kapal.gerak');
 
 // Halaman admin geng
 Route::prefix('admin')->group(function () {

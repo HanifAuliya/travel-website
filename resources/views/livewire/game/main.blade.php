@@ -9,8 +9,8 @@
     // Game papan: halaman lebih lebar di layar besar & chat jadi panel di samping papan
     $gamePapan = in_array($room->jenis, \App\Models\GameRoom::GAME_PAPAN, true) && $saya && $room->status !== 'lobi';
 @endphp
-<main @class(['px-4 sm:px-8 pt-8 pb-20', 'lg:pt-4 lg:pb-4' => $gamePapan && $room->jenis === 'juragan']) wire:poll.1500ms="segarkan">
-    <div @class(['mx-auto', 'max-w-3xl' => ! $obrolanSamping && ! $gamePapan, 'max-w-3xl lg:max-w-6xl' => ($obrolanSamping || $gamePapan) && $room->jenis !== 'juragan', 'max-w-3xl lg:max-w-[96rem]' => $gamePapan && $room->jenis === 'juragan'])>
+<main @class(['px-4 sm:px-8 pt-8 pb-20', 'lg:pt-4 lg:pb-4' => $gamePapan && in_array($room->jenis, ['juragan', 'kapal'], true)]) wire:poll.1500ms="segarkan">
+    <div @class(['mx-auto', 'max-w-3xl' => ! $obrolanSamping && ! $gamePapan, 'max-w-3xl lg:max-w-6xl' => ($obrolanSamping || $gamePapan) && ! in_array($room->jenis, ['juragan', 'kapal'], true), 'max-w-3xl lg:max-w-[96rem]' => $gamePapan && in_array($room->jenis, ['juragan', 'kapal'], true)])>
     {{-- Mode online: obrolan di kanan (layar lebar) biar nggak perlu scroll ke bawah --}}
     <div @class(['lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8 lg:items-start' => $obrolanSamping])>
     <div class="min-w-0">
@@ -18,7 +18,7 @@
 
         @if ($saya)
             <div class="flex items-center justify-between gap-2 mb-4">
-                <span class="px-3 py-1.5 rounded-xl bg-charcoal-900 text-white text-xs font-extrabold -rotate-1">{{ $emojiGame }} {{ $namaGame }} · {{ $room->kode }}@if ($room->status === 'main' && ! in_array($room->jenis, ['gaya', 'truthdare', 'habisin', 'ulartangga', 'juragan'], true)) · Ronde {{ $room->ronde }}@endif</span>
+                <span class="px-3 py-1.5 rounded-xl bg-charcoal-900 text-white text-xs font-extrabold -rotate-1">{{ $emojiGame }} {{ $namaGame }} · {{ $room->kode }}@if ($room->status === 'main' && ! in_array($room->jenis, ['gaya', 'truthdare', 'habisin', 'ulartangga', 'juragan', 'kapal'], true)) · Ronde {{ $room->ronde }}@endif</span>
                 <button type="button" wire:click="keluar" wire:confirm="Keluar dari room? Nanti bisa masuk lagi pakai karakter yang sama."
                         class="px-3 py-1.5 rounded-xl bg-white hover:bg-[#FFE3DC] text-xs font-extrabold border-2 border-charcoal-900 shadow-[2px_2px_0_#1E1E1E] rotate-1">🚪 Keluar</button>
             </div>

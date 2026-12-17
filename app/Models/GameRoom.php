@@ -7,6 +7,7 @@ use App\Support\Game\Desa;
 use App\Support\Game\Gaya;
 use App\Support\Game\Habisin;
 use App\Support\Game\Juragan;
+use App\Support\Game\Kapal;
 use App\Support\Game\UlarTangga;
 use App\Support\Game\Penyusup;
 use App\Support\Game\TruthDare;
@@ -64,6 +65,11 @@ class GameRoom extends Model
             'Berhenti di kaki tangga → naik. Berhenti di kepala ular → meluncur turun sampai ekornya. Dapat 6 → lempar lagi!',
             'Harus pas di kotak 100, kelebihan mantul mundur. Yang pertama sampai 100 menang.',
         ]],
+        'kapal' => ['Among Us / social deduction', 'Peran rahasia & jalan-jalan', '10–15 menit', [
+            'Semua jadi awak kapal pinisi, tapi 1–2 orang diam-diam jadi Penyusup. Jalan keliling kapal dan kerjain tugas mini di tiap ruangan.',
+            'Penyusup nyingkirin awak diam-diam, kabur lewat lorong rahasia, dan bikin sabotase (lentera padam, kapal bocor).',
+            'Nemu awak tumbang? Lapor → rapat, diskusi di chat, lalu voting siapa yang dibuang ke laut. Tugas beres / penyusup habis → awak menang.',
+        ]],
         'juragan' => ['Monopoli / Get Rich', 'Papan & bisnis', '20–30 menit', [
             'Semua mulai dengan modal 💰1.500. Lempar 2 dadu, keliling papan berisi kota-kota Indonesia; lewat MULAI dapat gaji.',
             'Beli kota, lalu bangun Rumah → Vila → Gedung → Ikon Kota. Temen yang mampir bayar sewa; kuasai satu pulau → sewa 2×.',
@@ -79,6 +85,7 @@ class GameRoom extends Model
         'truthdare' => ['Truth or Dare', '🍾', 3, 'Botol diputar, yang kena pilih Truth (jawab jujur) atau Dare (lakukan tantangan). Yang lain jadi saksi: sah atau nggak. Paling banyak tantangan sah, menang.', TruthDare::class],
         'habisin' => ['Habisin!', '🃏', 2, 'Game kartu: buang kartu yang warna atau nilainya cocok, pakai kartu Lompat, Balik, +2, dan Bebas buat ngerjain temen. Sisa satu wajib teriak! Yang pertama habis kartunya menang.', Habisin::class],
         'ulartangga' => ['Ular Tangga', '🐍', 2, 'Gantian lempar dadu, bidakmu jalan di papan 1–100. Kena tangga naik, kena kepala ular meluncur turun! Dapat 6 lempar lagi. Yang pertama pas di kotak 100 menang.', UlarTangga::class],
+        'kapal' => ['Kapal Hantu', '⛵', 4, 'Jalan keliling kapal pinisi dan kerjain tugas. Tapi ada penyusup di antara awak yang diam-diam nyingkirin orang! Lapor mayat, rapat, lalu voting siapa yang dibuang ke laut.', Kapal::class],
         'juragan' => ['Juragan Nusantara', '🏝️', 2, 'Keliling papan kota-kota Indonesia: beli kota, bangun rumah sampai jadi ikon kota, tagih sewa ke temen yang mampir, bahkan ambil alih kotanya! Bangkrut keluar, yang paling kaya menang.', Juragan::class],
     ];
 
@@ -125,10 +132,10 @@ class GameRoom extends Model
     public const BISA_ONLINE = ['penyusup'];
 
     /** Game yang ruangannya selalu punya chat melayang (gelembung yang muncul lalu hilang). */
-    public const OBROLAN_MELAYANG = ['habisin', 'ulartangga', 'juragan'];
+    public const OBROLAN_MELAYANG = ['habisin', 'ulartangga', 'juragan', 'kapal'];
 
     /** Game papan: di layar lebar halamannya lebih lebar & chat jadi panel di samping papan */
-    public const GAME_PAPAN = ['ulartangga', 'juragan'];
+    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal'];
 
     public static function buat(string $jenis, bool $online = false): self
     {

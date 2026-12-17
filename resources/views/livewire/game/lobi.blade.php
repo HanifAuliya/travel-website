@@ -11,6 +11,7 @@
         'habisin' => ['bg-[#DCE8F5]', 'text-charcoal-800'],
         'ulartangga' => ['bg-[#E3F0D8]', 'text-charcoal-800'],
         'juragan' => ['bg-[#1E1E1E] text-white', 'text-white/75'],
+        'kapal' => ['bg-[#1B3A5C] text-white', 'text-white/75'],
     ];
     $miring = ['-rotate-1', 'rotate-1', 'rotate-[0.5deg]', '-rotate-[0.5deg]', 'rotate-1', '-rotate-1'];
 @endphp
