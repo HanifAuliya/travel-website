@@ -1,6 +1,6 @@
 // Kapal Hantu Nusantara: gerak & kamera, jarak pandang, tombol aksi, tugas mini.
 // Keadaan game (peran, tugas, mayat, sabotase) dibaca dari #kapal-status yang dirender ulang Livewire;
-// posisi semua orang lewat POST /game/kapal/gerak tiap ±180 ms.
+// posisi semua orang lewat POST /game/kapal/gerak: tiap ±250 ms kalau lagi jalan, ±700 ms kalau diam.
 
 const KECEPATAN = 270;
 const PANDANG = { awak: 330, penyusup: 430, gelap: 140 };
@@ -337,7 +337,7 @@ export function kapalHantu(cfg) {
             me.g = gerak ? 1 : 0;
 
             // Orang lain mendekati posisi dari server
-            const k = Math.min(1, dt * 12);
+            const k = Math.min(1, dt * 8);
             for (const [id, n] of Object.entries(S.node)) {
                 if (Number(id) === cfg.saya) {
                     n.x = me.x; n.y = me.y; n.a = me.a; n.g = me.g; n.v = me.v;
@@ -350,7 +350,7 @@ export function kapalHantu(cfg) {
             }
             this.gambar();
             this.cekSekitar(t);
-            if (gerak || t - S.terakhirKirim > 1000) {
+            if ((gerak && t - S.terakhirKirim > 240) || t - S.terakhirKirim > 700) {
                 S.kirim = true;
             }
         },
@@ -452,7 +452,7 @@ export function kapalHantu(cfg) {
                         }
                     } catch (e) { /* coba lagi */ }
                 }
-                this.tKirim = setTimeout(jalan, 180);
+                this.tKirim = setTimeout(jalan, 120);
             };
             jalan();
         },

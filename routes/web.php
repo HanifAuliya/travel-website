@@ -20,8 +20,8 @@ Route::get('/skd/{kode}', [SkdController::class, 'room'])->where('kode', '[A-Za-
 // Game kumpul-kumpul: Penyusup, Malam di Desa, Tebak Gaya
 Route::get('/game', [GameController::class, 'index'])->name('game');
 Route::get('/game/{kode}', [GameController::class, 'room'])->where('kode', '[A-Za-z]{4}')->name('game.room');
-// Kapal Hantu: kirim & ambil posisi semua pemain (ringan, tanpa sesi; dikenali dari token)
-Route::post('/game/kapal/gerak', KapalGerakController::class)->withoutMiddleware('web')->middleware('throttle:900,1')->name('game.kapal.gerak');
+// Kapal Hantu: kirim & ambil posisi semua pemain. Wajib nol query database (cuma cache file), karena dipanggil ±4×/detik per pemain
+Route::post('/game/kapal/gerak', KapalGerakController::class)->withoutMiddleware('web')->name('game.kapal.gerak'); // sengaja tanpa throttle: limiter-nya nyatet ke database
 
 // Halaman admin geng
 Route::prefix('admin')->group(function () {
