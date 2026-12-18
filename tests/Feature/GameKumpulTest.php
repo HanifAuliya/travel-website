@@ -1292,7 +1292,7 @@ class GameKumpulTest extends TestCase
         [$room, $o] = $this->room('angka', 3);
         $this->assertNull($room->mulai());
         $room = $room->fresh();
-        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('Pilih angka')->assertSee('angkaPilih');
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('Pilih angka')->assertSee('angkaPilih')->assertSee('❓ Cara main')->assertSee('Cara main Angka 0,8')->assertSee('Target = rata-rata semua angka × 0,8.');
 
         // Ronde 1: 10, 20, 60 → rata 30 × 0,8 = 24 → 20 menang, sisanya −1 (angka di luar 0–100 ditolak)
         $room->aksi($o[0], 'pilih', 101);

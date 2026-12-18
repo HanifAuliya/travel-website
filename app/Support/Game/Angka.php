@@ -50,7 +50,13 @@ class Angka extends Aturan
 
     public static function batas(GameRoom $room): ?\Illuminate\Support\Carbon
     {
-        return $room->fase_at?->copy()->addSeconds($room->fase === 'pilih' ? self::WAKTU_PILIH : self::WAKTU_BUKA);
+        return $room->fase_at?->copy()->addSeconds($room->fase === 'pilih' ? self::waktuPilih($room) : self::WAKTU_BUKA);
+    }
+
+    /** Ronde pertama lebih lama: sambil baca cara main. */
+    public static function waktuPilih(GameRoom $room): int
+    {
+        return $room->ronde <= 1 ? self::WAKTU_PILIH + 30 : self::WAKTU_PILIH;
     }
 
     /** Pemain yang masih bertahan (nyawa > batas & belum keluar room). */

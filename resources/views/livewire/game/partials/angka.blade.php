@@ -17,6 +17,46 @@
 <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[minmax(0,1fr)_23rem] lg:gap-6 lg:items-start">
 <div class="min-w-0">
 
+{{-- Cara main: muncul sendiri sekali tiap game baru (disimpan di HP), bisa dibuka lagi lewat tombol ❓ --}}
+<div wire:ignore wire:key="ak-cara-{{ $room->id }}" x-data="{ buka: false }"
+     x-init="if (! localStorage.getItem('angka-cara-{{ $room->id }}') && {{ $selesai ? 'false' : 'true' }}) { buka = true }"
+     @keydown.escape.window="buka = false">
+    <div class="flex justify-end mb-2">
+        <button type="button" @click="buka = true" class="px-3 py-1.5 rounded-xl bg-white text-sm font-extrabold border-2 border-charcoal-900 shadow-[2px_2px_0_#1E1E1E]">❓ Cara main</button>
+    </div>
+    <template x-teleport="body">
+        <div x-show="buka" x-cloak x-transition.opacity class="fixed inset-0 z-[80] bg-black/70 backdrop-blur-sm grid place-items-center p-4" @click.self="buka = false; localStorage.setItem('angka-cara-{{ $room->id }}', 1)">
+            <div x-show="buka" x-transition.scale.90 class="arena-angka relative w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-3xl border-2 border-[#F5C542]/60 text-white p-6 shadow-[0_0_60px_rgba(245,197,66,.25)]">
+                <div class="text-center">
+                    <div class="text-5xl mb-1">🎯</div>
+                    <h2 class="font-display text-3xl font-extrabold teks-emas">Cara main Angka 0,8</h2>
+                    <p class="text-sm text-white/60 font-semibold mt-1">Adu baca pikiran. Yang bisa nebak cara mikir temen, dia yang bertahan.</p>
+                </div>
+                <ol class="mt-5 space-y-3 text-sm font-semibold">
+                    <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-[#F5C542] text-charcoal-900 grid place-items-center font-extrabold">1</span><span>Tiap ronde semua <b class="text-[#F5C542]">diam-diam pilih angka 0–100</b> dalam {{ $A::WAKTU_PILIH }} detik, lalu pencet <b>Kunci</b>. Masih boleh ganti sebelum semua ngunci.</span></li>
+                    <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-[#F5C542] text-charcoal-900 grid place-items-center font-extrabold">2</span><span>Semua angka dibuka barengan. <b class="text-[#F5C542]">Target = rata-rata semua angka × 0,8.</b></span></li>
+                    <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-[#F5C542] text-charcoal-900 grid place-items-center font-extrabold">3</span><span>Yang angkanya <b>paling dekat target</b> selamat 👑. Sisanya <b class="text-red-400">−1 nyawa</b>. Nggak milih sampai waktu habis = kalah.</span></li>
+                    <li class="flex gap-3"><span class="shrink-0 w-7 h-7 rounded-full bg-[#F5C542] text-charcoal-900 grid place-items-center font-extrabold">4</span><span>Nyawa sampai <b class="text-red-400">−10 → tersingkir</b>. Yang terakhir bertahan menang.</span></li>
+                </ol>
+                <div class="mt-5 rounded-2xl border border-red-400/40 bg-red-500/10 p-4">
+                    <div class="text-xs font-extrabold tracking-[0.25em] text-red-300 mb-2">⚠️ ATURAN TAMBAHAN (muncul tiap ada yang tersingkir)</div>
+                    <ul class="space-y-1.5 text-sm font-semibold">
+                        @foreach ($A::ATURAN as $k => $teks)
+                            <li><span class="text-red-300 font-extrabold">{{ $k }}.</span> {{ $teks }}</li>
+                        @endforeach
+                    </ul>
+                </div>
+                <div class="mt-4 rounded-2xl bg-white/5 border border-white/15 p-4 text-sm font-semibold">
+                    <div class="font-extrabold text-[#F5C542] mb-1">💡 Contoh</div>
+                    Ada yang pilih 20, 40, 60 → rata-rata 40 × 0,8 = <b>target 32</b>. Yang pilih 40 paling dekat (selisih 8), dia selamat. Yang pilih 20 & 60 kena −1.
+                    <div class="text-white/60 mt-1">Kalau semua mikir "yang lain pasti milih kecil", angkanya makin turun… tebak level pikiran temenmu!</div>
+                </div>
+                <button type="button" @click="buka = false; localStorage.setItem('angka-cara-{{ $room->id }}', 1)" class="tombol-kunci-angka mt-6 w-full py-3 rounded-2xl font-display font-extrabold text-lg text-charcoal-900">Ngerti, gas! 🎯</button>
+            </div>
+        </div>
+    </template>
+</div>
+
 <div class="arena-angka relative rounded-3xl border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] overflow-hidden text-white p-4 sm:p-6">
     <div class="absolute inset-0 pointer-events-none grid-angka"></div>
 
@@ -81,7 +121,7 @@
 
         @if ($ikut)
             <div wire:ignore wire:key="ak-pilih-{{ $room->ronde }}" class="relative mt-5"
-                 x-data="angkaPilih({ sisa: {{ max(0, (int) now()->diffInSeconds($A::batas($room), false)) }}, total: {{ $A::WAKTU_PILIH }}, awal: @js($pilihanku) })">
+                 x-data="angkaPilih({ sisa: {{ max(0, (int) now()->diffInSeconds($A::batas($room), false)) }}, total: {{ $A::waktuPilih($room) }}, awal: @js($pilihanku) })">
                 <div class="relative mx-auto w-56 h-56 sm:w-64 sm:h-64">
                     <svg viewBox="0 0 120 120" class="absolute inset-0 -rotate-90">
                         <circle cx="60" cy="60" r="54" fill="none" stroke="rgba(255,255,255,.08)" stroke-width="5"/>
