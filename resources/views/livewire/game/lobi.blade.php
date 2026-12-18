@@ -9,6 +9,7 @@
         'gaya' => ['bg-[#FFE3DC]', 'text-charcoal-800'],
         'truthdare' => ['bg-sage-600 text-white', 'text-white/80'],
         'telepon' => ['bg-[#F2C14E]', 'text-charcoal-800'],
+        'sandi' => ['bg-[#2B2D42] text-white', 'text-white/75'],
         'habisin' => ['bg-[#DCE8F5]', 'text-charcoal-800'],
         'ulartangga' => ['bg-[#E3F0D8]', 'text-charcoal-800'],
         'juragan' => ['bg-[#1E1E1E] text-white', 'text-white/75'],

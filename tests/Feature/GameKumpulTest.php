@@ -1286,6 +1286,61 @@ class GameKumpulTest extends TestCase
         $this->assertSame([$penyusup->id], $room->isi('pemenang_ids'));
     }
 
+    public function test_sandi_kata_alur_lengkap(): void
+    {
+        [$room, $o] = $this->room('sandi', 4);
+        $this->assertNull($room->mulai());
+        $room = $room->fresh();
+        $o = collect($o)->map->fresh();
+        $kartu = $room->isi('kartu');
+        $this->assertCount(25, $kartu);
+        $t = $room->isi('giliran');
+        $this->assertSame(9, collect($kartu)->where('warna', $t)->count());
+        $this->assertSame(1, collect($kartu)->where('warna', 'bom')->count());
+        $kunci = $o->first(fn ($p) => $p->tim === $t && $p->peran === 'kunci');
+        $agen = $o->first(fn ($p) => $p->tim === $t && $p->peran === 'agen');
+        $lawan = $o->first(fn ($p) => $p->tim !== $t && $p->peran === 'agen');
+
+        // Juru kunci lihat warna (bom kelihatan), agen nggak
+        $this->lihatSebagai($room, $kunci)->assertOk()->assertSee('Giliranmu kasih petunjuk')->assertSee('💣 ');
+        $this->lihatSebagai($room, $agen)->assertOk()->assertDontSee('💣 ' . collect($kartu)->firstWhere('warna', 'bom')['kata']);
+
+        // Petunjuk: agen nggak bisa, kata dua kata / kata di papan ditolak
+        $room->aksi($agen, 'petunjuk', null, ['kata' => 'Laut', 'jumlah' => 2]);
+        $room->fresh()->aksi($kunci, 'petunjuk', null, ['kata' => 'dua kata', 'jumlah' => 2]);
+        $room->fresh()->aksi($kunci, 'petunjuk', null, ['kata' => $kartu[0]['kata'], 'jumlah' => 2]);
+        $this->assertSame('petunjuk', $room->fresh()->fase);
+        $room->fresh()->aksi($kunci, 'petunjuk', null, ['kata' => 'Zzzqx', 'jumlah' => 1]);
+        $room = $room->fresh();
+        $this->assertSame('tebak', $room->fase);
+        $this->assertSame(2, $room->isi('sisa'));
+
+        // Lawan nggak bisa buka; buka kartu sendiri → lanjut; kartu netral → giliran pindah
+        $sendiri = collect($kartu)->filter(fn ($k) => $k['warna'] === $t)->keys()->all();
+        $netral = collect($kartu)->filter(fn ($k) => $k['warna'] === 0)->keys()->first();
+        $room->aksi($lawan, 'buka', $sendiri[0]);
+        $this->assertFalse($room->fresh()->isi('kartu')[$sendiri[0]]['buka']);
+        $room->fresh()->aksi($agen, 'buka', $sendiri[0]);
+        $room = $room->fresh();
+        $this->assertTrue($room->isi('kartu')[$sendiri[0]]['buka']);
+        $this->assertSame('tebak', $room->fase);
+        $room->aksi($agen, 'buka', $netral);
+        $room = $room->fresh();
+        $this->assertSame('petunjuk', $room->fase);
+        $this->assertSame(3 - $t, $room->isi('giliran'));
+
+        // Tim lawan nekat buka bom → tim pertama menang
+        $kunciLawan = $o->first(fn ($p) => $p->tim !== $t && $p->peran === 'kunci');
+        $room->aksi($kunciLawan, 'petunjuk', null, ['kata' => 'Qwrt', 'jumlah' => 0]);
+        $bom = collect($kartu)->search(fn ($k) => $k['warna'] === 'bom');
+        $room->fresh()->aksi($lawan, 'buka', $bom);
+        $room = $room->fresh();
+        $this->assertSame('selesai', $room->status);
+        $this->assertSame($t, $room->isi('tim_menang'));
+        $this->assertEqualsCanonicalizing($o->where('tim', $t)->pluck('id')->all(), $room->isi('pemenang_ids'));
+        $this->lihatSebagai($room, $lawan)->assertOk()->assertSee('kena kartu bom');
+    }
+
     public function test_telepon_rusak_alur_lengkap(): void
     {
         $T = \App\Support\Game\Telepon::class;
