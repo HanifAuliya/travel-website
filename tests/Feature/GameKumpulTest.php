@@ -1329,6 +1329,22 @@ class GameKumpulTest extends TestCase
         $this->assertSame('petunjuk', $room->fase);
         $this->assertSame(3 - $t, $room->isi('giliran'));
 
+        // Chat tim: agen bisa nulis, lawan nggak bisa baca/nulis, Juru Kunci cuma baca, chat Semua nggak kecampur
+        $O = \App\Livewire\Game\Obrolan::class;
+        $sebagai = function ($p, ?int $tim) use ($room, $O) {
+            session(["game.pemain.{$room->id}" => $p->id]);
+
+            return Livewire::test($O, ['roomId' => $room->id, 'panel' => true, 'tim' => $tim]);
+        };
+        $this->assertSame('Pantai kali?', $sebagai($agen, $t)->call('kirim', 'Pantai kali?')->effects['returns'][0]['isi']);
+        $this->assertSame([], $sebagai($lawan, $t)->call('ambil', 0)->effects['returns'][0]);
+        $this->assertNull($sebagai($lawan, $t)->call('kirim', 'ngintip')->effects['returns'][0]);
+        $kunciChat = $sebagai($kunci, $t)->assertSee('Juru Kunci cuma boleh baca');
+        $this->assertCount(1, $kunciChat->call('ambil', 0)->effects['returns'][0]);
+        $this->assertNull($kunciChat->call('kirim', 'Ombak!')->effects['returns'][0]);
+        $this->assertSame([], $sebagai($lawan, null)->call('ambil', 0)->effects['returns'][0]);
+        $this->lihatSebagai($room->fresh(), $agen)->assertOk()->assertSee('🔒 Tim')->assertSee('💬 Semua');
+
         // Tim lawan nekat buka bom → tim pertama menang
         $kunciLawan = $o->first(fn ($p) => $p->tim !== $t && $p->peran === 'kunci');
         $room->aksi($kunciLawan, 'petunjuk', null, ['kata' => 'Qwrt', 'jumlah' => 0]);

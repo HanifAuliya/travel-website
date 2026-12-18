@@ -2,11 +2,11 @@
 <div wire:ignore data-obrolan-panel x-data="obrolanPanel({ sayaId: @js($sayaId), batas: {{ $batas }} })"
      class="relative bg-white rounded-3xl border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] flex flex-col h-[24rem] lg:h-full lg:min-h-[14rem] overflow-hidden">
     <div class="flex items-center justify-between px-4 pt-3 pb-2 border-b-2 border-charcoal-900/10">
-        <h3 class="font-display font-extrabold">💬 Obrolan room</h3>
+        <h3 class="font-display font-extrabold">{{ $judul ?? '💬 Obrolan room' }}</h3>
         <span class="text-[11px] font-bold text-stone-400" x-text="pesan.length ? pesan.length + ' pesan' : ''"></span>
     </div>
     <div x-ref="daftar" class="flex-1 min-h-0 overflow-y-auto px-3 py-2 space-y-1.5" aria-live="polite">
-        <p x-show="! pesan.length" class="text-sm font-semibold text-stone-400 text-center py-6">Belum ada obrolan. Ledekin juragan lain di sini 😈</p>
+        <p x-show="! pesan.length" class="text-sm font-semibold text-stone-400 text-center py-6">{{ $kosong ?? 'Belum ada obrolan.' }}</p>
         <template x-for="p in pesan" :key="p.id">
             <div class="flex items-end gap-1.5 chat-panel-masuk" :class="punyaSaya(p) && 'flex-row-reverse'">
                 <span class="w-7 h-7 shrink-0 rounded-full border-2 border-charcoal-900 bg-cream-200 overflow-hidden inline-flex items-center justify-center text-sm">
@@ -22,7 +22,9 @@
             </div>
         </template>
     </div>
-    @if ($sayaId)
+    @if ($sayaId && ! ($bolehTulis ?? true))
+        <p class="mx-3 mb-3 mt-2 rounded-full bg-charcoal-900 text-white text-xs font-extrabold text-center px-3 py-2">🔑 Juru Kunci cuma boleh baca, nggak boleh ikut diskusi 🤐</p>
+    @elseif ($sayaId)
         <div class="px-3 pb-3 pt-2 border-t-2 border-charcoal-900/10">
 <div x-data="{ kunci: null, t: null, cek() { this.kunci = window.kunciChatKapal?.() ?? null }, init() { this.cek(); this.t = setInterval(() => this.cek(), 400) }, destroy() { clearInterval(this.t) } }">
             <p x-show="kunci" x-cloak class="rounded-full bg-charcoal-900 text-white text-xs font-extrabold text-center px-3 py-2" x-text="kunci"></p>

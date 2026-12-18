@@ -22,6 +22,7 @@ class Obrolan extends Component
     public const CEPAT = [
         'habisin' => ['😂', '🔥', '😱', 'Awas +4! 💥', 'Sisa satu tuh!', 'Ampun 🙏', 'GG 🏆'],
         'ulartangga' => ['😂', '🔥', '😱', 'Ayo 6! 🎲', 'Dipatok ular 🐍', 'Naik tangga 🪜', 'GG 🏆'],
+        'sandi' => ['😂', '🔥', '😱', 'Yakin? 🤔', 'Gas! 👆', 'Jangan itu! 🙅', 'GG 🏆'],
         'juragan' => ['😂', '🔥', '😭', 'Bayar sewa sana 💸', 'Kotamu kuambil 😈', 'Ampun juragan 🙏', 'GG 🏆'],
     ];
 
@@ -32,10 +33,21 @@ class Obrolan extends Component
     #[Locked]
     public bool $panel = false;
 
-    public function mount(int $roomId, bool $panel = false): void
+    /** Chat tim (Sandi Kata): cuma kebaca anggota tim ini; null = chat semua orang */
+    #[Locked]
+    public ?int $tim = null;
+
+    public function mount(int $roomId, bool $panel = false, ?int $tim = null): void
     {
         $this->roomId = $roomId;
         $this->panel = $panel;
+        $this->tim = $tim;
+    }
+
+    /** Juru Kunci cuma boleh baca chat timnya (biar nggak bisa kasih kode tambahan). */
+    private function bolehTulis(?GamePemain $saya): bool
+    {
+        return $saya && ($this->tim === null || ($saya->tim === $this->tim && $saya->peran !== 'kunci'));
     }
 
     private function saya(): ?GamePemain
@@ -49,8 +61,13 @@ class Obrolan extends Component
     #[Renderless]
     public function ambil(int $setelah = 0): array
     {
+        if ($this->tim !== null && $this->saya()?->tim !== $this->tim) {
+            return [];
+        }
+
         return GameObrolan::query()->with('pemain:id,nama,karakter')
             ->where('room_id', $this->roomId)->where('id', '>', $setelah)
+            ->when($this->tim === null, fn ($q) => $q->whereNull('tim'), fn ($q) => $q->where('tim', $this->tim))
             ->latest('id')->limit(50)->get()->reverse()->values()
             ->map(fn (GameObrolan $c) => self::bentuk($c))->all();
     }
@@ -61,6 +78,11 @@ class Obrolan extends Component
         $saya = $this->saya();
         $isi = trim(preg_replace('/\s+/u', ' ', $isi));
         if (! $saya || $isi === '') {
+            return null;
+        }
+        if (! $this->bolehTulis($saya)) {
+            $this->dispatch('toast', pesan: 'Juru Kunci cuma boleh baca chat tim 🤐');
+
             return null;
         }
         if ($pesan = self::kunciKapal($saya)) {
@@ -75,7 +97,7 @@ class Obrolan extends Component
         }
 
         $pesan = GameObrolan::query()->create([
-            'room_id' => $this->roomId, 'pemain_id' => $saya->id, 'isi' => Str::limit($isi, GameObrolan::BATAS_HURUF, ''),
+            'room_id' => $this->roomId, 'pemain_id' => $saya->id, 'tim' => $this->tim, 'isi' => Str::limit($isi, GameObrolan::BATAS_HURUF, ''),
         ])->setRelation('pemain', $saya);
 
         return self::bentuk($pesan);
@@ -108,8 +130,12 @@ class Obrolan extends Component
 
     public function render()
     {
+        $saya = $this->saya();
+
         return view($this->panel ? 'livewire.game.obrolan-panel' : 'livewire.skd.obrolan', [
-            'sayaId' => $this->saya()?->id, 'batas' => GameObrolan::BATAS_HURUF, 'cepat' => self::CEPAT[\App\Models\GameRoom::query()->whereKey($this->roomId)->value('jenis')] ?? self::CEPAT['habisin'],
+            'sayaId' => $saya?->id, 'bolehTulis' => $this->bolehTulis($saya),
+            'judul' => $this->tim === null ? '💬 Obrolan room' : '🔒 Chat tim',
+            'kosong' => $this->tim === null ? 'Belum ada obrolan. Ledekin juragan lain di sini 😈' : 'Diskusi bareng timmu di sini, tim lawan nggak bisa baca 🤫', 'batas' => GameObrolan::BATAS_HURUF, 'cepat' => self::CEPAT[\App\Models\GameRoom::query()->whereKey($this->roomId)->value('jenis')] ?? self::CEPAT['habisin'],
         ]);
     }
 }

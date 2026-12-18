@@ -21,7 +21,8 @@ export default ({ sayaId, batas }) => ({
     },
 
     async segarkan() {
-        if (document.hidden || this.sibuk || ! window.matchMedia(LAYAR_PANEL).matches) return;
+        // Panel yang lagi nggak kelihatan (layar kecil / tab chat lain) nggak usah nanya ke server
+        if (document.hidden || this.sibuk || this.$el.offsetParent === null) return;
         this.sibuk = true;
         try {
             this.tambah(await this.$wire.ambil(this.terakhir));

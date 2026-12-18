@@ -124,8 +124,19 @@
 @endif
 
 </div>
-{{-- Chat di samping (layar lebar; di HP pakai chat melayang) --}}
-<aside class="hidden lg:block lg:sticky lg:top-28">
-    <livewire:game.obrolan :room-id="$room->id" :panel="true" :key="'obrolan-panel-' . $room->id . '-' . $saya->id" />
+{{-- Chat: tab Semua & Tim. Layar lebar di samping papan; di HP cuma chat Tim di bawah papan (chat Semua pakai gelembung) --}}
+<aside class="mt-6 lg:mt-0 lg:sticky lg:top-28" x-data="{ tab: @js($saya->tim ? 'tim' : 'semua') }">
+    @if ($saya->tim)
+        <div class="hidden lg:flex gap-1.5 mb-2">
+            <button type="button" @click="tab = 'tim'" :class="tab === 'tim' ? '{{ $W[$saya->tim]['bg'] }} text-white' : 'bg-white'" class="flex-1 px-3 py-1.5 rounded-xl border-2 border-charcoal-900 text-sm font-extrabold">🔒 Tim {{ $namaTim($saya->tim) }}</button>
+            <button type="button" @click="tab = 'semua'" :class="tab === 'semua' ? 'bg-charcoal-900 text-white' : 'bg-white'" class="flex-1 px-3 py-1.5 rounded-xl border-2 border-charcoal-900 text-sm font-extrabold">💬 Semua</button>
+        </div>
+        <div x-show="tab === 'tim'" class="lg:h-[calc(100vh-13rem)]">
+            <livewire:game.obrolan :room-id="$room->id" :panel="true" :tim="$saya->tim" :key="'obrolan-tim-' . $room->id . '-' . $saya->id . '-' . $saya->tim" />
+        </div>
+    @endif
+    <div x-show="tab === 'semua'" @class(['lg:h-[calc(100vh-13rem)]', 'hidden lg:block' => true])>
+        <livewire:game.obrolan :room-id="$room->id" :panel="true" :key="'obrolan-panel-' . $room->id . '-' . $saya->id" />
+    </div>
 </aside>
 </div>
