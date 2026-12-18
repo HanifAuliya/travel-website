@@ -3,6 +3,12 @@
     $A = \App\Support\Game\Angka::class;
     $nyawa = $room->isi('nyawa', []);
     $hasil = $room->isi('hasil');
+    // Pas animasi buka, bar nyawa masih nunjukin keadaan sebelum ronde ini (biar hasilnya nggak kebocoran duluan)
+    if ($room->fase === 'buka' && $room->status === 'main' && $hasil) {
+        foreach ($hasil['kurang'] as $id => $k) {
+            $nyawa[$id] = min(0, ($nyawa[$id] ?? 0) + $k);
+        }
+    }
     // Pas animasi buka, aturan yang baru muncul jangan dibocorin duluan di daftar atas
     $aturan = array_values(array_diff($room->isi('aturan', []), $room->fase === 'buka' ? ($room->isi('hasil')['aturanBaru'] ?? []) : []));
     $selesai = $room->status === 'selesai';

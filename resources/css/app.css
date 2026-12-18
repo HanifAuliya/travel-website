@@ -1132,13 +1132,15 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
     20% { transform: rotateY(180deg) translateX(-7px); } 40% { transform: rotateY(180deg) translateX(6px); }
     60% { transform: rotateY(180deg) translateX(-4px); } 80% { transform: rotateY(180deg) translateX(3px); }
 }
-.kartu-angka.retak .kartu-angka-dalam { filter: grayscale(1) brightness(.7); transition: filter .6s; }
+/* Tersingkir: diredupin lewat warna (filter di kartu 3D bikin isinya hilang) */
+.kartu-angka.retak .depan { background: linear-gradient(180deg, #1a1622, #0d0a12); border-color: rgba(239, 68, 68, .35); transition: background .6s; }
+.kartu-angka.retak .depan > span { color: rgba(255, 255, 255, .7); }
 .kartu-angka.retak .depan::after {
     content: ''; position: absolute; inset: 0; border-radius: 14px; pointer-events: none;
     background: linear-gradient(115deg, transparent 46%, rgba(239, 68, 68, .9) 47%, transparent 49%), linear-gradient(35deg, transparent 58%, rgba(239, 68, 68, .7) 59%, transparent 60.5%);
 }
 .cap-tersingkir {
-    position: absolute; top: 34%; left: 50%; transform: translate(-50%, -50%) rotate(-14deg);
+    position: absolute; top: 16%; left: 50%; transform: translate(-50%, -50%) rotate(-14deg);
     border: 3px solid #EF4444; color: #EF4444; background: rgba(11, 8, 18, .85);
     font-weight: 900; font-size: 12px; letter-spacing: .12em; padding: 2px 8px; border-radius: 6px; z-index: 5; white-space: nowrap;
     animation: capAngka .45s cubic-bezier(.2, 1.6, .4, 1) both;
