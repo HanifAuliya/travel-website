@@ -21,6 +21,14 @@ Route::get('/skd/{kode}', [SkdController::class, 'room'])->where('kode', '[A-Za-
 Route::get('/game', [GameController::class, 'index'])->name('game');
 Route::get('/game/{kode}', [GameController::class, 'room'])->where('kode', '[A-Za-z]{4}')->name('game.room');
 // Kapal Hantu: kirim & ambil posisi semua pemain. Wajib nol query database (cuma cache file), karena dipanggil ±4×/detik per pemain
+// Telepon Rusak Gambar: gambar disimpan di cache file, nama berkasnya acak (20 huruf) jadi nggak bisa ditebak
+Route::get('/game/telepon/gambar/{room}/{nama}', function (int $room, string $nama) {
+    $isi = \App\Support\Game\Telepon::gudang()->get(\App\Support\Game\Telepon::kunciGambar($room, $nama));
+    abort_unless($isi, 404);
+    $jenis = str_starts_with($isi, 'RIFF') ? 'image/webp' : (str_starts_with($isi, "\xFF\xD8") ? 'image/jpeg' : 'image/png');
+
+    return response($isi, 200, ['Content-Type' => $jenis, 'Cache-Control' => 'private, max-age=43200', 'X-Content-Type-Options' => 'nosniff']);
+})->where(['room' => '[0-9]+', 'nama' => '[A-Za-z0-9]{20}'])->withoutMiddleware('web')->name('game.telepon.gambar');
 Route::post('/game/kapal/gerak', KapalGerakController::class)->withoutMiddleware('web')->name('game.kapal.gerak'); // sengaja tanpa throttle: limiter-nya nyatet ke database
 
 // Halaman admin geng

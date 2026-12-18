@@ -1286,6 +1286,64 @@ class GameKumpulTest extends TestCase
         $this->assertSame([$penyusup->id], $room->isi('pemenang_ids'));
     }
 
+    public function test_telepon_rusak_alur_lengkap(): void
+    {
+        $T = \App\Support\Game\Telepon::class;
+        [$room, $o] = $this->room('telepon', 3);
+        $this->assertNull($room->mulai());
+        $room = $room->fresh();
+        $this->assertSame('isi', $room->fase);
+        $png = 'data:image/png;base64,' . base64_encode("\x89PNG" . str_repeat('x', 100));
+
+        // Langkah 0: semua nulis (teks kosong ditolak), langkah 1: gambar (bukan gambar ditolak), langkah 2: tebak
+        $room->aksi($o[0], 'kirim', null, ['teks' => '   ']);
+        $this->assertSame([], array_filter(array_map(fn ($b) => $b[0] ?? null, $room->fresh()->isi('buku'))));
+        foreach ($o as $i => $p) {
+            $this->lihatSebagai($room->fresh(), $p)->assertOk()->assertSee('Tulis kalimat ngawur');
+            $room->fresh()->aksi($p, 'kirim', null, ['teks' => "kalimat $i"]);
+        }
+        $room = $room->fresh();
+        $this->assertSame(1, $room->isi('langkah'));
+        $b = $T::bukuPemain($room, $o[0]->id);
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('Gambar ini!')->assertSee($room->isi('buku')[$b][0]['isi']);
+        $room->aksi($o[0], 'kirim', null, ['gambar' => 'data:image/png;base64,' . base64_encode('bukan gambar beneran sama sekali, cuma teks panjang')]);
+        $this->assertArrayNotHasKey(1, $room->fresh()->isi('buku')[$b]);
+        $room->aksi($o[0], 'kirim', null, ['gambar' => $png]);
+        $nama = $room->fresh()->isi('buku')[$b][1]['isi'];
+        $this->get(route('game.telepon.gambar', ['room' => $room->id, 'nama' => $nama]))->assertOk()->assertHeader('Content-Type', 'image/png');
+        $this->get(route('game.telepon.gambar', ['room' => $room->id, 'nama' => str_repeat('a', 20)]))->assertNotFound();
+
+        // Sisanya kelamaan → host lanjut, yang belum ngirim diisi "kosong"
+        $room->fresh()->lanjut();
+        $room = $room->fresh();
+        $this->assertSame(2, $room->isi('langkah'));
+        $kosong = collect($room->isi('buku'))->filter(fn ($bk) => $bk[1]['jenis'] === 'kosong')->count();
+        $this->assertSame(2, $kosong);
+        $this->lihatSebagai($room, $o[1])->assertOk()->assertSee('Ini gambar apa?');
+        foreach ($o as $i => $p) {
+            $room->fresh()->aksi($p, 'kirim', null, ['teks' => "tebakan $i"]);
+        }
+        $room = $room->fresh();
+        $this->assertSame('buka', $room->fase);
+
+        // Buka: ❤️ cuma ke entri yang udah dibuka & bukan punya sendiri
+        $pembuat0 = $room->isi('buku')[0][0]['oleh'];
+        $lain = collect($o)->first(fn ($p) => $p->id !== $pembuat0);
+        $room->aksi($lain, 'suka', null, ['kunci' => '0-1']); // belum dibuka
+        $room->fresh()->aksi($lain, 'suka', null, ['kunci' => '0-0']);
+        $room->fresh()->aksi(collect($o)->firstWhere('id', $pembuat0), 'suka', null, ['kunci' => '0-0']); // punya sendiri
+        $this->assertSame(['0-0' => [$lain->id]], $room->fresh()->isi('suka'));
+        $this->lihatSebagai($room->fresh(), $o[0])->assertOk()->assertSee('RANTAI 1 DARI 3');
+
+        for ($k = 0; $k < 9; $k++) {
+            $room->fresh()->lanjut();
+        }
+        $room = $room->fresh();
+        $this->assertSame('selesai', $room->status);
+        $this->assertSame([$pembuat0], $room->isi('pemenang_ids'));
+        $this->lihatSebagai($room, $o[2])->assertOk()->assertSee('Seniman terkocak');
+    }
+
     public function test_kapal_hantu_chat_cuma_pas_rapat(): void
     {
         $K = \App\Support\Game\Kapal::class;

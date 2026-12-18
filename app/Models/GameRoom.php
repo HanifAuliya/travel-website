@@ -8,6 +8,7 @@ use App\Support\Game\Gaya;
 use App\Support\Game\Habisin;
 use App\Support\Game\Juragan;
 use App\Support\Game\Kapal;
+use App\Support\Game\Telepon;
 use App\Support\Game\UlarTangga;
 use App\Support\Game\Penyusup;
 use App\Support\Game\TruthDare;
@@ -70,6 +71,11 @@ class GameRoom extends Model
             'Penyusup nyingkirin awak diam-diam, kabur lewat lorong rahasia, dan bikin sabotase (lentera padam, kapal bocor).',
             'Nemu awak tumbang? Lapor → rapat, diskusi di chat, lalu voting siapa yang dibuang ke laut. Yang tumbang jadi hantu penonton. Tugas beres / penyusup habis → awak menang.',
         ]],
+        'telepon' => ['Gartic Phone / telephone pictionary', 'Gambar & tebak berantai', '10–15 menit', [
+            'Semua nulis satu kalimat ngawur. Kalimatmu dioper ke temen buat digambar (nggak perlu jago gambar!).',
+            'Gambarnya dioper lagi ke temen berikutnya buat ditebak jadi kalimat, lalu digambar lagi, terus sampai muter semua.',
+            'Di akhir tiap rantai dibuka satu-satu dari kalimat awal sampai akhir. Kasih ❤️ ke yang paling kocak, ❤️ terbanyak menang.',
+        ]],
         'juragan' => ['Monopoli / Get Rich', 'Papan & bisnis', '20–30 menit', [
             'Semua mulai dengan modal 💰1.500. Lempar 2 dadu, keliling papan berisi kota-kota Indonesia; lewat MULAI dapat gaji.',
             'Beli kota, lalu bangun Rumah → Vila → Gedung → Ikon Kota. Temen yang mampir bayar sewa; kuasai satu pulau → sewa 2×.',
@@ -86,6 +92,7 @@ class GameRoom extends Model
         'habisin' => ['Habisin!', '🃏', 2, 'Game kartu: buang kartu yang warna atau nilainya cocok, pakai kartu Lompat, Balik, +2, dan Bebas buat ngerjain temen. Sisa satu wajib teriak! Yang pertama habis kartunya menang.', Habisin::class],
         'ulartangga' => ['Ular Tangga', '🐍', 2, 'Gantian lempar dadu, bidakmu jalan di papan 1–100. Kena tangga naik, kena kepala ular meluncur turun! Dapat 6 lempar lagi. Yang pertama pas di kotak 100 menang.', UlarTangga::class],
         'kapal' => ['Kapal Hantu', '⛵', 4, 'Jalan keliling kapal pinisi dan kerjain tugas. Tapi ada penyusup di antara awak yang diam-diam nyingkirin orang! Lapor mayat, rapat, lalu voting siapa yang dibuang ke laut.', Kapal::class],
+        'telepon' => ['Telepon Rusak Gambar', '📞', 3, 'Tulis kalimat ngawur, temen gambar, temen berikutnya nebak gambarnya, digambar lagi… Di akhir semua rantai dibuka: dijamin melenceng jauh! Kasih ❤️ ke yang paling kocak.', Telepon::class],
         'juragan' => ['Juragan Nusantara', '🏝️', 2, 'Keliling papan kota-kota Indonesia: beli kota, bangun rumah sampai jadi ikon kota, tagih sewa ke temen yang mampir, bahkan ambil alih kotanya! Bangkrut keluar, yang paling kaya menang.', Juragan::class],
     ];
 
