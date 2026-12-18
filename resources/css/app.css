@@ -1161,3 +1161,59 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
 @media (prefers-reduced-motion: reduce) {
     .grid-angka, .kartu-angka-dalam, .target-angka, .mahkota-angka, .kartu-angka.menang .depan, .aturan-baru { animation: none !important; transition: none !important; }
 }
+
+/* ================================================================ Mayoritas Kalah */
+.arena-minor { background: linear-gradient(135deg, #1B1340 0%, #2A1550 45%, #3B1240 100%); }
+.pola-minor {
+    background-image: radial-gradient(rgba(255, 255, 255, .09) 1.5px, transparent 1.5px);
+    background-size: 22px 22px;
+    mask-image: linear-gradient(180deg, black, transparent 85%);
+    animation: polaMinor 22s linear infinite;
+}
+@keyframes polaMinor { to { background-position: 22px 22px; } }
+.teks-minor {
+    background: linear-gradient(90deg, #5EEAD4, #FFFFFF 50%, #FF8FB1);
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.pilihan-minor {
+    position: relative; border-radius: 24px; border: 3px solid #1E1E1E; padding: 1.25rem 1rem; min-height: 9rem;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    transition: transform .15s, box-shadow .15s, filter .2s, opacity .2s;
+    box-shadow: 0 6px 0 #1E1E1E;
+}
+.pilihan-minor:hover { transform: translateY(-3px) rotate(-1deg); }
+.pilihan-minor:active { transform: translateY(4px); box-shadow: 0 2px 0 #1E1E1E; }
+.pilihan-minor.sisi-0 { background: linear-gradient(160deg, #5EEAD4, #14B8A6); color: #062925; }
+.pilihan-minor.sisi-1 { background: linear-gradient(160deg, #FF9EBB, #FF5C8A); color: #3B0716; }
+.pilihan-minor.dipilih { animation: pilihMinor .45s cubic-bezier(.2, 1.8, .4, 1); box-shadow: 0 6px 0 #1E1E1E, 0 0 0 4px #fff, 0 0 40px rgba(255, 255, 255, .45); }
+.pilihan-minor.redup { filter: saturate(.35) brightness(.75); opacity: .75; }
+@keyframes pilihMinor { 0% { transform: scale(.92); } 60% { transform: scale(1.06) rotate(1deg); } 100% { transform: scale(1); } }
+.vs-minor { font-family: var(--font-display, inherit); font-weight: 800; color: #fff; text-shadow: 0 0 18px rgba(255, 92, 138, .8); animation: vsMinor 1.6s ease-in-out infinite; }
+@keyframes vsMinor { 50% { transform: scale(1.15) rotate(-6deg); } }
+
+.kolom-minor { position: relative; border-radius: 22px; border: 2px solid rgba(255, 255, 255, .18); background: rgba(255, 255, 255, .05); padding: 1.4rem .75rem 1rem; transition: all .6s cubic-bezier(.2, .9, .25, 1.2); }
+.kolom-minor.sisi-0 { border-color: rgba(94, 234, 212, .5); }
+.kolom-minor.sisi-1 { border-color: rgba(255, 143, 177, .5); }
+.kolom-minor.juara { transform: scale(1.04); border-width: 3px; box-shadow: 0 0 0 3px rgba(255, 255, 255, .25), 0 0 50px rgba(255, 214, 102, .45); background: rgba(255, 214, 102, .12); border-color: #FFD666; }
+.kolom-minor.kalah { filter: grayscale(.85) brightness(.7); transform: scale(.97); }
+.bar-minor { height: 10px; border-radius: 999px; background: rgba(255, 255, 255, .1); overflow: hidden; }
+.bar-minor > span { display: block; height: 100%; border-radius: inherit; }
+.avatar-jatuh { opacity: 0; transform: translateY(-60px) scale(.6) rotate(-20deg); }
+.avatar-jatuh.turun { animation: jatuhMinor .55s cubic-bezier(.2, 1.6, .4, 1) forwards; }
+@keyframes jatuhMinor { 0% { opacity: 0; transform: translateY(-60px) scale(.6) rotate(-20deg); } 100% { opacity: 1; transform: none; } }
+.cap-minor {
+    position: absolute; top: -14px; left: 50%; transform: translateX(-50%) rotate(-6deg); white-space: nowrap;
+    padding: .2rem .8rem; border-radius: 10px; font-weight: 800; font-size: .8rem; letter-spacing: .15em; border: 2px solid #1E1E1E;
+    animation: capMinor .5s cubic-bezier(.2, 1.8, .4, 1);
+}
+.cap-minor.menang { background: #FFD666; color: #1E1E1E; box-shadow: 0 0 24px rgba(255, 214, 102, .8); }
+.cap-minor.kalah { background: #3F3F46; color: #D4D4D8; }
+@keyframes capMinor { from { transform: translateX(-50%) rotate(-6deg) scale(2.4); opacity: 0; } }
+.plus-minor { animation: plusMinor 1.4s ease-out forwards; }
+@keyframes plusMinor { 0% { opacity: 0; transform: translateY(6px) scale(.6); } 35% { opacity: 1; transform: translateY(-10px) scale(1.4); } 100% { opacity: 1; transform: translateY(-4px) scale(1); } }
+.spanduk-minor { display: inline-block; padding: .55rem 1.1rem; border-radius: 16px; background: rgba(255, 255, 255, .1); border: 2px solid rgba(255, 255, 255, .3); font-weight: 800; animation: spandukMinor .5s cubic-bezier(.2, 1.8, .4, 1); }
+@keyframes spandukMinor { from { transform: scale(1.6); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+    .pola-minor, .vs-minor, .pilihan-minor.dipilih, .avatar-jatuh.turun, .cap-minor, .plus-minor, .spanduk-minor { animation: none !important; }
+    .avatar-jatuh.turun { opacity: 1; transform: none; }
+}

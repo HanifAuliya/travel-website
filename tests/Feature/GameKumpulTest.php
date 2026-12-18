@@ -1390,6 +1390,70 @@ class GameKumpulTest extends TestCase
         $this->assertSame([$o[1]->id => 2, $o[2]->id => 2], $h['kurang']);
     }
 
+    public function test_mayoritas_kalah_alur_lengkap(): void
+    {
+        [$room, $o] = $this->room('minoritas', 5);
+        $this->assertNull($room->mulai());
+        $room = $room->fresh();
+        $soal = $room->isi('soal');
+        $this->assertSame('pilih', $room->fase);
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee($soal['tanya'])->assertSee($soal['a'])->assertSee('Cara main Mayoritas Kalah');
+
+        // Pilihan nggak sah diabaikan; ganti pilihan boleh
+        $room->aksi($o[0], 'pilih', 5);
+        $this->assertSame([], $room->fresh()->isi('pilihan'));
+        $room->fresh()->aksi($o[0], 'pilih', 1);
+        $room->fresh()->aksi($o[0], 'pilih', 0);
+        $this->assertSame(0, $room->fresh()->isi('pilihan')[$o[0]->id]);
+
+        // 3 pilih A, 2 pilih B → yang pilih B (minoritas) +1
+        foreach ([1 => 0, 2 => 0, 3 => 1, 4 => 1] as $i => $p) {
+            $room->fresh()->aksi($o[$i], 'pilih', $p);
+        }
+        $room = $room->fresh();
+        $this->assertSame('buka', $room->fase);
+        $h = $room->isi('hasil');
+        $this->assertSame(1, $h['minor']);
+        $this->assertSame([$o[3]->id => 1, $o[4]->id => 1], $h['dapat']);
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('MINORITAS');
+
+        // Ronde 2: sendirian (4 lawan 1) → +2
+        $room->lanjut();
+        $room = $room->fresh();
+        $this->assertSame(2, $room->ronde);
+        $this->assertNotSame($soal['i'], $room->isi('soal')['i']);
+        foreach ([0, 0, 0, 0, 1] as $i => $p) {
+            $room->fresh()->aksi($o[$i], 'pilih', $p);
+        }
+        $h = $room->fresh()->isi('hasil');
+        $this->assertSame('sendirian', $h['sebab']);
+        $this->assertSame(3, $room->fresh()->isi('poin')[$o[4]->id]);
+
+        // Ronde 3: semua kompak → nggak ada yang dapat; ronde 4: waktu habis, yang nggak milih nggak dapat
+        $room->fresh()->lanjut();
+        foreach ([0, 1, 2, 3, 4] as $i) {
+            $room->fresh()->aksi($o[$i], 'pilih', 1);
+        }
+        $this->assertSame('kompak', $room->fresh()->isi('hasil')['sebab']);
+
+        // Sisa ronde dilewati sampai selesai
+        for ($r = 0; $r < 20 && $room->fresh()->status === 'main'; $r++) {
+            $room->fresh()->lanjut();
+        }
+        $room = $room->fresh();
+        $this->assertSame('selesai', $room->status);
+        $this->assertSame([$o[4]->id], $room->isi('pemenang_ids'));
+        $this->assertCount(8, $room->isi('riwayat'));
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('menang!')->assertSee('RIWAYAT RONDE');
+
+        // Main lagi: soal yang udah keluar nggak dipakai lagi
+        $bekas = $room->isi('soal_dipakai');
+        $this->assertCount(8, array_unique($bekas));
+        $room->update(['status' => 'selesai']);
+        $room->fresh()->mulai();
+        $this->assertNotContains($room->fresh()->isi('soal')['i'], $bekas);
+    }
+
     public function test_sandi_kata_alur_lengkap(): void
     {
         [$room, $o] = $this->room('sandi', 4);

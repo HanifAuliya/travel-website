@@ -22,6 +22,7 @@ class Obrolan extends Component
     public const CEPAT = [
         'habisin' => ['😂', '🔥', '😱', 'Awas +4! 💥', 'Sisa satu tuh!', 'Ampun 🙏', 'GG 🏆'],
         'ulartangga' => ['😂', '🔥', '😱', 'Ayo 6! 🎲', 'Dipatok ular 🐍', 'Naik tangga 🪜', 'GG 🏆'],
+        'minoritas' => ['😂', '😈', '🙃', 'Aku pilih yang kiri nih 😏', 'Bohong!', 'Kompak amat 😭', 'GG 🏆'],
         'angka' => ['😂', '😈', '😱', 'Aku pilih 0 nih 😏', 'Jangan percaya dia!', 'Hampir! 😭', 'GG 🏆'],
         'sandi' => ['😂', '🔥', '😱', 'Yakin? 🤔', 'Gas! 👆', 'Jangan itu! 🙅', 'GG 🏆'],
         'juragan' => ['😂', '🔥', '😭', 'Bayar sewa sana 💸', 'Kotamu kuambil 😈', 'Ampun juragan 🙏', 'GG 🏆'],
