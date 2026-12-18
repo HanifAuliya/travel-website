@@ -200,7 +200,9 @@ class GameRoom extends Model
             }
             $room->suara()->delete();
             $room->pemain()->update(['hidup' => true, 'peran' => null, 'kata' => null, 'tim' => null]);
-            $room->forceFill(['status' => 'main', 'ronde' => 1, 'data' => [], 'fase_at' => now()]);
+            // Yang dibawa ke game berikutnya di room yang sama: kata Penyusup yang udah keluar (biar nggak keulang)
+            $bawa = array_intersect_key($room->data ?? [], ['kata_dipakai' => true]);
+            $room->forceFill(['status' => 'main', 'ronde' => 1, 'data' => $bawa, 'fase_at' => now()]);
 
             return $room->aturan()->mulai($room, $pemain->each->refresh());
         });

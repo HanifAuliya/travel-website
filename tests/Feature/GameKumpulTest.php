@@ -1286,6 +1286,28 @@ class GameKumpulTest extends TestCase
         $this->assertSame([$penyusup->id], $room->isi('pemenang_ids'));
     }
 
+    public function test_penyusup_kata_nggak_keulang_di_room_yang_sama(): void
+    {
+        $total = \App\Models\GameKata::query()->where('jenis', 'penyusup')->where('aktif', true)->count();
+        $this->assertGreaterThanOrEqual(250, $total);
+
+        [$room] = $this->room('penyusup', 3);
+        $keluar = [];
+        for ($i = 0; $i < 40; $i++) {
+            $this->assertNull($room->fresh()->mulai());
+            $room = $room->fresh();
+            $keluar[] = $room->isi('kata_dipakai')[count($room->isi('kata_dipakai')) - 1];
+            $room->update(['status' => 'selesai']); // anggap selesai, lalu "Main lagi"
+        }
+        $this->assertCount(40, array_unique($keluar), 'Ada kata yang keulang di room yang sama');
+        $this->assertCount(40, $room->fresh()->isi('kata_dipakai'));
+
+        // Room baru: kata yang barusan dipakai nggak langsung keluar lagi (yang belum pernah dipakai didahulukan)
+        [$baru] = $this->room('penyusup', 3);
+        $baru->mulai();
+        $this->assertNotContains($baru->fresh()->isi('kata_dipakai')[0], $keluar);
+    }
+
     public function test_angka_nol_delapan_alur_lengkap(): void
     {
         $A = \App\Support\Game\Angka::class;

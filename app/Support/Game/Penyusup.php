@@ -23,7 +23,7 @@ class Penyusup extends Aturan
 
     public function mulai(GameRoom $room, Collection $pemain): ?string
     {
-        $kata = GameKata::query()->where('jenis', 'penyusup')->where('aktif', true)->whereNotNull('kata_lain')->inRandomOrder()->first();
+        $kata = self::pilihKata($room);
         if (! $kata) {
             return 'Bank kata Penyusup masih kosong, isi dulu di admin.';
         }
@@ -35,7 +35,7 @@ class Penyusup extends Aturan
             $p->update(['peran' => $jadi ? 'penyusup' : 'warga', 'kata' => $jadi ? $penyusup : $warga]);
         }
         $room->fase('jelaskan', [
-            'warga' => $warga, 'penyusup' => $penyusup, 'kategori' => $kata->kategori,
+            'warga' => $warga, 'penyusup' => $penyusup, 'kategori' => $kata->kategori, 'kata_dipakai' => [...$room->isi('kata_dipakai', []), $kata->id],
             'urutan' => $pemain->pluck('id')->shuffle()->values()->all(),
             'petunjuk' => [],
         ] + $this->giliranAwal($room));
@@ -162,5 +162,21 @@ class Penyusup extends Aturan
             return;
         }
         $room->save();
+    }
+
+    /**
+     * Pasangan kata yang belum pernah keluar di room ini (selama "Main lagi"), diambil dari yang paling lama
+     * nggak dipakai di room mana pun, biar main di room baru pun jarang ketemu kata yang sama.
+     */
+    public static function pilihKata(GameRoom $room): ?GameKata
+    {
+        $dasar = fn () => GameKata::query()->where('jenis', 'penyusup')->where('aktif', true)->whereNotNull('kata_lain');
+        $bekas = $room->isi('kata_dipakai', []);
+        $calon = $dasar()->whereNotIn('id', $bekas)->exists() ? $dasar()->whereNotIn('id', $bekas) : $dasar();
+        // Ambil 15 yang paling lama nggak dipakai (yang belum pernah dipakai duluan), lalu acak di antaranya
+        $kata = $calon->orderByRaw('dipakai_at IS NOT NULL')->orderBy('dipakai_at')->inRandomOrder()->limit(15)->get()->shuffle()->first();
+        $kata?->forceFill(['dipakai_at' => now()])->saveQuietly();
+
+        return $kata;
     }
 }
