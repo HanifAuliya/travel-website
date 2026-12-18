@@ -146,10 +146,10 @@ class GameRoom extends Model
     public const BISA_ONLINE = ['penyusup'];
 
     /** Game yang ruangannya selalu punya chat melayang (gelembung yang muncul lalu hilang). */
-    public const OBROLAN_MELAYANG = ['habisin', 'ulartangga', 'juragan', 'kapal'];
+    public const OBROLAN_MELAYANG = ['habisin', 'ulartangga', 'juragan', 'kapal', 'telepon', 'sandi'];
 
     /** Game papan: di layar lebar halamannya lebih lebar & chat jadi panel di samping papan */
-    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal'];
+    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi'];
 
     public static function buat(string $jenis, bool $online = false): self
     {

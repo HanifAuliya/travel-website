@@ -11,6 +11,8 @@
     $urlGambar = fn ($nama) => route('game.telepon.gambar', ['room' => $room->id, 'nama' => $nama]);
 @endphp
 
+<div class="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[minmax(0,1fr)_23rem] lg:gap-6 lg:items-start">
+<div class="min-w-0">
 @if ($room->fase === 'isi')
     @php
         $jenis = $T::jenisLangkah($langkah);
@@ -153,3 +155,10 @@
         </div>
     @endforeach
 @endif
+
+</div>
+{{-- Chat di samping (layar lebar; di HP pakai chat melayang) --}}
+<aside class="hidden lg:block lg:sticky lg:top-28">
+    <livewire:game.obrolan :room-id="$room->id" :panel="true" :key="'obrolan-panel-' . $room->id . '-' . $saya->id" />
+</aside>
+</div>

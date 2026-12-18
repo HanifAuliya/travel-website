@@ -13,6 +13,8 @@
     $orang = fn ($id) => $pemain->firstWhere('id', $id);
 @endphp
 
+<div class="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] xl:grid-cols-[minmax(0,1fr)_23rem] lg:gap-6 lg:items-start">
+<div class="min-w-0">
 {{-- Skor & giliran --}}
 <div class="grid grid-cols-[1fr_auto_1fr] items-center gap-2 mb-3">
     @foreach ([1, 2] as $t)
@@ -120,3 +122,10 @@
         @endforeach
     </div>
 @endif
+
+</div>
+{{-- Chat di samping (layar lebar; di HP pakai chat melayang) --}}
+<aside class="hidden lg:block lg:sticky lg:top-28">
+    <livewire:game.obrolan :room-id="$room->id" :panel="true" :key="'obrolan-panel-' . $room->id . '-' . $saya->id" />
+</aside>
+</div>
