@@ -1286,6 +1286,88 @@ class GameKumpulTest extends TestCase
         $this->assertSame([$penyusup->id], $room->isi('pemenang_ids'));
     }
 
+    public function test_angka_nol_delapan_alur_lengkap(): void
+    {
+        $A = \App\Support\Game\Angka::class;
+        [$room, $o] = $this->room('angka', 3);
+        $this->assertNull($room->mulai());
+        $room = $room->fresh();
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('Pilih angka')->assertSee('angkaPilih');
+
+        // Ronde 1: 10, 20, 60 → rata 30 × 0,8 = 24 → 20 menang, sisanya −1 (angka di luar 0–100 ditolak)
+        $room->aksi($o[0], 'pilih', 101);
+        $this->assertSame([], $room->fresh()->isi('pilihan'));
+        foreach ([10, 20, 60] as $i => $a) {
+            $room->fresh()->aksi($o[$i], 'pilih', $a);
+        }
+        $room = $room->fresh();
+        $this->assertSame('buka', $room->fase);
+        $h = $room->isi('hasil');
+        $this->assertEquals(24, $h['target']);
+        $this->assertSame([$o[1]->id], $h['menang']);
+        $this->assertSame([$o[0]->id => -1, $o[1]->id => 0, $o[2]->id => -1], $room->isi('nyawa'));
+        $this->lihatSebagai($room, $o[2])->assertOk()->assertSee('ANGKA DIBUKA')->assertSee('angkaBuka');
+
+        // Bikin o[2] hampir tumbang, lalu ronde 2 dia kalah → tersingkir, aturan 1 & 3 (tinggal berdua) berlaku
+        $data = $room->data;
+        $data['nyawa'][$o[2]->id] = -9;
+        $room->forceFill(['data' => $data])->save();
+        $room->lanjut();
+        $room = $room->fresh();
+        $this->assertSame('pilih', $room->fase);
+        foreach ([0, 1, 100] as $i => $a) {
+            $room->fresh()->aksi($o[$i], 'pilih', $a);
+        }
+        $room = $room->fresh();
+        $h = $room->isi('hasil');
+        $this->assertSame([$o[2]->id], $h['keluar']);
+        $this->assertSame([1, 3], $h['aturanBaru']);
+        $this->assertSame([1, 3], $room->isi('aturan'));
+        $room->lanjut();
+        $room = $room->fresh();
+        $this->assertCount(2, $A::peserta($room));
+
+        // Aturan 3: 0 vs 100 → 100 menang
+        $room->aksi($o[0], 'pilih', 0);
+        $room->fresh()->aksi($o[1], 'pilih', 100);
+        $room = $room->fresh();
+        $this->assertSame([$o[1]->id], $room->isi('hasil')['menang']);
+        $this->assertSame('nol-seratus', $room->isi('hasil')['sebab']);
+        $room->lanjut();
+
+        // Aturan 1: angka kembar nggak sah → dua-duanya kena; o[0] sampai −10 → o[1] menang game
+        $data = ($room = $room->fresh())->data;
+        $data['nyawa'][$o[0]->id] = -9;
+        $room->forceFill(['data' => $data])->save();
+        $room->aksi($o[0], 'pilih', 30);
+        $room->fresh()->aksi($o[1], 'pilih', 30);
+        $room = $room->fresh();
+        $this->assertSame([], $room->isi('hasil')['sah']);
+        $this->assertSame([], $room->isi('hasil')['menang']);
+        $room->lanjut();
+        $room = $room->fresh();
+        $this->assertSame('selesai', $room->status);
+        $this->assertSame([$o[1]->id], $room->isi('pemenang_ids'));
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('bertahan!');
+    }
+
+    public function test_angka_tepat_sasaran_bikin_minus_dua(): void
+    {
+        [$room, $o] = $this->room('angka', 3);
+        $room->mulai();
+        $room = $room->fresh();
+        $data = $room->data;
+        $data['aturan'] = [1, 2];
+        $room->forceFill(['data' => $data])->save();
+        // 0, 25, 50 → rata 25 × 0,8 = 20... pakai 20, 30, 25: rata 25 → target 20 → 20 tepat
+        foreach ([20, 30, 25] as $i => $a) {
+            $room->fresh()->aksi($o[$i], 'pilih', $a);
+        }
+        $h = $room->fresh()->isi('hasil');
+        $this->assertTrue($h['tepat']);
+        $this->assertSame([$o[1]->id => 2, $o[2]->id => 2], $h['kurang']);
+    }
+
     public function test_sandi_kata_alur_lengkap(): void
     {
         [$room, $o] = $this->room('sandi', 4);

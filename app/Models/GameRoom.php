@@ -8,6 +8,7 @@ use App\Support\Game\Gaya;
 use App\Support\Game\Habisin;
 use App\Support\Game\Juragan;
 use App\Support\Game\Kapal;
+use App\Support\Game\Angka;
 use App\Support\Game\Sandi;
 use App\Support\Game\Telepon;
 use App\Support\Game\UlarTangga;
@@ -72,6 +73,11 @@ class GameRoom extends Model
             'Penyusup nyingkirin awak diam-diam, kabur lewat lorong rahasia, dan bikin sabotase (lentera padam, kapal bocor).',
             'Nemu awak tumbang? Lapor → rapat, diskusi di chat, lalu voting siapa yang dibuang ke laut. Yang tumbang jadi hantu penonton. Tugas beres / penyusup habis → awak menang.',
         ]],
+        'angka' => ['Keynesian beauty contest', 'Teori game & adu pikiran', '10–20 menit', [
+            'Tiap ronde semua diam-diam pilih angka 0–100 dalam 60 detik. Angkanya dibuka barengan.',
+            'Target = rata-rata semua angka × 0,8. Yang paling dekat target selamat, sisanya −1. Sampai −10 tersingkir.',
+            'Tiap ada yang tersingkir muncul aturan baru: angka kembar nggak sah, tepat sasaran bikin yang kalah −2, dan pas tinggal berdua: 0 dikalahkan 100.',
+        ]],
         'sandi' => ['Codenames / tebak kata tim', 'Tim & asosiasi kata', '15–20 menit', [
             'Dibagi dua tim, Merah & Biru. Tiap tim punya satu Juru Kunci yang tahu warna rahasia semua 25 kartu.',
             'Juru Kunci kasih petunjuk SATU kata + angka (mis. "Laut 2"), timnya nebak kartu mana yang dimaksud. Benar → boleh lanjut nebak.',
@@ -98,6 +104,7 @@ class GameRoom extends Model
         'habisin' => ['Habisin!', '🃏', 2, 'Game kartu: buang kartu yang warna atau nilainya cocok, pakai kartu Lompat, Balik, +2, dan Bebas buat ngerjain temen. Sisa satu wajib teriak! Yang pertama habis kartunya menang.', Habisin::class],
         'ulartangga' => ['Ular Tangga', '🐍', 2, 'Gantian lempar dadu, bidakmu jalan di papan 1–100. Kena tangga naik, kena kepala ular meluncur turun! Dapat 6 lempar lagi. Yang pertama pas di kotak 100 menang.', UlarTangga::class],
         'kapal' => ['Kapal Hantu', '⛵', 4, 'Jalan keliling kapal pinisi dan kerjain tugas. Tapi ada penyusup di antara awak yang diam-diam nyingkirin orang! Lapor mayat, rapat, lalu voting siapa yang dibuang ke laut.', Kapal::class],
+        'angka' => ['Angka 0,8', '🎯', 2, 'Adu baca pikiran! Semua diam-diam pilih angka 0–100. Target = rata-rata × 0,8. Yang paling dekat selamat, sisanya kehilangan nyawa. Sampai −10 tersingkir, dan tiap ada yang tumbang muncul aturan baru.', Angka::class],
         'sandi' => ['Sandi Kata', '🔐', 4, 'Dua tim adu kode! Juru Kunci kasih petunjuk satu kata + angka, timnya nebak kartu kata yang cocok di papan 5×5. Hati-hati, ada kartu 💣: kena itu langsung kalah!', Sandi::class],
         'telepon' => ['Telepon Rusak Gambar', '📞', 3, 'Tulis kalimat ngawur, temen gambar, temen berikutnya nebak gambarnya, digambar lagi… Di akhir semua rantai dibuka: dijamin melenceng jauh! Kasih ❤️ ke yang paling kocak.', Telepon::class],
         'juragan' => ['Juragan Nusantara', '🏝️', 2, 'Keliling papan kota-kota Indonesia: beli kota, bangun rumah sampai jadi ikon kota, tagih sewa ke temen yang mampir, bahkan ambil alih kotanya! Bangkrut keluar, yang paling kaya menang.', Juragan::class],
@@ -146,10 +153,10 @@ class GameRoom extends Model
     public const BISA_ONLINE = ['penyusup'];
 
     /** Game yang ruangannya selalu punya chat melayang (gelembung yang muncul lalu hilang). */
-    public const OBROLAN_MELAYANG = ['habisin', 'ulartangga', 'juragan', 'kapal', 'telepon', 'sandi'];
+    public const OBROLAN_MELAYANG = ['habisin', 'ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka'];
 
     /** Game papan: di layar lebar halamannya lebih lebar & chat jadi panel di samping papan */
-    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi'];
+    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka'];
 
     public static function buat(string $jenis, bool $online = false): self
     {
