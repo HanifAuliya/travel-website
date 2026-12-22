@@ -1217,3 +1217,25 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
     .pola-minor, .vs-minor, .pilihan-minor.dipilih, .avatar-jatuh.turun, .cap-minor, .plus-minor, .spanduk-minor { animation: none !important; }
     .avatar-jatuh.turun { opacity: 1; transform: none; }
 }
+
+/* ================================================================ Petak Umpet Kantor */
+.panggung-umpet { height: min(74vh, 680px); }
+@media (min-width: 1024px) { .panggung-umpet { height: max(30rem, calc(100vh - 14rem)); } }
+.tombol-umpet { border: 3px solid #1E1E1E; box-shadow: 0 6px 0 #1E1E1E; transition: transform .08s, box-shadow .08s, background-color .2s; }
+.tombol-umpet:active:not(:disabled) { transform: translateY(5px) scale(.97); box-shadow: 0 1px 0 #1E1E1E; }
+.tombol-samar { border: 2px solid #1E1E1E; box-shadow: 0 3px 0 #1E1E1E; transition: transform .08s, box-shadow .08s; }
+.tombol-samar:active { transform: translateY(3px); box-shadow: 0 0 0 #1E1E1E; }
+.tombol-samar.dipakai { background: #7FE3DA; animation: samarUmpet .4s cubic-bezier(.2, 1.8, .4, 1); }
+@keyframes samarUmpet { 0% { transform: scale(.7) rotate(-14deg); } }
+.pesan-umpet { animation: pesanUmpet .45s cubic-bezier(.2, 1.7, .4, 1); }
+@keyframes pesanUmpet { from { transform: translateY(-16px) scale(.6); opacity: 0; } }
+.detak-umpet { animation: detakUmpet 1s ease-in-out infinite; }
+@keyframes detakUmpet { 50% { transform: scale(1.12); } }
+.tutup-umpet { animation: tutupUmpet 1.8s ease-in-out infinite; }
+@keyframes tutupUmpet { 50% { transform: rotate(-7deg) translateY(-5px); } }
+.hasil-umpet { animation: hasilUmpet .6s .9s cubic-bezier(.2, 1.4, .4, 1) backwards; }
+@keyframes hasilUmpet { from { transform: translateY(120%); } }
+.juara-umpet { animation: tutupUmpet 2.2s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+    .tombol-samar.dipakai, .pesan-umpet, .detak-umpet, .tutup-umpet, .hasil-umpet, .juara-umpet { animation: none !important; }
+}
