@@ -13,16 +13,16 @@ use Illuminate\Support\Facades\Cache;
 /**
  * Petak Umpet Kantor: yang sembunyi menyamar jadi barang kantor, pencari nebak barang mana yang palsu.
  * Samaran dipilih pas sembunyi, lalu berubah sendiri tiap JEDA_UBAH detik jadi harus pindah-pindah ruangan.
- * Tiap orang kebagian jadi pencari sekali, tiap ronde petanya beda.
+ * Sekali main satu ronde. Petanya dipilih host (atau acak), pencarinya bergilir tiap main lagi.
  *
- * Fase: sembunyi (pencari tutup mata) → cari → hasil → ronde berikutnya.
+ * Fase: sembunyi (pencari tutup mata) → cari → hasil → selesai.
  * Posisi & penyamaran lewat cache (UmpetGerakController), nggak nyentuh database.
  */
 class Umpet extends Aturan
 {
-    public const WAKTU_SEMBUNYI = 25;
+    public const WAKTU_SEMBUNYI = 45;
 
-    public const WAKTU_CARI = 180;
+    public const WAKTU_CARI = 300;
 
     public const WAKTU_HASIL = 10;
 
@@ -32,8 +32,8 @@ class Umpet extends Aturan
     /** Pas dicari, samaran berubah sendiri tiap sekian detik (nggak bisa dipilih). */
     public const JEDA_UBAH = 90;
 
-    /** Tiap sekian detik yang sembunyi "cekikikan" (goyang + bunyi). */
-    public const JEDA_CEKIKIK = 20;
+    /** Tiap sekian detik daerah tempat orang sembunyi disorot (gambar aja, tanpa suara). */
+    public const JEDA_SOROT = 30;
 
     /** Tombol Kabur bisa dipakai lagi setelah sekian detik. */
     public const JEDA_KABUR = 9;
@@ -95,26 +95,31 @@ class Umpet extends Aturan
     public function mulai(GameRoom $room, Collection $pemain): ?string
     {
         $ids = $pemain->pluck('id')->all();
-        $antrian = collect($ids)->shuffle()->chunk(count($ids) >= 6 ? 2 : 1)->map(fn ($c) => $c->values()->all())->values()->all();
+        // Dibawa ke main berikutnya di room yang sama: pilihan peta host, peta terakhir, dan siapa udah berapa kali jadi pencari
+        $sesi = $room->isi('umpet', []) + ['pilih' => null, 'lalu' => null, 'kali' => []];
+        $pencari = collect($ids)->shuffle()->sortBy(fn ($id) => $sesi['kali'][$id] ?? 0)->take(count($ids) >= 6 ? 2 : 1)->values()->all();
+        foreach ($pencari as $id) {
+            $sesi['kali'][$id] = ($sesi['kali'][$id] ?? 0) + 1;
+        }
+        $peta = isset(UmpetPeta::PETA[$sesi['pilih']]) ? $sesi['pilih'] : collect(array_keys(UmpetPeta::PETA))->reject(fn ($p) => $p === $sesi['lalu'])->random();
+        $sesi['lalu'] = $peta;
         $room->forceFill(['data' => array_merge($room->data ?? [], [
-            'mulai_at' => now()->toIso8601String(), 'urutan' => $ids, 'antrian' => $antrian, 'peta_urut' => self::urutanPeta(count($antrian)),
-            'poin' => array_fill_keys($ids, 0), 'kejadian' => [], 'nomor' => 0,
+            'mulai_at' => now()->toIso8601String(), 'urutan' => $ids, 'pencari' => $pencari, 'peta' => $peta, 'umpet' => $sesi, 'kejadian' => [], 'nomor' => 0,
         ])]);
         $this->siapkanRonde($room);
 
         return null;
     }
 
-    /** Peta diacak, tapi Galeri Kita selalu kebagian main di salah satu ronde. */
-    private static function urutanPeta(int $ronde): array
+    /** Host milih peta buat main berikutnya (null = acak). */
+    public static function pilihPeta(GameRoom $room, ?string $peta): void
     {
-        $peta = collect(array_keys(UmpetPeta::PETA))->reject(fn ($p) => $p === 'galeri')->shuffle()->values()->all();
-        array_splice($peta, random_int(0, min($ronde, count($peta)) - 1), 0, ['galeri']);
-
-        return $peta;
+        if ($peta === null || isset(UmpetPeta::PETA[$peta])) {
+            $room->update(['data' => array_merge($room->data ?? [], ['umpet' => array_merge($room->isi('umpet', []), ['pilih' => $peta])])]);
+        }
     }
 
-    /** Foto scrapbook buat dipajang di dinding: tiap ronde beda, tapi sama buat semua pemain. */
+    /** Foto scrapbook buat dipajang di dinding: tiap main beda, tapi sama buat semua pemain. */
     public static function foto(GameRoom $room, int $maks = 25): array
     {
         return Photo::query()->where('image', 'not like', 'http%')->get(['id', 'updated_at'])
@@ -125,8 +130,7 @@ class Umpet extends Aturan
     private function siapkanRonde(GameRoom $room): void
     {
         $d = $room->data;
-        $peta = $d['peta_urut'][($room->ronde - 1) % count($d['peta_urut'])];
-        $pencari = $d['antrian'][$room->ronde - 1];
+        ['peta' => $peta, 'pencari' => $pencari] = $d;
         $barang = UmpetPeta::PETA[$peta]['barang'];
         $samar = $berikut = [];
         foreach (array_diff($d['urutan'], $pencari) as $id) {
@@ -139,7 +143,7 @@ class Umpet extends Aturan
             self::simpanPosisi($room->id, $id, ['x' => round($mx + cos($sudut) * 0.9, 2), 'z' => round($mz + sin($sudut) * 0.9, 2), 'a' => 0, 'g' => 0, 'w' => microtime(true)]);
         }
         $room->fase('sembunyi', [
-            'peta' => $peta, 'barang' => UmpetPeta::tebar($peta), 'pencari' => $pencari, 'samar' => $samar, 'berikut' => $berikut, 'ubah_ke' => 0, 'ketemu' => [],
+            'barang' => UmpetPeta::tebar($peta), 'samar' => $samar, 'berikut' => $berikut, 'ubah_ke' => 0, 'ketemu' => [],
             'tebakan' => [], 'sisa_tebak' => array_fill_keys($pencari, self::JATAH_TEBAK), 'hasil' => null,
         ]);
         self::siarkan($room);
@@ -224,10 +228,6 @@ class Umpet extends Aturan
             }
             $lama = (int) $room->fase_at->diffInSeconds(now(), true);
             $d['ketemu'][$target] = ['oleh' => $id, 'detik' => $lama, 'jadi' => $d['samar'][$target]];
-            $d['poin'][$id] += 2;
-            if ($lama >= self::WAKTU_CARI / 2) {
-                $d['poin'][$target] += 1;
-            }
             $this->catat($d, ['jenis' => 'ketemu', 'oleh' => $id, 'siapa' => $target]);
         } else {
             if (! isset($d['barang'][$target]) || in_array($target, $d['tebakan'], true)) {
@@ -264,12 +264,7 @@ class Umpet extends Aturan
 
     private function tutupRonde(GameRoom $room, string $sebab): void
     {
-        $d = $room->data;
         $selamat = self::sembunyi($room);
-        foreach ($selamat as $id) {
-            $d['poin'][$id] += 3;
-        }
-        $room->forceFill(['data' => $d]);
         $room->fase('hasil', ['hasil' => ['sebab' => $sebab, 'selamat' => $selamat]]);
         self::siarkan($room);
     }
@@ -282,7 +277,9 @@ class Umpet extends Aturan
         } elseif ($room->fase === 'cari') {
             $this->tutupRonde($room, 'waktu');
         } else {
-            $this->rondeBerikut($room);
+            // Ada yang selamat → yang selamat menang. Semua ketemu → pencari menang.
+            $selamat = $room->isi('hasil')['selamat'] ?? [];
+            $room->selesai($selamat ? 'sembunyi' : 'pencari', array_intersect($selamat ?: $room->isi('pencari', []), $room->aktif()->pluck('id')->all()));
         }
     }
 
@@ -294,25 +291,5 @@ class Umpet extends Aturan
             $this->ubahOtomatis($room);
             $this->cekHabis($room);
         }
-    }
-
-    private function rondeBerikut(GameRoom $room): void
-    {
-        $d = $room->data;
-        $aktif = array_intersect($d['urutan'], $room->aktif()->pluck('id')->all());
-        $ronde = $room->ronde + 1;
-        // Lewati giliran pencari yang semuanya udah keluar room
-        while (isset($d['antrian'][$ronde - 1]) && ! array_intersect($d['antrian'][$ronde - 1], $aktif)) {
-            $ronde++;
-        }
-        if (! isset($d['antrian'][$ronde - 1]) || count($aktif) < 2) {
-            $poin = array_intersect_key($d['poin'], array_flip($aktif));
-            $max = $poin ? max($poin) : 0;
-            $room->selesai($max ? 'poin' : 'seri', $max ? array_keys($poin, $max, true) : []);
-
-            return;
-        }
-        $room->forceFill(['ronde' => $ronde]);
-        $this->siapkanRonde($room);
     }
 }

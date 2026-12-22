@@ -1483,9 +1483,10 @@ class GameKumpulTest extends TestCase
         $this->get('/game/umpet/foto/999999')->assertNotFound();
 
         [$room, $o] = $this->room('umpet', 3);
-        $room->mulai();
+        \App\Support\Game\Umpet::pilihPeta($room, 'galeri');
+        $room->fresh()->mulai();
         $room = $room->fresh();
-        $this->assertContains('galeri', array_slice($room->isi('peta_urut'), 0, 3)); // galeri pasti kebagian
+        $this->assertSame('galeri', $room->isi('peta'));
         $foto = \App\Support\Game\Umpet::foto($room);
         $this->assertStringContainsString("/game/umpet/foto/{$ada->id}?", implode(' ', $foto));
         $this->assertStringNotContainsString("/foto/{$luar->id}?", implode(' ', $foto));
@@ -1499,7 +1500,7 @@ class GameKumpulTest extends TestCase
         $this->assertNull($room->mulai());
         $room = $room->fresh();
         $o = collect($o)->keyBy('id');
-        $this->assertCount(3, $room->isi('antrian'));
+        $this->assertCount(1, $room->isi('pencari'));
         $pencari = $o[$room->isi('pencari')[0]];
         [$a, $b] = $o->except($pencari->id)->values()->all();
         $this->lihatSebagai($room, $pencari)->assertOk()->assertSee('petakUmpet', false)->assertSee('tutup mata dulu');
@@ -1557,38 +1558,87 @@ class GameKumpulTest extends TestCase
         $gerak($pencari, ['x' => 6, 'z' => 5]);
         $room->fresh()->aksi($pencari, 'tebak', $a->id, ['jenis' => 'orang']);
         $this->assertSame([$a->id], array_keys($room->fresh()->isi('ketemu')));
-        $this->assertSame(2, $room->fresh()->isi('poin')[$pencari->id]);
         $this->assertArrayNotHasKey($a->id, $gerak($pencari)->json('s'));
 
-        // Waktu habis → yang selamat +3, lalu ronde baru dengan pencari & peta lain
+        // Waktu habis → yang selamat menang, dan game langsung selesai (sekali main satu ronde)
         $this->travel($U::WAKTU_CARI + 1)->seconds();
         $room->fresh()->periksa();
         $room = $room->fresh();
         $this->assertSame('hasil', $room->fase);
         $this->assertSame([$b->id], $room->isi('hasil')['selamat']);
-        $this->assertSame(3, $room->isi('poin')[$b->id]);
         $this->lihatSebagai($room, $a)->assertOk()->assertSee('Waktu habis!')->assertSee('selamat jadi');
-        $peta = $room->isi('peta');
         $room->lanjut();
         $room = $room->fresh();
-        $this->assertSame([2, 'sembunyi'], [$room->ronde, $room->fase]);
-        $this->assertNotSame($peta, $room->isi('peta'));
-        $this->assertNotSame([$pencari->id], $room->isi('pencari'));
+        $this->assertSame(['selesai', 'sembunyi', [$b->id]], [$room->status, $room->isi('pemenang'), $room->isi('pemenang_ids')]);
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee("{$b->nama} menang!");
 
-        // Jatah tebak habis → ronde langsung selesai
+        // Main lagi: jatah tebak habis → langsung ke hasil
+        $room->mulai();
+        $room = $room->fresh();
         $room->lanjut();
         for ($i = 0; $i < $U::JATAH_TEBAK; $i++) {
             $room->fresh()->aksi($o[$room->isi('pencari')[0]], 'tebak', $i, ['jenis' => 'barang']);
         }
         $this->assertSame('jatah', $room->fresh()->isi('hasil')['sebab']);
+        $room->fresh()->lanjut();
 
-        // Pencari ronde 3 keluar → gilirannya dilewati, game selesai
-        $room->fresh()->keluar($o[$room->isi('antrian')[2][0]]);
+        // Semua yang sembunyi ketemu → pencari menang
+        $room->fresh()->mulai();
         $room->fresh()->lanjut();
         $room = $room->fresh();
-        $this->assertSame('selesai', $room->status);
-        $this->assertNotEmpty($room->isi('pemenang_ids'));
-        $this->lihatSebagai($room, $o->first(fn ($p) => ! $p->fresh()->keluar))->assertOk()->assertSee('menang!');
+        $cari = $o[$room->isi('pencari')[0]];
+        foreach ($o->except($cari->id) as $p) {
+            $U::simpanPosisi($room->id, $p->id, $U::posisi($room->id, [$cari->id])[$cari->id]);
+            $room->fresh()->aksi($cari, 'tebak', $p->id, ['jenis' => 'orang']);
+        }
+        $this->assertSame('habis', $room->fresh()->isi('hasil')['sebab']);
+        $room->fresh()->lanjut();
+        $this->assertSame(['pencari', [$cari->id]], [$room->fresh()->isi('pemenang'), $room->fresh()->isi('pemenang_ids')]);
+        // Tiga kali main, tiga orang berbeda yang jadi pencari
+        $this->assertEquals([1, 1, 1], array_values($room->fresh()->isi('umpet')['kali']));
+    }
+
+    public function test_petak_umpet_host_pilih_peta(): void
+    {
+        [$room, $o] = $this->room('umpet', 3);
+        $sebagai = function ($p) use ($room) {
+            session(["game.pemain.{$room->id}" => $p->id]);
+
+            return Livewire::test(Main::class, ['room' => $room->fresh()]);
+        };
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('Pilih peta')->assertSee('Galeri Kita');
+        $sebagai($o[0])->call('pilihPeta', 'ngawur')->assertOk()->call('pilihPeta', 'server')->assertOk();
+        $this->assertSame('server', $room->fresh()->isi('umpet')['pilih']);
+        $this->lihatSebagai($room, $o[1])->assertOk()->assertDontSee('Pilih peta')->assertSee('Ruang Server');
+        $sebagai($o[1])->call('pilihPeta', 'lobi')->assertForbidden();
+
+        // Pilihannya kebawa ke main lagi, sampai host ganti; nggak bisa diganti di tengah main
+        $selesaikan = function () use ($room) {
+            foreach ([1, 2, 3] as $_) {
+                $room->fresh()->lanjut();
+            }
+            $this->assertSame('selesai', $room->fresh()->status);
+        };
+        foreach ([1, 2] as $_) {
+            $room->fresh()->mulai();
+            $this->assertSame('server', $room->fresh()->isi('peta'));
+            $sebagai($o[0])->call('pilihPeta', 'lobi');
+            $this->assertSame('server', $room->fresh()->isi('umpet')['pilih']);
+            $selesaikan();
+        }
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('Pilih peta')->assertSee('Main Lagi');
+        $sebagai($o[0])->call('pilihPeta', 'lobi')->call('mulai')->assertOk();
+        $this->assertSame('lobi', $room->fresh()->isi('peta'));
+        $selesaikan();
+
+        // Acak: nggak pernah peta yang sama dua kali berturut-turut
+        $sebagai($o[0])->call('pilihPeta', '');
+        $lalu = 'lobi';
+        foreach (range(1, 12) as $_) {
+            $room->fresh()->mulai();
+            $this->assertNotSame($lalu, $lalu = $room->fresh()->isi('peta'));
+            $selesaikan();
+        }
     }
 
     public function test_mayoritas_kalah_alur_lengkap(): void

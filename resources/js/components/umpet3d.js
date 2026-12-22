@@ -33,7 +33,6 @@ const suara = {
     ayun: () => bunyi(700, 0.12, 'sine', 0.05, 0, 240),
     salah: () => { bunyi(220, 0.16, 'square', 0.05, 0, 170); bunyi(160, 0.3, 'square', 0.05, 0.15, 110); },
     kena: () => { bunyi(110, 0.25, 'triangle', 0.16, 0, 55); [523, 659, 784, 1046, 1318].forEach((f, i) => bunyi(f, 0.24, 'triangle', 0.07, 0.08 + i * 0.075)); },
-    cekikik: (k) => [980, 1240, 980, 1400].forEach((f, i) => bunyi(f, 0.07, 'sine', 0.09 * k, i * 0.08, f * 1.18)),
     mulai: () => [392, 523, 784].forEach((f, i) => bunyi(f, 0.2, 'triangle', 0.08, i * 0.12)),
 };
 
@@ -198,6 +197,57 @@ export function buatDunia(kanvas, cfg, hook) {
     cincin.visible = panah.visible = false;
     scene.add(cincin, panah);
 
+    // Sorotan berkala: lingkaran & tiang cahaya di daerah orang sembunyi. Titik tengahnya digeser, jadi yang ketahuan daerahnya, bukan barangnya.
+    const RS = 2.1;
+    const kabut = document.createElement('canvas');
+    kabut.width = 1; kabut.height = 64;
+    { const g = kabut.getContext('2d'), w = g.createLinearGradient(0, 0, 0, 64); w.addColorStop(0, 'rgba(255,255,255,0)'); w.addColorStop(1, 'rgba(255,255,255,1)'); g.fillStyle = w; g.fillRect(0, 0, 1, 64); }
+    const cahaya = (geo, terang, map = null) => {
+        const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#FF4FA3', map, transparent: true, opacity: 0, side: THREE.DoubleSide, depthTest: false, depthWrite: false, toneMapped: false, fog: false }));
+        m.renderOrder = 4;
+        m.userData.terang = terang;
+        return m;
+    };
+    const buatSorot = () => {
+        const g = new THREE.Group();
+        const datar = [cahaya(new THREE.CircleGeometry(RS, 48), 0.26), cahaya(new THREE.RingGeometry(RS - 0.1, RS, 64), 0.95)];
+        datar.forEach((m) => { m.rotation.x = -Math.PI / 2; m.position.y = 0.05; });
+        const tiang = cahaya(new THREE.CylinderGeometry(RS, RS, 3.2, 40, 1, true), 0.3, new THREE.CanvasTexture(kabut));
+        tiang.position.y = 1.6;
+        g.add(...datar, tiang);
+        // Panah di kaki pencari, nunjuk ke sorotan yang di luar layar
+        const arah = cahaya(new THREE.ShapeGeometry(new THREE.Shape([[0.5, 0], [-0.25, 0.3], [-0.08, 0], [-0.25, -0.3]].map(([x, y]) => new THREE.Vector2(x, y)))), 0.95);
+        arah.rotation.order = 'YXZ';
+        arah.position.y = 0.06;
+        g.visible = arah.visible = false;
+        scene.add(g, arah);
+        return { g, arah, sisa: 0 };
+    };
+    const LAMA_SOROT = 5;
+    const nyalakanSorot = (o, ke) => {
+        const s = (o.sorot ??= buatSorot());
+        const acak = (n) => { const v = Math.sin(o.id * 12.9898 + ke * 78.233 + n) * 43758.5453; return v - Math.floor(v); }; // sama di semua HP
+        const sudut = acak(1) * Math.PI * 2, geser = 0.4 + acak(2) * 1.1;
+        s.g.position.set(jepit(o.x + Math.cos(sudut) * geser, 0.6, L - 0.6), 0, jepit(o.z + Math.sin(sudut) * geser, 0.6, D - 0.6));
+        s.sisa = LAMA_SOROT;
+    };
+    const gambarSorot = (o, dt) => {
+        const s = o.sorot;
+        if (! s) return;
+        s.sisa = bersembunyi(o) && st.fase === 'cari' ? Math.max(0, s.sisa - dt) : 0;
+        s.g.visible = s.sisa > 0;
+        const umur = LAMA_SOROT - s.sisa;
+        const kuat = Math.min(1, umur * 3, s.sisa * 1.2) * (tenang ? 1 : 0.82 + Math.sin(umur * 6) * 0.18);
+        const besar = tenang ? 1 : membal(jepit(umur * 2, 0, 1));
+        s.g.scale.set(besar, 1, besar);
+        const dx = s.g.position.x - me.x, dz = s.g.position.z - me.z, j = Math.hypot(dx, dz);
+        s.arah.visible = s.g.visible && sayaPencari && j > 4;
+        s.arah.position.x = me.x + (dx / (j || 1)) * 1.35;
+        s.arah.position.z = me.z + (dz / (j || 1)) * 1.35;
+        s.arah.rotation.set(-Math.PI / 2, Math.atan2(dx, dz) - Math.PI / 2, 0);
+        [...s.g.children, s.arah].forEach((m) => (m.material.opacity = m.userData.terang * kuat));
+    };
+
     // ---------------------------------------------------------------- butiran (asap, konfeti, debu)
     const N = 220;
     const butir = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshLambertMaterial({ emissive: '#FFFFFF', emissiveIntensity: 0.12 }), N);
@@ -260,7 +310,7 @@ export function buatDunia(kanvas, cfg, hook) {
     let st = { fase: cfg.fase, ketemu: [], tebakan: [], kejadian: [] };
     let nomor = null;
     let akhir = 0;
-    let cekikikKe = null;
+    let sorotKe = null;
     let pilihLokal = 0;
     let guncang = 0;
     let zum = 0;
@@ -271,7 +321,7 @@ export function buatDunia(kanvas, cfg, hook) {
         akhir = performance.now() + st.sisa * 1000;
         if (lama.fase === 'sembunyi' && st.fase === 'cari') {
             suara.mulai();
-            cekikikKe = 0;
+            sorotKe = 0;
         }
         for (const i of st.tebakan) {
             if (tanda[i]) continue;
@@ -564,9 +614,9 @@ export function buatDunia(kanvas, cfg, hook) {
     const gerakKamera = (dt) => {
         const potret = kamera.aspect < 0.9;
         const f = 1 - Math.exp(-dt * 6);
-        lihat.x += (jepit(me.x + me.vx * 0.25, Math.min(potret ? 3.4 : 5.5, L / 2), Math.max(L - (potret ? 3.4 : 5.5), L / 2)) - lihat.x) * f;
+        lihat.x += (jepit(me.x + me.vx * 0.25, Math.min(potret ? 3.8 : 7, L / 2), Math.max(L - (potret ? 3.8 : 7), L / 2)) - lihat.x) * f;
         lihat.z += (jepit(me.z + me.vz * 0.25, 2.6, D - 1.8) - lihat.z) * f;
-        const mundur = potret ? 1.22 : 1;
+        const mundur = potret ? 1.42 : 1.25;
         posKamera.set(lihat.x, 10.2 * mundur, lihat.z + 7.6 * mundur);
         let ke = lihat.clone().setY(0.4);
         const awal = halus(jepit((t - 0.5) / 1.6, 0, 1));
@@ -609,22 +659,14 @@ export function buatDunia(kanvas, cfg, hook) {
         barang.forEach((b) => { const p = membal((t - b.tunda) / 0.5) * tampak(b.x, b.z); b.m.visible = p > 0; gambarBenda(b, dt, p); });
         Object.values(tanda).forEach((s) => (s.visible = kamar[ruangDi(s.position.x, s.position.z)].terang) && s.scale.setScalar(s.scale.x + (0.42 - s.scale.x) * (1 - Math.exp(-dt * 9))));
 
-        // Cekikikan berkala: semua yang masih sembunyi goyang sebentar
+        // Sorotan berkala buat semua yang masih sembunyi
         const sisa = Math.max(0, (akhir - performance.now()) / 1000);
         if (st.fase === 'cari') {
-            const ke = Math.floor((cfg.waktuCari - sisa) / cfg.jedaCekikik);
-            if (cekikikKe !== null && ke > cekikikKe && sisa > 3) {
-                Object.values(orang).filter((o) => bersembunyi(o) && o.samar).forEach((o) => {
-                    goyang(o.samar, 0.42);
-                    suara.cekikik(o === me ? 0.6 : redam(o));
-                    // Ruangannya masih gelap: cuma ketahuan ruangan mana, bukan titiknya
-                    const k = kamar[ruangDi(o.x, o.z)];
-                    sembur(3, k.terang ? o.x : k.x, 0.8, k.terang ? o.z : k.z, { warna: ['#FFD666', '#FF9EBB'], kec: 0.5, naik: 2, umur: 0.8, besar: 0.12 });
-                });
-                hook.pesan(sayaPencari ? 'Sstt… ada yang cekikikan 👂' : 'Kamu keceplosan cekikikan! 🤭', 'info');
-            }
-            cekikikKe = ke;
+            const ke = Math.floor((cfg.waktuCari - sisa) / cfg.jedaSorot);
+            if (sorotKe !== null && ke > sorotKe && sisa > 3) Object.values(orang).filter((o) => bersembunyi(o) && o.samar).forEach((o) => nyalakanSorot(o, ke));
+            sorotKe = ke;
         }
+        Object.values(orang).forEach((o) => gambarSorot(o, dt));
         cariSasaran();
         if (foto?.userData.siap && t > 1.4 && foto.material.opacity < 1) foto.material.opacity = Math.min(1, foto.material.opacity + dt * 1.6);
         gerakButir(dt);

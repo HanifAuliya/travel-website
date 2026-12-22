@@ -5,6 +5,7 @@ namespace App\Livewire\Game;
 use App\Models\GameObrolan;
 use App\Models\GamePemain;
 use App\Models\GameRoom;
+use App\Support\Game\Umpet;
 use App\Models\SkdPemain;
 use App\Support\Skd\Karakter;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -175,6 +176,16 @@ class Main extends Component
         abort_unless($this->sayaHost($room), 403);
         if ($room->status !== 'main' && in_array($room->jenis, GameRoom::BISA_ONLINE, true)) {
             $room->update(['online' => ! $room->online]);
+        }
+    }
+
+    /** Host, Petak Umpet: pilih peta buat main berikutnya (kosong = acak). */
+    public function pilihPeta(string $peta = ''): void
+    {
+        $room = $this->room();
+        abort_unless($this->sayaHost($room), 403);
+        if ($room->status !== 'main' && $room->jenis === 'umpet') {
+            Umpet::pilihPeta($room, $peta ?: null);
         }
     }
 

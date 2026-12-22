@@ -7,14 +7,12 @@
     $urutan = $data['urutan'] ?? [];
     $pencari = $data['pencari'] ?? [];
     $ketemu = $data['ketemu'] ?? [];
-    $poin = $data['poin'] ?? [];
     $peta = \App\Support\Game\UmpetPeta::untukHp($data['peta']);
     $ikut = in_array($saya->id, $urutan, true);
     $sayaPencari = in_array($saya->id, $pencari, true);
     $orang = fn ($id) => $pemain->firstWhere('id', $id);
     $WARNA = ['#E5484D', '#3E63DD', '#30A46C', '#E59A00', '#8E4EC6', '#E93D82', '#12A594', '#F76B15'];
     $hasil = $data['hasil'] ?? null;
-    $jumlahRonde = count($data['antrian'] ?? []);
     $sembunyi = $selesai ? [] : $U::sembunyi($room);
 
     if ($ikut && ! $selesai) {
@@ -28,7 +26,7 @@
             'saya' => $saya->id, 'token' => $U::token($room, $saya->id), 'url' => route('game.umpet.gerak'), 'ronde' => $room->ronde, 'fase' => $fase,
             'peta' => $peta, 'barang' => $data['barang'], 'pencari' => $pencari, 'samar' => $data['samar'][$saya->id] ?? null, 'jari' => \App\Support\Game\UmpetPeta::JARI,
             'foto' => $U::foto($room, $peta['kunci'] === 'galeri' ? 25 : 5),
-            'waktuCari' => $U::WAKTU_CARI, 'jedaCekikik' => $U::JEDA_CEKIKIK, 'jedaKabur' => $U::JEDA_KABUR,
+            'waktuCari' => $U::WAKTU_CARI, 'jedaSorot' => $U::JEDA_SOROT, 'jedaKabur' => $U::JEDA_KABUR,
             // Pencari nggak dikasih posisi yang sembunyi dari sini; nanti dari endpoint gerak setelah fase cari
             'awal' => (object) collect($U::posisi($room->id, $sayaPencari ? $pencari : $urutan))->map(fn ($p) => [$p['x'], $p['z'], $p['a']])->all(),
             'orang' => collect($urutan)->filter(fn ($id) => $orang($id) && ! $orang($id)->keluar)->mapWithKeys(function ($id) use ($orang, $tokoh, $saya, $WARNA, $urutan) {
@@ -44,12 +42,12 @@
         ['🚪', 'Pencari cuma bisa lihat isi ruangan yang dia masuki. Hampir ketahuan? Pencet Kabur buat ngebut lewat pintu lain.'],
         ['🛋️', 'Barang aslinya ditaruh di tempat yang wajar: kursi di meja, pemadam dekat pintu. Yang posisinya aneh patut dicurigai!'],
         ['🔎', 'Pencari dekati barang yang mencurigakan lalu pencet Tangkap. Salah tebak ngurangin jatah, cuma ada ' . $U::JATAH_TEBAK . '.'],
-        ['🤭', 'Tiap ' . $U::JEDA_CEKIKIK . ' detik yang sembunyi cekikikan: barangnya goyang dan bunyi. Pasang kuping!'],
-        ['🏆', 'Tiap tangkapan +2. Bertahan sampai akhir +3, ketahuan di paruh akhir +1. Semua kebagian jadi pencari, petanya ganti terus.'],
+        ['🔦', 'Tiap ' . $U::JEDA_SOROT . ' detik daerah tempat orang sembunyi disorot cahaya pink beberapa detik. Orangnya ada di dalam lingkaran, tapi nggak selalu pas di tengah.'],
+        ['🏆', 'Ada yang bertahan sampai akhir? Yang selamat menang. Semua ketemu? Pencari yang menang. Main lagi, pencarinya gantian.'],
     ];
 @endphp
 
-<div class="lg:grid lg:grid-cols-[minmax(0,1fr)_21rem] lg:gap-6 lg:items-start">
+<div class="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5 lg:items-start">
 <div class="min-w-0">
 
 {{-- Cara main: muncul sendiri sekali tiap game baru, bisa dibuka lagi lewat tombol ❓ --}}
@@ -76,17 +74,16 @@
 
 {{-- Skor --}}
 <div class="flex flex-wrap gap-2 mb-3">
-    @foreach (collect($urutan)->map($orang)->filter()->sortByDesc(fn ($p) => $poin[$p->id] ?? 0) as $p)
+    @foreach (collect($urutan)->map($orang)->filter() as $p)
         <div wire:key="up-poin-{{ $p->id }}" @class(['rounded-xl pl-1.5 pr-2.5 py-1 border-2 border-charcoal-900 flex items-center gap-2 bg-white', 'ring-2 ring-[#2BA6A0]' => $p->id === $saya->id, 'opacity-50' => $p->keluar || (! $selesai && isset($ketemu[$p->id]))])>
             @include('livewire.skd.partials.avatar', ['k' => $tokoh($p), 'ukuran' => 'w-7 h-7 text-sm'])
             <span class="text-xs font-extrabold max-w-[6rem] truncate">{{ $p->nama }}</span>
             @unless ($selesai)<span class="text-sm">{{ in_array($p->id, $pencari, true) ? '🔎' : (isset($ketemu[$p->id]) ? '💥' : '🙈') }}</span>@endunless
-            <span class="font-display font-extrabold tabular-nums">{{ $poin[$p->id] ?? 0 }}</span>
         </div>
     @endforeach
 </div>
 
-<div class="panggung-umpet relative rounded-3xl border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] overflow-hidden" style="background: {{ $peta['latar'] }}">
+<div class="panggung-umpet relative -mx-3 sm:-mx-5 lg:mx-0 rounded-3xl border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] overflow-hidden" style="background: {{ $peta['latar'] }}">
     @if ($selesai)
         @php $juara = collect($room->isi('pemenang_ids', []))->map($orang)->filter(); @endphp
         <div class="absolute inset-0 grid place-items-center text-center p-6 bg-[#2BA6A0] text-white" x-data x-init="setTimeout(() => { const r = $el.getBoundingClientRect(); window.tembakKonfeti?.(r.left + r.width / 2, r.top + r.height / 3) }, 300)">
@@ -98,16 +95,16 @@
                         @endforeach
                     </div>
                     <h2 class="font-display text-3xl sm:text-4xl font-extrabold">{{ $juara->pluck('nama')->join(', ', ' & ') }} menang!</h2>
-                    <p class="mt-1 font-semibold">{{ $poin[$juara->first()->id] ?? 0 }} poin dari {{ $jumlahRonde }} ronde</p>
+                    <p class="mt-1 font-semibold">{{ $room->isi('pemenang') === 'pencari' ? 'Semua yang sembunyi ketemu' : 'Nggak ketemu sampai akhir' }} di {{ $peta['nama'] }}</p>
                 @else
-                    <h2 class="font-display text-4xl font-extrabold">Seri, belum ada yang dapat poin</h2>
+                    <h2 class="font-display text-4xl font-extrabold">Nggak ada yang menang</h2>
                 @endif
             </div>
         </div>
     @elseif (! $ikut)
         <div class="absolute inset-0 grid place-items-center text-center p-6 bg-[#2BA6A0] text-white">
             <div>
-                <p class="font-display text-2xl font-extrabold">{{ $peta['emoji'] }} {{ $peta['nama'] }}, ronde {{ $room->ronde }}/{{ $jumlahRonde }}</p>
+                <p class="font-display text-2xl font-extrabold">{{ $peta['emoji'] }} {{ $peta['nama'] }}</p>
                 <p class="mt-1 font-semibold">{{ count($sembunyi) }} orang masih sembunyi</p>
             </div>
         </div>
@@ -120,7 +117,7 @@
             <div class="absolute top-3 inset-x-3 flex items-start justify-between gap-2 pointer-events-none">
                 <div class="rounded-2xl bg-charcoal-900/85 text-white px-3 py-2">
                     <div class="font-display font-extrabold text-sm leading-tight">{{ $peta['emoji'] }} {{ $peta['nama'] }}</div>
-                    <div class="text-xs font-bold text-white/75">Ronde {{ $room->ronde }}/{{ $jumlahRonde }} · <span x-text="tersisa"></span> sembunyi</div>
+                    <div class="text-xs font-bold text-white/75"><span x-text="tersisa"></span> masih sembunyi</div>
                     @if ($sayaPencari)<div x-show="fase === 'cari' && ubah > 0" class="text-xs font-bold text-[#FFD666]">Semua berubah dalam <span class="tabular-nums" x-text="ubah"></span> dtk</div>@endif
                 </div>
                 <div class="rounded-2xl px-3 py-2 text-white font-display font-extrabold text-2xl leading-none tabular-nums" :class="sisa <= 10 && fase === 'cari' ? 'bg-red-600 detak-umpet' : 'bg-charcoal-900/85'" x-text="sisa" aria-label="Sisa detik"></div>
@@ -190,14 +187,14 @@
                 <h3 class="font-display text-2xl font-extrabold">{{ ['habis' => 'Semua ketemu!', 'jatah' => 'Jatah tebak habis!', 'kabur' => 'Pencarinya kabur'][$hasil['sebab']] ?? 'Waktu habis!' }}</h3>
                 <div class="mt-2 space-y-1 text-sm font-bold">
                     @foreach ($hasil['selamat'] as $id)
-                        <p>🙈 {{ $orang($id)?->nama }} selamat jadi {{ strtolower($peta['jenis'][$data['samar'][$id]][0]) }} <span class="text-[#1B7F79]">+3</span></p>
+                        <p>🙈 {{ $orang($id)?->nama }} selamat jadi {{ strtolower($peta['jenis'][$data['samar'][$id]][0]) }}</p>
                     @endforeach
                     @foreach ($ketemu as $id => $k)
                         <p class="text-stone-600">💥 {{ $orang($id)?->nama }} ({{ strtolower($peta['jenis'][$k['jadi']][0]) }}) ketahuan {{ $orang($k['oleh'])?->nama }} di detik {{ $k['detik'] }}</p>
                     @endforeach
                 </div>
                 @if ($host)
-                    <button type="button" wire:click="lanjut" class="mt-3 px-5 py-2 rounded-xl bg-[#2BA6A0] text-white border-2 border-charcoal-900 text-sm font-extrabold">{{ $room->ronde >= $jumlahRonde ? 'Lihat juara' : 'Ronde berikutnya' }}</button>
+                    <button type="button" wire:click="lanjut" class="mt-3 px-5 py-2 rounded-xl bg-[#2BA6A0] text-white border-2 border-charcoal-900 text-sm font-extrabold">Lihat juara</button>
                 @endif
             </div>
         @endif
@@ -206,7 +203,7 @@
 
 @if ($host && ! $selesai && $fase !== 'hasil')
     <div class="text-center mt-4">
-        <button type="button" wire:click="lanjut" wire:confirm="{{ $fase === 'sembunyi' ? 'Mulai mencari sekarang?' : 'Akhiri ronde ini sekarang?' }}" class="px-4 py-1.5 rounded-xl bg-white border-2 border-charcoal-900 text-xs font-extrabold">{{ $fase === 'sembunyi' ? 'Mulai cari sekarang' : 'Akhiri ronde' }}</button>
+        <button type="button" wire:click="lanjut" wire:confirm="{{ $fase === 'sembunyi' ? 'Mulai mencari sekarang?' : 'Akhiri permainan sekarang?' }}" class="px-4 py-1.5 rounded-xl bg-white border-2 border-charcoal-900 text-xs font-extrabold">{{ $fase === 'sembunyi' ? 'Mulai cari sekarang' : 'Akhiri permainan' }}</button>
     </div>
 @endif
 

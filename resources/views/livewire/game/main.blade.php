@@ -9,8 +9,8 @@
     // Game papan: halaman lebih lebar di layar besar & chat jadi panel di samping papan
     $gamePapan = in_array($room->jenis, \App\Models\GameRoom::GAME_PAPAN, true) && $saya && $room->status !== 'lobi';
 @endphp
-<main @class(['px-4 sm:px-8 pt-8 pb-20', 'lg:pt-4 lg:pb-4' => $gamePapan && in_array($room->jenis, ['juragan', 'kapal'], true)]) wire:poll.1500ms="segarkan">
-    <div @class(['mx-auto', 'max-w-3xl' => ! $obrolanSamping && ! $gamePapan, 'max-w-3xl lg:max-w-6xl' => ($obrolanSamping || $gamePapan) && ! in_array($room->jenis, ['juragan', 'kapal'], true), 'max-w-3xl lg:max-w-[96rem]' => $gamePapan && in_array($room->jenis, ['juragan', 'kapal'], true)])>
+<main @class(['px-4 sm:px-8 pt-8 pb-20', 'lg:pt-4 lg:pb-4' => $gamePapan && in_array($room->jenis, ['juragan', 'kapal', 'umpet'], true)]) wire:poll.1500ms="segarkan">
+    <div @class(['mx-auto', 'max-w-3xl' => ! $obrolanSamping && ! $gamePapan, 'max-w-3xl lg:max-w-6xl' => ($obrolanSamping || $gamePapan) && ! ($gamePapan && in_array($room->jenis, ['juragan', 'kapal', 'umpet'], true)), 'max-w-3xl lg:max-w-[96rem]' => $gamePapan && in_array($room->jenis, ['juragan', 'kapal', 'umpet'], true)])>
     {{-- Mode online: obrolan di kanan (layar lebar) biar nggak perlu scroll ke bawah --}}
     <div @class(['lg:grid lg:grid-cols-[minmax(0,1fr)_22rem] lg:gap-8 lg:items-start' => $obrolanSamping])>
     <div class="min-w-0">
@@ -18,7 +18,7 @@
 
         @if ($saya)
             <div class="flex items-center justify-between gap-2 mb-4">
-                <span class="px-3 py-1.5 rounded-xl bg-charcoal-900 text-white text-xs font-extrabold -rotate-1">{{ $emojiGame }} {{ $namaGame }} · {{ $room->kode }}@if ($room->status === 'main' && ! in_array($room->jenis, ['gaya', 'truthdare', 'habisin', 'ulartangga', 'juragan', 'kapal'], true)) · Ronde {{ $room->ronde }}@endif</span>
+                <span class="px-3 py-1.5 rounded-xl bg-charcoal-900 text-white text-xs font-extrabold -rotate-1">{{ $emojiGame }} {{ $namaGame }} · {{ $room->kode }}@if ($room->status === 'main' && ! in_array($room->jenis, ['gaya', 'truthdare', 'habisin', 'ulartangga', 'juragan', 'kapal', 'umpet'], true)) · Ronde {{ $room->ronde }}@endif</span>
                 <button type="button" wire:click="keluar" wire:confirm="Keluar dari room? Nanti bisa masuk lagi pakai karakter yang sama."
                         class="px-3 py-1.5 rounded-xl bg-white hover:bg-[#FFE3DC] text-xs font-extrabold border-2 border-charcoal-900 shadow-[2px_2px_0_#1E1E1E] rotate-1">🚪 Keluar</button>
             </div>
@@ -75,6 +75,8 @@
                 @endif
             </div>
 
+            @includeWhen($room->jenis === 'umpet', 'livewire.game.partials.umpet-pilih-peta')
+
             @include('livewire.game.partials.daftar-pemain')
 
         {{-- ================= MAIN & HASIL ================= --}}
@@ -86,6 +88,9 @@
             @include('livewire.game.partials.' . $room->jenis)
 
             @if ($room->status === 'selesai')
+                @if ($room->jenis === 'umpet')
+                    <div class="mt-10">@include('livewire.game.partials.umpet-pilih-peta')</div>
+                @endif
                 <div class="relative bg-cream-50 rounded-3xl p-6 sticker-box !transform-none mt-10">
                     <div class="washi-tape washi-tape-sage"></div>
                     <h2 class="font-display text-2xl font-extrabold mb-4">🏆 Klasemen room ini</h2>
@@ -103,7 +108,7 @@
                         @if ($host)
                             <button type="button" wire:click="mulai" class="px-7 py-3 rounded-2xl bg-sunset-500 hover:bg-sunset-600 text-white font-display font-extrabold text-lg sticker-box">🔁 Main Lagi</button>
                             <button type="button" wire:click="keLobi" class="ml-2 px-4 py-3 rounded-2xl bg-white text-sm font-extrabold border-2 border-charcoal-900">👥 Balik ke lobi</button>
-                            <p class="font-hand text-lg text-stone-500 mt-2">peran & kata diacak ulang</p>
+                            <p class="font-hand text-lg text-stone-500 mt-2">{{ $room->jenis === 'umpet' ? 'pencarinya gantian' : 'peran & kata diacak ulang' }}</p>
                         @else
                             <p class="font-hand text-2xl text-charcoal-800 melayang">nunggu {{ $namaHost }} mulai lagi… ⏳</p>
                         @endif

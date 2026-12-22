@@ -80,10 +80,10 @@ class GameRoom extends Model
             'Target = rata-rata semua angka × 0,8. Yang paling dekat target selamat, sisanya −1. Sampai −10 tersingkir.',
             'Tiap ada yang tersingkir muncul aturan baru: angka kembar nggak sah, tepat sasaran bikin yang kalah −2, dan pas tinggal berdua: 0 dikalahkan 100.',
         ]],
-        'umpet' => ['Petak umpet & prop hunt', '3D, sembunyi & cari', '8–15 menit', [
-            'Tiap ronde ada pencari yang tutup mata 25 detik. Yang lain jalan-jalan di ruangan 3D dan menyamar jadi barang: kursi, galon, printer, sampai kucing.',
+        'umpet' => ['Petak umpet & prop hunt', '3D, sembunyi & cari', '±6 menit sekali main', [
+            'Host milih petanya. Pencari tutup mata 45 detik. Yang lain jalan-jalan di ruangan 3D dan menyamar jadi barang: kursi, galon, printer, sampai kucing.',
             'Pencari keliling, dekati barang yang mencurigakan, lalu pencet Tangkap. Salah tebak ngurangin jatah (cuma 6)!',
-            'Tiap 20 detik yang sembunyi cekikikan sedikit. Bertahan sampai waktu habis +3, tiap tangkapan +2. Semua kebagian jadi pencari, petanya ganti terus.',
+            'Tiap 30 detik daerah tempat orang sembunyi disorot cahaya. Ada yang bertahan sampai waktu habis? Yang selamat menang. Semua ketemu? Pencari menang. Main lagi, pencarinya gantian.',
         ]],
         'minoritas' => ['Kebalikan polling', 'Adu nebak pikiran teman', '5–10 menit', [
             'Tiap ronde muncul pertanyaan dengan 2 pilihan (mis. "Bakso atau Mie Ayam?"). Semua diam-diam milih dalam 25 detik.',
@@ -117,7 +117,7 @@ class GameRoom extends Model
         'ulartangga' => ['Ular Tangga', '🐍', 2, 'Gantian lempar dadu, bidakmu jalan di papan 1–100. Kena tangga naik, kena kepala ular meluncur turun! Dapat 6 lempar lagi. Yang pertama pas di kotak 100 menang.', UlarTangga::class],
         'kapal' => ['Kapal Hantu', '⛵', 4, 'Jalan keliling kapal pinisi dan kerjain tugas. Tapi ada penyusup di antara awak yang diam-diam nyingkirin orang! Lapor mayat, rapat, lalu voting siapa yang dibuang ke laut.', Kapal::class],
         'angka' => ['Angka 0,8', '🎯', 2, 'Adu baca pikiran! Semua diam-diam pilih angka 0–100. Target = rata-rata × 0,8. Yang paling dekat selamat, sisanya kehilangan nyawa. Sampai −10 tersingkir, dan tiap ada yang tumbang muncul aturan baru.', Angka::class],
-        'umpet' => ['Petak Umpet Kantor', '🙈', 2, 'Petak umpet 3D! Menyamar jadi kursi, galon, atau printer, lalu diam di antara barang asli. Pencari harus nebak mana yang palsu. Ada 8 peta, dari kantor sampai rooftop.', Umpet::class],
+        'umpet' => ['Petak Umpet Kantor', '🙈', 2, 'Petak umpet 3D! Menyamar jadi kursi, galon, atau printer, lalu diam di antara barang asli. Pencari harus nebak mana yang palsu. Host bebas milih dari 9 peta, dari kantor sampai rooftop.', Umpet::class],
         'minoritas' => ['Mayoritas Kalah', '🙃', 3, 'Pertanyaan 2 pilihan, semua milih diam-diam. Tapi awas: yang menang justru yang ada di pihak PALING SEDIKIT! Tebak pilihan temen, lalu pilih kebalikannya.', Minoritas::class],
         'sandi' => ['Sandi Kata', '🔐', 4, 'Dua tim adu kode! Juru Kunci kasih petunjuk satu kata + angka, timnya nebak kartu kata yang cocok di papan 5×5. Hati-hati, ada kartu 💣: kena itu langsung kalah!', Sandi::class],
         'telepon' => ['Telepon Rusak Gambar', '📞', 3, 'Tulis kalimat ngawur, temen gambar, temen berikutnya nebak gambarnya, digambar lagi… Di akhir semua rantai dibuka: dijamin melenceng jauh! Kasih ❤️ ke yang paling kocak.', Telepon::class],
@@ -214,8 +214,9 @@ class GameRoom extends Model
             }
             $room->suara()->delete();
             $room->pemain()->update(['hidup' => true, 'peran' => null, 'kata' => null, 'tim' => null]);
-            // Yang dibawa ke game berikutnya di room yang sama: kata Penyusup yang udah keluar (biar nggak keulang)
-            $bawa = array_intersect_key($room->data ?? [], ['kata_dipakai' => true, 'soal_dipakai' => true]);
+            // Yang dibawa ke game berikutnya di room yang sama: kata Penyusup yang udah keluar (biar nggak keulang),
+            // dan pilihan peta + giliran pencari Petak Umpet
+            $bawa = array_intersect_key($room->data ?? [], ['kata_dipakai' => true, 'soal_dipakai' => true, 'umpet' => true]);
             $room->forceFill(['status' => 'main', 'ronde' => 1, 'data' => $bawa, 'fase_at' => now()]);
 
             return $room->aturan()->mulai($room, $pemain->each->refresh());
