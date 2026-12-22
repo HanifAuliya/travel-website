@@ -26,8 +26,8 @@ class Umpet extends Aturan
 
     public const WAKTU_HASIL = 10;
 
-    /** Jatah nebak tiap pencari per ronde (yang benar nggak ngurangin). */
-    public const JATAH_TEBAK = 6;
+    /** Salah tebak = pencarinya nggak bisa nangkep dulu sekian detik. */
+    public const JEDA_TEBAK = 10;
 
     /** Pas dicari, samaran berubah sendiri tiap sekian detik (nggak bisa dipilih). */
     public const JEDA_UBAH = 90;
@@ -144,7 +144,7 @@ class Umpet extends Aturan
         }
         $room->fase('sembunyi', [
             'barang' => UmpetPeta::tebar($peta), 'samar' => $samar, 'berikut' => $berikut, 'ubah_ke' => 0, 'ketemu' => [],
-            'tebakan' => [], 'sisa_tebak' => array_fill_keys($pencari, self::JATAH_TEBAK), 'hasil' => null,
+            'tebakan' => [], 'boleh_tebak' => [], 'hasil' => null,
         ]);
         self::siarkan($room);
     }
@@ -212,10 +212,16 @@ class Umpet extends Aturan
         self::siarkan($room);
     }
 
+    /** Sisa detik sampai pencari ini boleh nebak lagi. */
+    public static function sisaJeda(GameRoom $room, int $id): float
+    {
+        return max(0, round(($room->isi('boleh_tebak', [])[$id] ?? 0) - now()->getPreciseTimestamp(3) / 1000, 1));
+    }
+
     private function tebak(GameRoom $room, int $id, int $target, bool $orang): void
     {
         $d = $room->data;
-        if ($room->fase !== 'cari' || ($d['sisa_tebak'][$id] ?? 0) < 1) {
+        if ($room->fase !== 'cari' || ! in_array($id, $d['pencari'], true) || self::sisaJeda($room, $id) > 0) {
             return;
         }
         if ($orang) {
@@ -234,7 +240,7 @@ class Umpet extends Aturan
                 return;
             }
             $d['tebakan'][] = $target;
-            $d['sisa_tebak'][$id]--;
+            $d['boleh_tebak'][$id] = now()->getPreciseTimestamp(3) / 1000 + self::JEDA_TEBAK;
             $this->catat($d, ['jenis' => 'salah', 'oleh' => $id, 'barang' => $target]);
         }
         $room->forceFill(['data' => $d])->save();
@@ -257,8 +263,6 @@ class Umpet extends Aturan
             $this->tutupRonde($room, 'habis');
         } elseif (! $pencari) {
             $this->tutupRonde($room, 'kabur');
-        } elseif (collect($pencari)->every(fn ($id) => $d['sisa_tebak'][$id] < 1)) {
-            $this->tutupRonde($room, 'jatah');
         }
     }
 

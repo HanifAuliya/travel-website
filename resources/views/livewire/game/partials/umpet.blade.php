@@ -19,7 +19,7 @@
         $status = [
             'ronde' => $room->ronde, 'fase' => $fase, 'sisa' => max(0, round(now()->diffInMilliseconds($U::batas($room), false) / 1000, 1)),
             'ketemu' => array_keys($ketemu), 'tebakan' => $data['tebakan'], 'kejadian' => $data['kejadian'], 'samar' => $data['samar'][$saya->id] ?? null,
-            'sisaTebak' => $data['sisa_tebak'][$saya->id] ?? 0, 'berikut' => $data['berikut'][$saya->id] ?? null,
+            'jedaTebak' => $U::sisaJeda($room, $saya->id), 'berikut' => $data['berikut'][$saya->id] ?? null,
             'ubah' => $fase === 'cari' ? $U::JEDA_UBAH * ($data['ubah_ke'] + 1) : 0, 'tersisa' => count($sembunyi),
         ];
         $config = [
@@ -41,7 +41,7 @@
         ['🔄', 'Tiap ' . $U::JEDA_UBAH . ' detik samaran berubah sendiri dan nggak bisa dipilih. Bentuk berikutnya dikasih tahu, jadi pindah tempat dulu sebelum berubah di depan pencari.'],
         ['🚪', 'Pencari cuma bisa lihat isi ruangan yang dia masuki. Hampir ketahuan? Pencet Kabur buat ngebut lewat pintu lain.'],
         ['🛋️', 'Barang aslinya ditaruh di tempat yang wajar: kursi di meja, pemadam dekat pintu. Yang posisinya aneh patut dicurigai!'],
-        ['🔎', 'Pencari dekati barang yang mencurigakan lalu pencet Tangkap. Salah tebak ngurangin jatah, cuma ada ' . $U::JATAH_TEBAK . '.'],
+        ['🔎', 'Pencari dekati barang yang mencurigakan lalu pencet Tangkap. Salah tebak? Tunggu ' . $U::JEDA_TEBAK . ' detik dulu baru bisa nangkep lagi.'],
         ['🔦', 'Tiap ' . $U::JEDA_SOROT . ' detik daerah tempat orang sembunyi disorot cahaya pink beberapa detik. Orangnya ada di dalam lingkaran, tapi nggak selalu pas di tengah.'],
         ['🏆', 'Ada yang bertahan sampai akhir? Yang selamat menang. Semua ketemu? Pencari yang menang. Main lagi, pencarinya gantian.'],
     ];
@@ -136,9 +136,9 @@
 
             @if ($sayaPencari)
                 <div x-show="fase === 'cari'" x-cloak class="absolute right-4 bottom-4 text-center">
-                    <div class="mb-2 text-xs font-extrabold text-white bg-charcoal-900/85 rounded-full px-3 py-1">Jatah tebak: <span x-text="sisaTebak"></span></div>
-                    <button type="button" @click="tebak()" :disabled="! sasaran" class="tombol-umpet w-28 h-28 rounded-full bg-[#FF5C4D] text-white disabled:bg-stone-400">
-                        <span class="block font-display font-extrabold text-lg leading-tight" x-text="sisaTebak < 1 ? 'Habis' : sasaran ? 'Tangkap!' : 'Dekati barang'"></span>
+                    <div x-show="jedaTebak > 0" class="mb-2 text-xs font-extrabold text-white bg-charcoal-900/85 rounded-full px-3 py-1">Salah tebak, tunggu dulu</div>
+                    <button type="button" @click="tebak()" :disabled="! sasaran || jedaTebak > 0" class="tombol-umpet w-28 h-28 rounded-full bg-[#FF5C4D] text-white disabled:bg-stone-400">
+                        <span class="block font-display font-extrabold text-lg leading-tight" x-text="jedaTebak > 0 ? jedaTebak : sasaran ? 'Tangkap!' : 'Dekati barang'"></span>
                         <span class="block text-xs font-bold" x-show="sasaran" x-text="sasaran"></span>
                     </button>
                 </div>
@@ -184,7 +184,7 @@
 
         @if ($fase === 'hasil' && $hasil)
             <div wire:key="up-hasil-{{ $room->ronde }}" class="hasil-umpet absolute inset-x-3 bottom-3 mx-auto max-w-md rounded-3xl bg-cream-50 border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] p-4 text-center">
-                <h3 class="font-display text-2xl font-extrabold">{{ ['habis' => 'Semua ketemu!', 'jatah' => 'Jatah tebak habis!', 'kabur' => 'Pencarinya kabur'][$hasil['sebab']] ?? 'Waktu habis!' }}</h3>
+                <h3 class="font-display text-2xl font-extrabold">{{ ['habis' => 'Semua ketemu!', 'kabur' => 'Pencarinya kabur'][$hasil['sebab']] ?? 'Waktu habis!' }}</h3>
                 <div class="mt-2 space-y-1 text-sm font-bold">
                     @foreach ($hasil['selamat'] as $id)
                         <p>🙈 {{ $orang($id)?->nama }} selamat jadi {{ strtolower($peta['jenis'][$data['samar'][$id]][0]) }}</p>

@@ -12,6 +12,7 @@ export default function petakUmpet(cfg) {
     let aku = null;
     let batasUbah = 0; // detik ke berapa (sejak mulai dicari) samaran berikutnya berubah
     let kaburLagi = 0;
+    let tebakLagi = 0;
     const tekan = (e) => {
         if (! dunia || e.target.closest?.('input, textarea, [contenteditable]')) return;
         const k = e.key.toLowerCase();
@@ -25,7 +26,7 @@ export default function petakUmpet(cfg) {
     const lepasSemua = () => dunia && Object.keys(dunia.tombol).forEach((k) => (dunia.tombol[k] = false));
 
     return {
-        muat: true, gagal: false, fase: cfg.fase, sisa: 0, samar: cfg.samar, sisaTebak: 0, berikut: '', ubah: 0, jedaKabur: 0, ketemu: false, tersisa: 0,
+        muat: true, gagal: false, fase: cfg.fase, sisa: 0, samar: cfg.samar, jedaTebak: 0, berikut: '', ubah: 0, jedaKabur: 0, ketemu: false, tersisa: 0,
         sasaran: null, pesan: '', nadaPesan: 'info', stik: { x: 0, y: 0 }, pencari: cfg.pencari.includes(cfg.saya),
 
         async init() {
@@ -35,6 +36,7 @@ export default function petakUmpet(cfg) {
                 const sisa = (akhir - performance.now()) / 1000;
                 this.sisa = Math.max(0, Math.ceil(sisa));
                 this.ubah = batasUbah && batasUbah < cfg.waktuCari ? Math.max(0, Math.ceil(sisa - (cfg.waktuCari - batasUbah))) : 0;
+                this.jedaTebak = Math.max(0, Math.ceil((tebakLagi - performance.now()) / 1000));
                 this.jedaKabur = Math.max(0, Math.ceil((kaburLagi - performance.now()) / 1000));
             }, 150);
             this.baca();
@@ -76,7 +78,7 @@ export default function petakUmpet(cfg) {
             mentah = el.dataset.s;
             akhir = performance.now() + st.sisa * 1000;
             this.fase = st.fase;
-            this.sisaTebak = st.sisaTebak;
+            tebakLagi = performance.now() + st.jedaTebak * 1000;
             this.berikut = st.berikut ?? '';
             batasUbah = st.ubah;
             this.ketemu = st.ketemu.includes(cfg.saya);
@@ -99,7 +101,7 @@ export default function petakUmpet(cfg) {
             dunia.samar(jenis);
             this.$wire.aksi('samar', null, { jenis });
         },
-        tebak() { dunia?.tebak(); },
+        tebak() { if (performance.now() >= tebakLagi) dunia?.tebak(); },
         putar() { dunia?.putar(); },
         kabur() {
             if (this.fase !== 'cari' || this.ketemu || performance.now() < kaburLagi || ! dunia?.kabur()) return;

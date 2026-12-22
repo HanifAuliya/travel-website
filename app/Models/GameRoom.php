@@ -82,7 +82,7 @@ class GameRoom extends Model
         ]],
         'umpet' => ['Petak umpet & prop hunt', '3D, sembunyi & cari', '±6 menit sekali main', [
             'Host milih petanya. Pencari tutup mata 45 detik. Yang lain jalan-jalan di ruangan 3D dan menyamar jadi barang: kursi, galon, printer, sampai kucing.',
-            'Pencari keliling, dekati barang yang mencurigakan, lalu pencet Tangkap. Salah tebak ngurangin jatah (cuma 6)!',
+            'Pencari keliling, dekati barang yang mencurigakan, lalu pencet Tangkap. Salah tebak? Tunggu 10 detik dulu baru bisa nangkep lagi.',
             'Tiap 30 detik daerah tempat orang sembunyi disorot cahaya. Ada yang bertahan sampai waktu habis? Yang selamat menang. Semua ketemu? Pencari menang. Main lagi, pencarinya gantian.',
         ]],
         'minoritas' => ['Kebalikan polling', 'Adu nebak pikiran teman', '5–10 menit', [

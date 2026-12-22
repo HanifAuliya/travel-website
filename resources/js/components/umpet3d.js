@@ -524,7 +524,7 @@ export function buatDunia(kanvas, cfg, hook) {
         ...Object.values(orang).filter((o) => bersembunyi(o) && o.samar && kamar[ruangDi(o.x, o.z)].terang).map((o) => ({ x: o.x, z: o.z, b: o.samar, target: o.id, jenis: 'orang' })),
     ];
     const cariSasaran = () => {
-        const boleh = sayaPencari && st.fase === 'cari' && st.sisaTebak > 0;
+        const boleh = sayaPencari && st.fase === 'cari';
         const semua = boleh ? calonSasaran() : [];
         const jarak = (c) => Math.hypot(c.x - me.x, c.z - me.z);
         const tetap = kunciSasaran > t && sasaran ? semua.find((c) => c.b === sasaran.b && jarak(c) < JARAK + 0.4) : null;

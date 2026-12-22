@@ -1547,11 +1547,17 @@ class GameKumpulTest extends TestCase
         $this->assertSame($berikut, $gerak($pencari)->json('s')[$a->id][5]);
         $this->assertSame(1, $room->fresh()->isi('ubah_ke'));
 
-        // Nebak: barang asli ngurangin jatah (sekali per barang), orang harus dekat
+        // Nebak: barang asli bikin nunggu (jeda), termasuk buat nangkep orang, orang harus dekat
         $room->fresh()->aksi($pencari, 'tebak', 0, ['jenis' => 'barang']);
         $room->fresh()->aksi($pencari, 'tebak', 0, ['jenis' => 'barang']);
         $room->fresh()->aksi($b, 'tebak', 1, ['jenis' => 'barang']); // bukan pencari
-        $this->assertSame($U::JATAH_TEBAK - 1, $room->fresh()->isi('sisa_tebak')[$pencari->id]);
+        $this->assertSame([0], $room->fresh()->isi('tebakan'));
+        $this->assertGreaterThan($U::JEDA_TEBAK - 2, $U::sisaJeda($room->fresh(), $pencari->id));
+        $gerak($pencari, ['x' => 6, 'z' => 5]);
+        $room->fresh()->aksi($pencari, 'tebak', 1, ['jenis' => 'barang']);
+        $room->fresh()->aksi($pencari, 'tebak', $a->id, ['jenis' => 'orang']);
+        $this->assertSame([[0], []], [$room->fresh()->isi('tebakan'), $room->fresh()->isi('ketemu')]);
+        $this->travel($U::JEDA_TEBAK + 1)->seconds();
         $gerak($pencari, ['x' => 15, 'z' => 12]);
         $room->fresh()->aksi($pencari, 'tebak', $a->id, ['jenis' => 'orang']);
         $this->assertSame([], $room->fresh()->isi('ketemu'));
@@ -1572,14 +1578,17 @@ class GameKumpulTest extends TestCase
         $this->assertSame(['selesai', 'sembunyi', [$b->id]], [$room->status, $room->isi('pemenang'), $room->isi('pemenang_ids')]);
         $this->lihatSebagai($room, $a)->assertOk()->assertSee("{$b->nama} menang!");
 
-        // Main lagi: jatah tebak habis → langsung ke hasil
+        // Main lagi: salah tebak berkali-kali nggak bikin kalah
         $room->mulai();
         $room = $room->fresh();
         $room->lanjut();
-        for ($i = 0; $i < $U::JATAH_TEBAK; $i++) {
+        for ($i = 0; $i < 10; $i++) {
+            $this->travel($U::JEDA_TEBAK + 1)->seconds();
             $room->fresh()->aksi($o[$room->isi('pencari')[0]], 'tebak', $i, ['jenis' => 'barang']);
         }
-        $this->assertSame('jatah', $room->fresh()->isi('hasil')['sebab']);
+        $this->assertCount(10, $room->fresh()->isi('tebakan'));
+        $this->assertSame('cari', $room->fresh()->fase);
+        $room->fresh()->lanjut();
         $room->fresh()->lanjut();
 
         // Semua yang sembunyi ketemu → pencari menang
