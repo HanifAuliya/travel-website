@@ -1720,6 +1720,192 @@ class GameKumpulTest extends TestCase
         $this->assertSame($isi->count(), $isi->unique()->count());
     }
 
+    public function test_ketahuan_bos_alur_lengkap(): void
+    {
+        $U = \App\Support\Game\Bos::class;
+        [$room, $o] = $this->room('bos', 4);
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('Siapa bosnya?');
+        $this->assertNull($room->mulai());
+        $room = $room->fresh();
+        $bos = $room->isi('bos');
+        $boss = collect($o)->firstWhere('id', $bos);
+        [$a, $b, $c] = collect($o)->where('id', '!=', $bos)->values()->all();
+        $this->assertCount(3, $room->isi('karyawan'));
+        foreach ($o as $p) {
+            $this->lihatSebagai($room, $p)->assertOk()->assertSee('Cara main Jangan Ketahuan Bos')->assertSee($p->id === $bos ? 'Kamu bosnya!' : 'Kamu karyawan teladan')->assertSee('Obrolan room');
+        }
+        $url = '/game/bos/gerak';
+        $this->postJson($url, ['t' => 'ngawur'])->assertForbidden();
+        $this->postJson($url, ['t' => ['x']])->assertForbidden();
+        $kirim = fn ($p, ?string $akt = null, array $isi = []) => $this->postJson($url, ['t' => $U::token($room, $p->id), 'akt' => $akt, ...$isi])->assertOk()->json('k');
+        $jam = fn () => now()->getPreciseTimestamp(3) / 1000;
+        $maju = fn (int $ms) => $this->travel($ms)->milliseconds();
+        $this->travelTo(now()->startOfSecond());
+
+        $this->assertSame(0, $kirim($a, 'hp')['w'][$a->id][0]); // belum mulai
+        $room->fresh()->lanjut();
+        $this->assertSame('kerja', $room->fresh()->fase);
+        $kirim($boss);
+
+        // Santai 2 detik lalu lepas: poinnya aman setelah balik kerja
+        $kirim($a);
+        $this->assertSame('hp', $kirim($a, 'hp')['w'][$a->id][0]);
+        $this->assertSame(0, $kirim($a, 'ngawur')['w'][$a->id][3]);
+        $maju(300);
+        $kirim($a);
+        $this->assertSame(0, $kirim($a)['w'][$a->id][0]);
+        $kirim($a, 'hp');
+        for ($i = 0; $i < 10; $i++) {
+            $maju(200);
+            $kirim($a, 'hp');
+            $kirim($boss);
+        }
+        $this->assertSame(0, $kirim($a)['w'][$a->id][3]);
+        $maju(200);
+        $k = $kirim($a);
+        $this->assertSame(4, $k['w'][$a->id][3]);
+        $this->assertSame('aman', last($k['kejadian'])['j']);
+
+        // Bos nggak bisa ngintip selama belum menoleh, cuma dengar berisiknya
+        $kirim($a, 'hp');
+        $kirim($b, 'tidur');
+        $k = $kirim($boss);
+        $this->assertSame([0, 0, 0], array_slice($k['w'][$b->id], 0, 3));
+        $this->assertGreaterThan(0, $k['berisik']);
+        $this->assertSame(0, $kirim($a, 'hp')['berisik']);
+        $this->assertSame([], $kirim($a, 'hp', ['aksi' => 'tengok'])['tengok']); // karyawan nggak bisa jadi bos
+
+        // Bos menoleh: A lepas di tengah putaran (selamat, laporannya telat 0,4 detik pun tetap dihitung), B masih tidur (ketahuan), C mulai pas dilihat (ketahuan)
+        $kirim($boss, null, ['aksi' => 'tengok']);
+        $this->assertCount(1, $kirim($boss, null, ['aksi' => 'tengok'])['tengok']); // nggak bisa dobel
+        $lihat = $kirim($a, 'hp')['tengok'][0][3];
+        $maju(1000);
+        $kirim($b, 'tidur');
+        $lepas = $jam();
+        $maju(400);
+        $kirim($b, 'tidur');
+        $kirim($a, null, ['w' => $lepas]);
+        $kirim($c, 'ngemil');
+        $maju(300);
+        $kirim($b, 'tidur');
+        $kirim($c, 'ngemil');
+        $this->assertGreaterThan($lihat, $jam());
+        $k = $kirim($boss);
+        $this->assertSame(2, $k['tangkap']);
+        $this->assertSame([0, 1, 1], [$k['w'][$a->id][5], $k['w'][$b->id][5], $k['w'][$c->id][5]]);
+        $this->assertGreaterThan(4, $k['w'][$a->id][3]);
+        $this->assertSame(0, $k['w'][$b->id][3]);
+        $this->assertEqualsCanonicalizing([$b->id, $c->id], array_column($k['kejadian'], 'p'));
+
+        // Dimarahi: nggak bisa santai, dan harus lepas tombol dulu
+        $this->assertSame(0, $kirim($b, 'hp')['w'][$b->id][0]);
+        $maju(4500);
+        $kirim($boss);
+        $this->assertSame(0, $kirim($b, 'hp')['w'][$b->id][0]);
+        $kirim($b);
+        $this->assertSame('hp', $kirim($b, 'hp')['w'][$b->id][0]);
+        $kirim($b);
+        $maju(500);
+
+        // Pura-pura: nggak ada yang ketahuan
+        $kirim($c);
+        $kirim($c, 'tidur');
+        $kirim($boss, null, ['aksi' => 'palsu']);
+        for ($i = 0; $i < 6; $i++) {
+            $maju(250);
+            $kirim($c, 'tidur');
+        }
+        $this->assertSame(2, $kirim($boss)['tangkap']);
+
+        // Lempar kertas: C kaget, telat balik kerja, jadi ketahuan padahal lepasnya cepat
+        $k = $kirim($a, null, ['aksi' => 'lempar']);
+        $this->assertSame('lempar', last($k['kejadian'])['j']);
+        $this->assertSame($c->id, last($k['kejadian'])['k']);
+        $this->assertGreaterThan($jam() + 10, $k['siap']['lempar']);
+        $maju(200);
+        $kirim($boss, null, ['aksi' => 'kilat']);
+        $maju(520);
+        $kirim($c);
+        $maju(900);
+        $k = $kirim($boss);
+        $this->assertSame(3, $k['tangkap']);
+        $this->assertGreaterThan($jam() + 20, $k['siap']['kilat']);
+
+        // HP karyawan putus pas santai: dianggap lepas, poinnya nggak jalan terus
+        $maju(6000);
+        $kirim($boss);
+        $kirim($a);
+        $sebelum = $kirim($a)['w'][$a->id][3];
+        $kirim($a, 'tidur');
+        $maju(400);
+        $kirim($a, 'tidur');
+        $maju(3000);
+        $this->assertSame($sebelum + 2, $kirim($boss)['w'][$a->id][3]);
+
+        // Token permainan lama ditolak & hasil akhir: karyawan terbanyak menang selama bos belum capai target
+        $room->fresh()->lanjut();
+        $room = $room->fresh();
+        $this->assertSame(['selesai', 'karyawan', [$a->id]], [$room->status, $room->isi('pemenang'), $room->isi('pemenang_ids')]);
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee($a->nama . ' paling santai!')->assertSee('Langganan dimarahi')->assertSee('Siapa bosnya?');
+        $lama = $U::token($room, $a->id);
+        $this->travel(2)->seconds();
+        $this->assertNull($room->mulai());
+        $room = $room->fresh();
+        $this->assertNotSame($bos, $room->isi('bos')); // gantian
+        $this->postJson($url, ['t' => $lama])->assertForbidden();
+
+        // Bos capai target → bos menang
+        $room->lanjut();
+        $s = $U::keadaan($room->id);
+        $s['tangkap'] = $U::target($s);
+        $U::gudang()->put("bos:isi:{$room->id}", $s, 3600);
+        $this->travel($U::WAKTU_KERJA + 1)->seconds();
+        $room->fresh()->periksa();
+        $room = $room->fresh();
+        $this->assertSame(['bos', [$room->isi('bos')]], [$room->isi('pemenang'), $room->isi('pemenang_ids')]);
+    }
+
+    public function test_ketahuan_bos_komputer(): void
+    {
+        $U = \App\Support\Game\Bos::class;
+        [$room, $o] = $this->room('bos', 2);
+        $sebagai = function ($p) use ($room) {
+            session(["game.pemain.{$room->id}" => $p->id]);
+
+            return Livewire::test(Main::class, ['room' => $room->fresh()]);
+        };
+        $sebagai($o[1])->call('pilihBos', 'komputer')->assertForbidden();
+        $sebagai($o[0])->call('pilihBos', 'ngawur')->call('pilihBos', 'komputer')->assertOk();
+        $room->fresh()->mulai();
+        $room = $room->fresh();
+        $this->assertSame(0, $room->isi('bos'));
+        $this->assertCount(2, $room->isi('karyawan'));
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('Komputer');
+        $room->lanjut();
+
+        // Bos komputer menoleh sendiri, selalu kasih ancang-ancang, dan yang santai terus pasti ketahuan
+        $gerak = [];
+        for ($i = 0; $i < 150; $i++) {
+            $this->travel(200)->milliseconds();
+            $k = $this->postJson('/game/bos/gerak', ['t' => $U::token($room, $o[0]->id), 'akt' => $i % 3 ? 'hp' : null])->assertOk()->json('k');
+            foreach ($k['tengok'] as $t) {
+                $gerak[$t[0]] = $t;
+            }
+        }
+        $this->assertGreaterThanOrEqual(2, count($gerak));
+        foreach ($gerak as [, $jenis, $s, $a]) {
+            $this->assertEqualsWithDelta($U::GERAK[$jenis][2], $a - $s, 0.01);
+        }
+        $lalu = null;
+        foreach ($gerak as $t) {
+            $this->assertTrue($lalu === null || $t[2] > $lalu[5], 'gerakan bos numpuk');
+            $lalu = $t;
+        }
+
+        // Nilai santai: makin lama makin besar
+        $this->assertSame([6, 15, 27], [$U::nilai('hp', 3), $U::nilai('hp', 6), $U::nilai('hp', 9)]);
+    }
+
     public function test_pindahan_semua_barang_bisa_sampai_truk(): void
     {
         $U = \App\Support\Game\Pindahan::class;

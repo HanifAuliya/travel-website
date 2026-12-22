@@ -12,6 +12,7 @@
         'sandi' => ['bg-[#2B2D42] text-white', 'text-white/75'],
         'angka' => ['bg-[#14101F] text-[#F5C542]', 'text-white/70'],
         'minoritas' => ['bg-[#FF5C8A] text-white', 'text-white/80'],
+        'bos' => ['bg-[#FFD12E] text-charcoal-900', 'text-charcoal-900/80'],
         'pindahan' => ['bg-[#7A5AF8] text-white', 'text-white/90'],
         'dapur' => ['bg-[#FF7A3D] text-white', 'text-white/90'],
         'umpet' => ['bg-[#2BA6A0] text-white', 'text-white/85'],

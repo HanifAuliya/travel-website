@@ -10,6 +10,7 @@ use App\Support\Game\Habisin;
 use App\Support\Game\Juragan;
 use App\Support\Game\Kapal;
 use App\Support\Game\Angka;
+use App\Support\Game\Bos;
 use App\Support\Game\Minoritas;
 use App\Support\Game\Umpet;
 use App\Support\Game\Sandi;
@@ -82,6 +83,11 @@ class GameRoom extends Model
             'Target = rata-rata semua angka × 0,8. Yang paling dekat target selamat, sisanya −1. Sampai −10 tersingkir.',
             'Tiap ada yang tersingkir muncul aturan baru: angka kembar nggak sah, tepat sasaran bikin yang kalah −2, dan pas tinggal berdua: 0 dikalahkan 100.',
         ]],
+        'bos' => ['Lampu merah lampu hijau di kantor', '3D, adu nyali & refleks', '±4 menit sekali main', [
+            'Tahan tombol buat santai: main HP, ngemil, atau tidur. Makin nekat & makin lama, poinnya makin besar. Lepas tombol = pura-pura kerja, poinnya aman.',
+            'Bos sesekali menoleh, kadang cuma pura-pura. Masih santai pas dia lihat? Kena marah di depan semua orang dan poinnya hangus!',
+            'Bosnya bisa salah satu pemain (gantian) atau komputer. Poin santai terbanyak menang, kecuali bosnya berhasil nangkep cukup banyak.',
+        ]],
         'pindahan' => ['Gotong barang bareng, tim lawan tim', '3D, kompak-kompakan', '±7 menit', [
             'Dua tim, dua rumah kembar bertingkat. Gotong sofa, kulkas, sampai piano ke truk masing-masing.',
             'Satu barang diangkat minimal 2 orang dan harus jalan searah. Dorong beda arah di dua ujung buat muter, saling tarik bikin jatuh!',
@@ -129,6 +135,7 @@ class GameRoom extends Model
         'ulartangga' => ['Ular Tangga', '🐍', 2, 'Gantian lempar dadu, bidakmu jalan di papan 1–100. Kena tangga naik, kena kepala ular meluncur turun! Dapat 6 lempar lagi. Yang pertama pas di kotak 100 menang.', UlarTangga::class],
         'kapal' => ['Kapal Hantu', '⛵', 4, 'Jalan keliling kapal pinisi dan kerjain tugas. Tapi ada penyusup di antara awak yang diam-diam nyingkirin orang! Lapor mayat, rapat, lalu voting siapa yang dibuang ke laut.', Kapal::class],
         'angka' => ['Angka 0,8', '🎯', 2, 'Adu baca pikiran! Semua diam-diam pilih angka 0–100. Target = rata-rata × 0,8. Yang paling dekat selamat, sisanya kehilangan nyawa. Sampai −10 tersingkir, dan tiap ada yang tumbang muncul aturan baru.', Angka::class],
+        'bos' => ['Jangan Ketahuan Bos', '😴', 2, 'Pura-pura kerja, padahal main HP, ngemil, atau tidur di kantor 3D! Kumpulin poin santai, tapi begitu bos menoleh semua harus kelihatan kerja. Yang telat kena marah.', Bos::class],
         'pindahan' => ['Pindahan Rumah', '🛋️', 2, 'Dua tim adu pindahan di rumah 3D! Gotong sofa, kasur, sampai piano bareng-bareng lewat pintu sempit dan tangga. Nggak kompak? Nyangkut, atau jatuh.', Pindahan::class],
         'dapur' => ['Dapur Kacau', '🍳', 2, 'Dua tim adu masak di dapur 3D! Potong, masak, cuci piring, lalu antar pesanan sebelum pelanggannya ngambek. Awas gosong, dan awas kulit pisang dari dapur sebelah.', Dapur::class],
         'umpet' => ['Petak Umpet Kantor', '🙈', 2, 'Petak umpet 3D! Menyamar jadi kursi, galon, atau printer, lalu diam di antara barang asli. Pencari harus nebak mana yang palsu. Host bebas milih dari 9 peta, dari kantor sampai rooftop.', Umpet::class],
@@ -181,10 +188,10 @@ class GameRoom extends Model
     public const BISA_ONLINE = ['penyusup'];
 
     /** Game yang ruangannya selalu punya chat melayang (gelembung yang muncul lalu hilang). */
-    public const OBROLAN_MELAYANG = ['habisin', 'ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan'];
+    public const OBROLAN_MELAYANG = ['habisin', 'ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos'];
 
     /** Game papan: di layar lebar halamannya lebih lebar & chat jadi panel di samping papan */
-    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan'];
+    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos'];
 
     public static function buat(string $jenis, bool $online = false): self
     {
@@ -229,8 +236,8 @@ class GameRoom extends Model
             $room->suara()->delete();
             $room->pemain()->update(['hidup' => true, 'peran' => null, 'kata' => null, 'tim' => null]);
             // Yang dibawa ke game berikutnya di room yang sama: kata Penyusup yang udah keluar (biar nggak keulang),
-            // dan pilihan peta + giliran pencari Petak Umpet
-            $bawa = array_intersect_key($room->data ?? [], ['kata_dipakai' => true, 'soal_dipakai' => true, 'umpet' => true]);
+            // pilihan peta + giliran pencari Petak Umpet, dan pilihan + giliran bos
+            $bawa = array_intersect_key($room->data ?? [], ['kata_dipakai' => true, 'soal_dipakai' => true, 'umpet' => true, 'bos_sesi' => true]);
             $room->forceFill(['status' => 'main', 'ronde' => 1, 'data' => $bawa, 'fase_at' => now()]);
 
             return $room->aturan()->mulai($room, $pemain->each->refresh());

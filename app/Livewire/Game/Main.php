@@ -189,6 +189,16 @@ class Main extends Component
         }
     }
 
+    /** Host, Jangan Ketahuan Bos: bosnya pemain (gantian) atau komputer. */
+    public function pilihBos(string $siapa): void
+    {
+        $room = $this->room();
+        abort_unless($this->sayaHost($room), 403);
+        if ($room->status !== 'main' && $room->jenis === 'bos') {
+            \App\Support\Game\Bos::pilihBos($room, $siapa);
+        }
+    }
+
     /** Host: lanjut ke fase berikutnya (atau paksa tutup voting kalau ada yang kelamaan). */
     public function lanjut(): void
     {
