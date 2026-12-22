@@ -1218,6 +1218,13 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
     .avatar-jatuh.turun { opacity: 1; transform: none; }
 }
 
+/* ================================================================ Dapur Kacau (panggung & tombolnya pakai punya Petak Umpet) */
+.kartu-dapur { box-shadow: 0 3px 0 #1E1E1E; animation: kartuDapur .5s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes kartuDapur { from { transform: translateY(-130%) rotate(-8deg); } }
+.kartu-dapur.gawat { animation: gawatDapur .35s ease-in-out infinite; background: #FFE3DE; }
+@keyframes gawatDapur { 25% { transform: rotate(-2deg); } 75% { transform: rotate(2deg); } }
+@media (prefers-reduced-motion: reduce) { .kartu-dapur, .kartu-dapur.gawat { animation: none; } }
+
 /* ================================================================ Petak Umpet Kantor */
 .panggung-umpet { height: min(78vh, 760px); }
 @media (min-width: 1024px) { .panggung-umpet { height: max(32rem, calc(100vh - 13rem)); } }

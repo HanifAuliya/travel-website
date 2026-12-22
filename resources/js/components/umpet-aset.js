@@ -8,7 +8,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 const H = '#2B2D3A'; // hitam lembut
 const P = '#FBF8F2'; // putih hangat
 
-class Rakit {
+export class Rakit {
     constructor() { this.bagian = []; }
 
     tambah(geo, warna, x, y, z, rot = [0, 0, 0], skala = [1, 1, 1]) {
@@ -305,7 +305,7 @@ export function model(jenis) {
 }
 
 // ================================================================ ruangan
-function teksturLantai([jenis, a, b], renderer) {
+export function teksturLantai([jenis, a, b], renderer) {
     const c = document.createElement('canvas');
     c.width = c.height = 512;
     const g = c.getContext('2d');

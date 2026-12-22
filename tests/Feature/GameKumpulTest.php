@@ -1607,6 +1607,119 @@ class GameKumpulTest extends TestCase
         $this->assertEquals([1, 1, 1], array_values($room->fresh()->isi('umpet')['kali']));
     }
 
+    public function test_dapur_kacau_alur_lengkap(): void
+    {
+        $U = \App\Support\Game\Dapur::class;
+        [$room, $o] = $this->room('dapur', 4);
+        $this->assertNull($room->mulai());
+        $room = $room->fresh();
+        $tim = $room->isi('tim');
+        $this->assertSame([1 => 2, 2 => 2], collect($tim)->countBy()->sortKeys()->all());
+        foreach ($o as $p) {
+            $this->lihatSebagai($room, $p)->assertOk()->assertSee('Cara main Dapur Kacau')->assertSee('Kamu Tim ' . $U::TIM[$tim[$p->id]]);
+        }
+        $a = collect($o)->first(fn ($p) => $tim[$p->id] === 1);
+        $b = collect($o)->first(fn ($p) => $tim[$p->id] === 2);
+        $gerak = fn ($p, array $isi = []) => $this->postJson('/game/dapur/gerak', ['t' => $U::token($room, $p->id), ...$isi]);
+        $this->postJson('/game/dapur/gerak', ['t' => 'ngawur'])->assertForbidden();
+        $this->postJson('/game/dapur/gerak', ['t' => ['x']])->assertForbidden();
+
+        $meja = $U::meja();
+        $cari = fn (string $jenis, int $t = 1, int $ke = 0) => collect($meja)->filter(fn ($m) => $m[0] === $jenis && $m[4] === $t)->keys()[$ke];
+        $di = fn ($p, int $i, string $aksi = 'e') => $gerak($p, ['x' => $meja[$i][1], 'z' => $meja[$i][2] + ($meja[$i][2] > 5 ? -0.9 : 0.9), 'aksi' => $aksi, 'i' => $i])->assertOk()->json('k');
+
+        // Belum buka: nggak bisa ngapa-ngapain
+        $this->assertEmpty($di($a, $cari('nasi'))['pegang']);
+        $this->travel(16)->seconds();
+        $room->fresh()->periksa();
+        $this->assertSame('masak', $room->fresh()->fase);
+        $k = $gerak($a)->json('k');
+        $this->assertSame(['nasitelur', 'mietelur'], array_column($k['t'][1]['antri'], 1));
+        $this->assertSame($k['t'][1]['antri'], $k['t'][2]['antri']);
+        // Keadaan yang sama nggak dikirim dua kali
+        $v = $gerak($a)->json('v');
+        $this->assertNull($gerak($a, ['v' => $v])->json('k'));
+
+        // Kejauhan: ditolak
+        $this->assertEmpty($gerak($a, ['x' => 21, 'z' => 5, 'aksi' => 'e', 'i' => $cari('nasi')])->json('k.pegang'));
+        // Nasi & telur dimasak; belum matang nggak bisa diangkat
+        foreach (['nasi', 'telur'] as $n => $bahan) {
+            $this->assertSame($bahan, $di($a, $cari($bahan))['pegang'][$a->id]['j']);
+            $this->assertEmpty($di($a, $cari('kompor', 1, $n))['pegang']);
+        }
+        $this->assertEmpty($di($a, $cari('kompor'))['pegang']);
+        $this->travel(9)->seconds();
+        $this->assertSame([], $di($a, $cari('piring'))['pegang'][$a->id]['isi']);
+        $di($a, $cari('kompor'));
+        $k = $di($a, $cari('kompor', 1, 1));
+        $this->assertSame(['nasi', 'telur'], $k['pegang'][$a->id]['isi']);
+        // Jendela lawan nggak nerima; jendela sendiri nerima, skor naik
+        $this->assertNotEmpty($di($a, $cari('antar', 2))['pegang']);
+        $k = $di($a, $cari('antar'));
+        $this->assertGreaterThanOrEqual(25, $k['t'][1]['skor']);
+        $this->assertEmpty($k['pegang']);
+        $this->assertSame(3, $k['t'][1]['bersih']);
+        // Piringnya balik kotor lalu dicuci
+        $this->travel(7)->seconds();
+        $this->assertSame(1, $gerak($a)->json('k.t.1.kotor'));
+        $k = $di($a, $cari('wastafel'), 'cuci');
+        $this->assertSame([4, 0], [$k['t'][1]['bersih'], $k['t'][1]['kotor']]);
+
+        // Ayam: mentah ditolak kompor, dipotong dulu; kelamaan jadi gosong lalu dibuang
+        $di($b, $cari('ayam', 2));
+        $this->assertNotEmpty($di($b, $cari('kompor', 2))['pegang']);
+        $di($b, $cari('talenan', 2));
+        $this->assertSame(1, $di($b, $cari('talenan', 2), 'potong')['isi'][$cari('talenan', 2)]['s']);
+        $di($b, $cari('talenan', 2));
+        $this->assertEmpty($di($b, $cari('kompor', 2))['pegang']);
+        $this->travel(22)->seconds();
+        $this->assertSame(3, $di($b, $cari('kompor', 2))['pegang'][$b->id]['s']);
+        $this->assertEmpty($di($b, $cari('sampah', 2))['pegang']);
+
+        // Kulit pisang: a naruh, b kepeleset & bawaannya jatuh
+        $di($a, $cari('pisang', 2));
+        $k = $gerak($a, ['x' => 14, 'z' => 7.2, 'a' => 0, 'aksi' => 'lempar'])->json('k');
+        $this->assertCount(1, $k['kulit']);
+        $di($b, $cari('mie', 2));
+        $k = $gerak($b, ['aksi' => 'jatuh', 'i' => $k['kulit'][0][0]])->json('k');
+        $this->assertEmpty($k['kulit']);
+        $this->assertEmpty($k['pegang']);
+
+        // Pesanan kelamaan hangus kena denda
+        $this->travel(81)->seconds();
+        $this->assertContains('lewat', array_column($gerak($b)->json('k.kejadian'), 'j'));
+
+        // Waktu habis: tim skor terbanyak menang
+        $this->travel(301)->seconds();
+        $room->fresh()->periksa();
+        $room = $room->fresh();
+        $this->assertSame('selesai', $room->status);
+        $this->assertSame('1', $room->isi('pemenang'));
+        $this->assertEqualsCanonicalizing(array_keys($tim, 1, true), $room->isi('pemenang_ids'));
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Tim Merah menang!')->assertSee('Tukang gosong');
+        $this->assertEmpty($di($a, $cari('nasi'))['pegang']);
+    }
+
+    public function test_dapur_kacau_menu_bisa_dimasak(): void
+    {
+        $U = \App\Support\Game\Dapur::class;
+        foreach ($U::MENU as [, $isi]) {
+            foreach ($isi as $j) {
+                $this->assertArrayHasKey($j, $U::BAHAN);
+                $this->assertTrue($U::BAHAN[$j][2] || $U::BAHAN[$j][3] > 0);
+            }
+        }
+        // Nggak ada meja yang numpuk dan semua sudut mulai bebas
+        $meja = $U::meja();
+        foreach ($meja as $i => $m) {
+            foreach (array_slice($meja, $i + 1) as $n) {
+                $this->assertTrue(abs($m[1] - $n[1]) >= 0.99 || abs($m[2] - $n[2]) >= 0.99, "$m[0] numpuk $n[0]");
+            }
+        }
+        $isi = collect($U::MENU)->map(fn ($m) => collect($m[1])->sort()->join(','));
+        $this->assertSame($isi->count(), $isi->unique()->count());
+    }
+
     public function test_petak_umpet_host_pilih_peta(): void
     {
         [$room, $o] = $this->room('umpet', 3);
