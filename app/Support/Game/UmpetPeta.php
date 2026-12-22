@@ -32,8 +32,37 @@ class UmpetPeta
         'drum' => ['Drum', '🛢️', 0.34],
     ];
 
+    /**
+     * Tempat wajar tiap barang, yang paling pas duluan. Bentuknya perabot:sisi (sisi kosong = di sampingnya),
+     * atau pojok | dinding | pintu. Perabot yang nggak ada di petanya dilewati.
+     */
+    public const TATA = [
+        'kursi' => ['meja:duduk', 'mejapanjang:kanankiri', 'mejabulat:keliling'],
+        'galon' => ['pantry', 'kulkas', 'rak', 'resepsionis', 'pojok'],
+        'printer' => ['rak', 'dinding'],
+        'tanaman' => ['pojok', 'sofa', 'rak', 'resepsionis', 'akuarium'],
+        'kardus' => ['rakgudang', 'rak', 'pojok', 'rakgudang:depan', 'server'],
+        'sampah' => ['meja', 'pintu', 'pantry', 'bangku', 'pilar'],
+        'laci' => ['meja', 'rakgudang', 'dinding'],
+        'lampu' => ['sofa', 'bangku', 'pojok', 'pigura'],
+        'kipas' => ['sofa', 'server', 'pojok', 'rakgudang'],
+        'dispenser' => ['pantry', 'kulkas', 'pintu', 'dinding'],
+        'koper' => ['sofa', 'bangku', 'resepsionis:depan', 'rakgudang', 'dinding'],
+        'kerucut' => ['mobil:depan', 'pintu', 'pilar', 'rakgudang'],
+        'ember' => ['pantry', 'pohon', 'pojok', 'pilar'],
+        'ban' => ['pojok', 'mobil', 'dinding'],
+        'apar' => ['pintu', 'server', 'pilar'],
+        'beanbag' => ['pojok', 'mejabulat:keliling', 'rak', 'dinding'],
+        'bola' => ['pojok', 'pingpong', 'dinding'],
+        'payung' => ['pintu', 'resepsionis', 'bangku', 'pojok'],
+        'speaker' => ['papan', 'rak', 'pojok', 'dinding'],
+        'kucing' => ['sofa:depan', 'pohon', 'akuarium', 'mobil', 'bangku', 'mejabulat'],
+        'drum' => ['pojok', 'rakgudang', 'dinding'],
+    ];
+
     /** jenis lantai: kayu | ubin | karpet | beton | rumput. perabot: [jenis, x, z, putaran 90° (0–3)].
-     * ruang: [x1, z1, x2, z2] menutup seluruh lantai, dindingnya dihitung sendiri dari sisi yang bersebelahan; pintu: [x, z] titik tengahnya. */
+     * ruang: [x1, z1, x2, z2] menutup seluruh lantai, dindingnya dihitung sendiri dari sisi yang bersebelahan; pintu: [x, z, lebar?] titik tengahnya.
+     * foto: titik tengah (x) susunan foto scrapbook di dinding belakang; pilih yang nggak ketutup rak. */
     public const PETA = [
         'galeri' => [
             'nama' => 'Galeri Kita', 'emoji' => '🖼️', 'ukuran' => [22, 16], 'mulai' => [11, 8], 'jumlah' => 38,
@@ -45,6 +74,7 @@ class UmpetPeta
             ],
             'ruang' => [[0, 0, 7, 8], [0, 8, 7, 16], [7, 0, 15, 5], [7, 5, 15, 11], [7, 11, 15, 16], [15, 0, 22, 6.5], [15, 6.5, 22, 16]],
             'pintu' => [[7, 2.5], [7, 6.5], [7, 9.5], [7, 13.5], [15, 2.5], [15, 8.75], [15, 13.5], [3.5, 8], [18.5, 6.5], [11, 5], [11, 11]],
+            'foto' => [3.5, 11, 18.5],
             'barang' => ['tanaman', 'kursi', 'lampu', 'koper', 'payung', 'speaker', 'beanbag', 'kucing'],
         ],
         'kantor' => [
@@ -59,6 +89,7 @@ class UmpetPeta
             ],
             'ruang' => [[0, 0, 7.6, 8], [0, 8, 7.6, 16], [7.6, 0, 14.4, 6], [7.6, 6, 14.4, 10.5], [7.6, 10.5, 14.4, 16], [14.4, 0, 22, 8], [14.4, 8, 22, 16]],
             'pintu' => [[7.6, 3], [7.6, 7], [7.6, 9.25], [7.6, 13.4], [14.4, 3], [14.4, 7], [14.4, 9.25], [14.4, 13.4], [3.8, 8], [18.2, 8], [11, 6], [11, 10.5]],
+            'foto' => [18.2],
             'barang' => ['kursi', 'galon', 'printer', 'tanaman', 'sampah', 'laci', 'lampu', 'kardus'],
         ],
         'rapat' => [
@@ -72,6 +103,7 @@ class UmpetPeta
             ],
             'ruang' => [[0, 0, 9, 7.2], [9, 0, 20, 6.4], [0, 7.2, 9, 15], [9, 6.4, 20, 10.2], [9, 10.2, 14.4, 15], [14.4, 10.2, 20, 15]],
             'pintu' => [[9, 3], [9, 8.7], [9, 12.9], [6.6, 7.2], [11, 6.4], [17, 6.4], [11.7, 10.2], [17.2, 10.2], [14.4, 12.6]],
+            'foto' => [17.9],
             'barang' => ['kursi', 'galon', 'dispenser', 'tanaman', 'sampah', 'speaker', 'beanbag', 'kucing'],
         ],
         'gudang' => [
@@ -81,10 +113,12 @@ class UmpetPeta
                 ['rakgudang', 3.4, 2.6, 0], ['rakgudang', 6.6, 2.6, 0], ['rakgudang', 15.4, 2.6, 0], ['rakgudang', 18.6, 2.6, 0],
                 ['rakgudang', 3.4, 6, 0], ['rakgudang', 6.6, 6, 0], ['rakgudang', 15.4, 6, 0], ['rakgudang', 18.6, 6, 0],
                 ['rakgudang', 3.4, 9.4, 0], ['rakgudang', 6.6, 9.4, 0], ['rakgudang', 15.4, 9.4, 0], ['rakgudang', 18.6, 9.4, 0],
+                ['rakgudang', 5.4, 12.9, 0], ['rakgudang', 16.6, 12.9, 0],
                 ['meja', 11, 4.6, 0], ['pilar', 11, 8.6, 0], ['meja', 2, 14, 1], ['rak', 21.6, 13.4, 3],
             ],
             'ruang' => [[0, 0, 9, 7.7], [0, 7.7, 9, 16], [9, 0, 13, 6.6], [9, 6.6, 13, 11.2], [9, 11.2, 13, 16], [13, 0, 22, 7.7], [13, 7.7, 22, 16]],
             'pintu' => [[9, 4.3], [9, 10.3], [9, 13.4], [13, 4.3], [13, 10.3], [13, 13.4], [5, 7.7], [17, 7.7], [11, 6.6], [11, 11.2]],
+            'foto' => [11],
             'barang' => ['kardus', 'drum', 'laci', 'kerucut', 'apar', 'ember', 'kipas', 'koper'],
         ],
         'lobi' => [
@@ -97,6 +131,7 @@ class UmpetPeta
             ],
             'ruang' => [[0, 0, 7.4, 9.4], [0, 9.4, 7.4, 15], [7.4, 0, 14.6, 5], [7.4, 5, 14.6, 10], [7.4, 10, 14.6, 15], [14.6, 0, 22, 9.4], [14.6, 9.4, 22, 15]],
             'pintu' => [[7.4, 2.6], [7.4, 7.2], [7.4, 12.6], [14.6, 2.6], [14.6, 7.2], [14.6, 12.6], [2.6, 9.4], [19.4, 9.4], [11, 5], [11, 10]],
+            'foto' => [11],
             'barang' => ['tanaman', 'koper', 'payung', 'sampah', 'lampu', 'kursi', 'apar', 'galon'],
         ],
         'parkir' => [
@@ -107,7 +142,8 @@ class UmpetPeta
                 ['pilar', 8, 5.4, 0], ['pilar', 16, 5.4, 0], ['pilar', 8, 10.6, 0], ['pilar', 16, 10.6, 0],
             ],
             'ruang' => [[0, 0, 8.8, 6.2], [8.8, 0, 15.2, 6.2], [15.2, 0, 24, 6.2], [0, 6.2, 24, 9.8], [0, 9.8, 7, 16], [7, 9.8, 13.6, 16], [13.6, 9.8, 24, 16]],
-            'pintu' => [[4.4, 6.2], [11, 6.2], [18, 6.2], [4.4, 9.8], [12.2, 9.8], [19.2, 9.8], [8.8, 2.6], [15.2, 2.6], [7, 13], [13.6, 13]],
+            'pintu' => [[2.6, 6.2, 2.6], [6.2, 6.2, 2.6], [10.4, 6.2], [13.4, 6.2, 2.6], [18, 6.2], [21, 6.2, 2.6], [2.6, 9.8, 2.6], [9.8, 9.8, 2.6], [17.4, 9.8, 2.6], [21, 9.8, 2.6], [8.8, 2.6], [15.2, 2.6], [7, 13], [13.6, 13]],
+            'foto' => [12],
             'barang' => ['kerucut', 'ban', 'drum', 'apar', 'ember', 'kardus', 'sampah', 'kucing'],
         ],
         'rooftop' => [
@@ -120,6 +156,7 @@ class UmpetPeta
             ],
             'ruang' => [[0, 0, 9.2, 6.6], [0, 6.6, 9.2, 16], [9.2, 0, 12.8, 5.4], [9.2, 5.4, 12.8, 10.6], [9.2, 10.6, 12.8, 16], [12.8, 0, 22, 9.4], [12.8, 9.4, 22, 16]],
             'pintu' => [[9.2, 2.6], [9.2, 8.4], [9.2, 13.4], [12.8, 2.8], [12.8, 7.6], [12.8, 13.4], [4.4, 6.6], [17.4, 9.4], [11, 5.4], [11, 10.6]],
+            'foto' => [17],
             'barang' => ['tanaman', 'beanbag', 'payung', 'ember', 'lampu', 'kucing', 'kursi', 'speaker'],
         ],
         'santai' => [
@@ -132,6 +169,7 @@ class UmpetPeta
             ],
             'ruang' => [[0, 0, 7, 7.6], [0, 7.6, 7, 15], [7, 0, 13, 5], [7, 5, 13, 10], [7, 10, 13, 15], [13, 0, 20, 7.6], [13, 7.6, 20, 15]],
             'pintu' => [[7, 2.8], [7, 6.3], [7, 8.8], [7, 12.6], [13, 2.8], [13, 6.3], [13, 8.8], [13, 12.6], [3.5, 7.6], [16.5, 7.6], [10, 5], [10, 10]],
+            'foto' => [16.5],
             'barang' => ['beanbag', 'bola', 'speaker', 'kipas', 'tanaman', 'kucing', 'lampu', 'kursi'],
         ],
         'server' => [
@@ -145,6 +183,7 @@ class UmpetPeta
             ],
             'ruang' => [[0, 0, 7.4, 5], [0, 5, 7.4, 9], [0, 9, 7.4, 14], [7.4, 0, 12.6, 4.4], [7.4, 4.4, 12.6, 9.6], [7.4, 9.6, 12.6, 14], [12.6, 0, 20, 5], [12.6, 5, 20, 9], [12.6, 9, 20, 14]],
             'pintu' => [[7.4, 2.6], [7.4, 7], [7.4, 11.4], [12.6, 2.6], [12.6, 7], [12.6, 11.4], [1.4, 5], [1.4, 9], [18.6, 5], [18.6, 9], [10, 4.4], [10, 9.6]],
+            'foto' => [10],
             'barang' => ['kipas', 'apar', 'printer', 'kardus', 'laci', 'kursi', 'galon', 'speaker'],
         ],
     ];
@@ -164,12 +203,12 @@ class UmpetPeta
                         continue;
                     }
                     $garis = $b[$s];
-                    $lubang = array_filter(array_map(fn ($p) => abs($p[$s] - $garis) < 0.01 && $p[$o] > $dari && $p[$o] < $sampai ? $p[$o] : null, $pintu), fn ($v) => $v !== null);
+                    $lubang = array_filter(array_map(fn ($p) => abs($p[$s] - $garis) < 0.01 && $p[$o] > $dari && $p[$o] < $sampai ? [$p[$o], ($p[2] ?? self::LEBAR_PINTU) / 2] : null, $pintu));
                     sort($lubang);
                     $potong = [];
-                    foreach ($lubang as $tengah) {
-                        $potong[] = [$dari, $tengah - self::LEBAR_PINTU / 2];
-                        $dari = $tengah + self::LEBAR_PINTU / 2;
+                    foreach ($lubang as [$tengah, $separuh]) {
+                        $potong[] = [$dari, $tengah - $separuh];
+                        $dari = $tengah + $separuh;
                     }
                     foreach ([...$potong, [$dari, $sampai]] as [$p, $q]) {
                         if ($q - $p > 0.05) {
@@ -214,33 +253,125 @@ class UmpetPeta
         return true;
     }
 
-    /** Tebar barang asli secara acak: [[jenis, x, z, sudut], …]. Lebih suka nempel dinding / perabot, kayak kantor beneran. */
+    /** Semua tempat wajar buat satu jenis barang di peta ini: [[x, z, sudut, urutan aturan], …] */
+    private static function tempatWajar(string $peta, string $jenis): array
+    {
+        $info = self::PETA[$peta];
+        $r = self::BARANG[$jenis][2];
+        $acak = fn (float $a, float $b) => $a + ($b - $a) * mt_rand() / mt_getrandmax();
+        $hasil = [];
+        foreach (self::TATA[$jenis] as $ke => $aturan) {
+            [$perabot, $sisi] = explode(':', $aturan . ':');
+            if ($perabot === 'pojok' || $perabot === 'dinding') {
+                foreach ($info['ruang'] as [$x1, $z1, $x2, $z2]) {
+                    $j = $r + self::TEBAL / 2 + 0.06;
+                    if ($perabot === 'pojok') {
+                        array_push($hasil, [$x1 + $j, $z1 + $j, 0, $ke], [$x2 - $j, $z1 + $j, 0, $ke], [$x1 + $j, $z2 - $j, M_PI / 2, $ke], [$x2 - $j, $z2 - $j, -M_PI / 2, $ke]);
+
+                        continue;
+                    }
+                    for ($x = $x1 + 1.4; $x < $x2 - 1; $x += 1.5) {
+                        array_push($hasil, [$x, $z1 + $j, 0, $ke], [$x, $z2 - $j, M_PI, $ke]);
+                    }
+                    for ($z = $z1 + 1.4; $z < $z2 - 1; $z += 1.5) {
+                        array_push($hasil, [$x1 + $j, $z, M_PI / 2, $ke], [$x2 - $j, $z, -M_PI / 2, $ke]);
+                    }
+                }
+            } elseif ($perabot === 'pintu') {
+                $j = $r + self::TEBAL / 2 + 0.06;
+                foreach ($info['pintu'] as $p) {
+                    [$x, $z] = $p;
+                    $sebelah = ($p[2] ?? self::LEBAR_PINTU) / 2 + $r + 0.15;
+                    $tegak = (bool) array_filter($info['ruang'], fn ($q) => abs($q[0] - $x) < 0.01 && $z > $q[1] && $z < $q[3]);
+                    foreach ([-1, 1] as $s) {
+                        foreach ([-1, 1] as $t) {
+                            $hasil[] = $tegak ? [$x + $s * $j, $z + $t * $sebelah, $s * M_PI / 2, $ke] : [$x + $t * $sebelah, $z + $s * $j, $s > 0 ? 0 : M_PI, $ke];
+                        }
+                    }
+                }
+            } else {
+                [$l, $d] = self::PERABOT[$perabot];
+                $titik = match ($sisi) { // [x, z, sudut] dilihat dari perabotnya
+                    'duduk' => [[0, -$d / 2 - $r - 0.04, 0]],
+                    'kanankiri' => array_merge(...array_map(fn ($x) => [[$x, -$d / 2 - $r - 0.04, 0], [$x, $d / 2 + $r + 0.04, M_PI]], [-1.35, 0, 1.35])),
+                    'keliling' => array_map(fn ($a) => [-sin($a) * ($l / 2 + $r + 0.04), -cos($a) * ($l / 2 + $r + 0.04), $a], [0, M_PI / 2, M_PI, -M_PI / 2]),
+                    'depan' => [[$acak(-$l / 2 + $r, $l / 2 - $r), $d / 2 + $r + 0.1, 0]],
+                    default => [[-$l / 2 - $r - 0.08, $r - $d / 2 + 0.02, 0], [$l / 2 + $r + 0.08, $r - $d / 2 + 0.02, 0]], // samping
+                };
+                foreach ($info['perabot'] as [$p, $px, $pz, $putar]) {
+                    if ($p !== $perabot) {
+                        continue;
+                    }
+                    [$sin, $cos] = [sin($putar * M_PI / 2), cos($putar * M_PI / 2)];
+                    foreach ($titik as [$x, $z, $a]) {
+                        $hasil[] = [$px + $x * $cos + $z * $sin, $pz - $x * $sin + $z * $cos, $a + $putar * M_PI / 2, $ke];
+                    }
+                }
+            }
+        }
+
+        return array_values(array_filter($hasil, function ($t) use ($peta, $info, $r) {
+            foreach ($info['pintu'] as $p) {
+                if (hypot($t[0] - $p[0], $t[1] - $p[1]) < ($p[2] ?? self::LEBAR_PINTU) / 2 + 0.2 + $r / 2) {
+                    return false; // jangan ngalangin pintu
+                }
+            }
+
+            return self::kosong($peta, $t[0], $t[1], $r + 0.02) && hypot($t[0] - $info['mulai'][0], $t[1] - $info['mulai'][1]) > 1.5;
+        }));
+    }
+
+    /**
+     * Taruh barang asli di tempat yang wajar (lihat TATA): [[jenis, x, z, sudut], …].
+     * Nggak semua tempat diisi, jadi yang sembunyi masih kebagian posisi yang meyakinkan.
+     */
     public static function tebar(string $peta): array
     {
         $info = self::PETA[$peta];
-        [$l, $d] = $info['ukuran'];
         $acak = fn (float $a, float $b) => $a + ($b - $a) * mt_rand() / mt_getrandmax();
-        $hasil = [];
-        for ($coba = 0; $coba < 4000 && count($hasil) < $info['jumlah']; $coba++) {
-            $jenis = $info['barang'][count($hasil) % count($info['barang'])]; // rata: tiap jenis ada beberapa
-            $r = self::BARANG[$jenis][2];
-            $x = $acak(0.5, $l - 0.5);
-            $z = $acak(0.5, $d - 0.5);
-            if (! self::kosong($peta, $x, $z, $r + 0.08) || hypot($x - $info['mulai'][0], $z - $info['mulai'][1]) < 1.9) {
-                continue;
-            }
-            if (mt_rand(0, 99) < 65 && self::kosong($peta, $x, $z, $r + 0.75)) {
-                continue; // di tengah-tengah: jarang
-            }
-            foreach ($hasil as [$j, $x2, $z2]) {
-                if (hypot($x - $x2, $z - $z2) < $r + self::BARANG[$j][2] + 0.3) {
-                    continue 2;
+        $calon = [];
+        foreach ($info['barang'] as $jenis) {
+            $calon[$jenis] = collect(self::tempatWajar($peta, $jenis))->sortBy(fn ($t) => $t[3] + $acak(0, 1.6))->values()->all();
+        }
+        $ruang = fn ($x, $z) => collect($info['ruang'])->search(fn ($q) => $x >= $q[0] && $x <= $q[2] && $z >= $q[1] && $z <= $q[3]);
+        $hasil = $isi = [];
+        // Kursi duluan: sebagian besar meja ada kursinya, sisanya sengaja kosong
+        $kursi = (int) round(count($calon['kursi'] ?? []) * 0.6);
+        while (array_filter($calon) && count($hasil) < $info['jumlah']) {
+            foreach ($kursi-- > 0 ? ['kursi'] : $info['barang'] as $jenis) {
+                while ($t = array_shift($calon[$jenis])) {
+                    $kamar = $ruang($t[0], $t[1]) . $jenis;
+                    if (($isi[$kamar] ?? 0) >= ($jenis === 'kursi' ? 6 : 2)) {
+                        continue; // satu ruangan jangan kebanyakan barang yang sama
+                    }
+                    foreach ($hasil as [$j, $x, $z]) {
+                        if (hypot($t[0] - $x, $t[1] - $z) < self::BARANG[$jenis][2] + self::BARANG[$j][2] + 0.12) {
+                            continue 2;
+                        }
+                    }
+                    $isi[$kamar] = ($isi[$kamar] ?? 0) + 1;
+                    $miring = $jenis === 'kursi' ? 0.25 : ($jenis === 'kucing' ? 3 : 0.07);
+                    $hasil[] = [$jenis, round($t[0], 2), round($t[1], 2), round($t[2] + $acak(-$miring, $miring), 2)];
+                    break;
+                }
+                if (count($hasil) >= $info['jumlah']) {
+                    break;
                 }
             }
-            $hasil[] = [$jenis, round($x, 2), round($z, 2), round($acak(0, 2 * M_PI), 2)];
         }
 
         return $hasil;
+    }
+
+    /** "dekat meja / di pojok": petunjuk buat yang sembunyi, sesuai perabot yang ada di peta ini. */
+    public static function cocok(string $peta, string $jenis): string
+    {
+        $ada = array_column(self::PETA[$peta]['perabot'], 0);
+        $nama = ['mejapanjang' => 'meja rapat', 'mejabulat' => 'meja bulat', 'rakgudang' => 'rak gudang', 'server' => 'lemari server', 'pohon' => 'pot besar', 'pigura' => 'papan foto', 'papan' => 'papan tulis', 'pingpong' => 'meja pingpong'];
+
+        return collect(self::TATA[$jenis])->map(fn ($a) => explode(':', $a)[0])
+            ->filter(fn ($p) => in_array($p, ['pojok', 'dinding', 'pintu'], true) || in_array($p, $ada, true))->unique()->take(2)
+            ->map(fn ($p) => $p === 'pojok' ? 'di pojok' : ($p === 'dinding' ? 'nempel dinding' : 'dekat ' . ($nama[$p] ?? $p)))->implode(' / ');
     }
 
     /** Semua yang dibutuhkan HP buat menggambar peta. */
@@ -251,6 +382,7 @@ class UmpetPeta
         return [
             'kunci' => $peta, ...$info, 'halangan' => self::halangan($peta), 'tembok' => self::tembok($peta),
             'jenis' => collect($info['barang'])->mapWithKeys(fn ($j) => [$j => self::BARANG[$j]])->all(),
+            'cocok' => collect($info['barang'])->mapWithKeys(fn ($j) => [$j => self::cocok($peta, $j)])->all(),
         ];
     }
 }

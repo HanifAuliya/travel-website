@@ -1437,6 +1437,19 @@ class GameKumpulTest extends TestCase
                 array_push($antri, [$i + 1, $j], [$i - 1, $j], [$i, $j + 1], [$i, $j - 1]);
             }
             $barang = $P::tebar($kunci);
+            // Tata letak masuk akal: kursi selalu menghadap meja, nggak ada yang ngalangin pintu, tiap barang punya petunjuk
+            foreach ($barang as [$jenis, $x, $z, $a]) {
+                foreach ($info['pintu'] as [$px, $pz]) {
+                    $this->assertGreaterThan(0.95, hypot($x - $px, $z - $pz), "$kunci: $jenis ngalangin pintu");
+                }
+                if ($jenis === 'kursi') {
+                    [$dx, $dz] = [$x + sin($a) * 0.75, $z + cos($a) * 0.75];
+                    $this->assertNotEmpty(array_filter($perabot, fn ($q, $n) => str_starts_with($info['perabot'][$n][0], 'meja') && $dx > $q[0] && $dx < $q[2] && $dz > $q[1] && $dz < $q[3], ARRAY_FILTER_USE_BOTH), "$kunci: kursi $x,$z nggak menghadap meja");
+                }
+            }
+            foreach ($info['barang'] as $jenis) {
+                $this->assertNotSame('', $P::cocok($kunci, $jenis));
+            }
             $this->assertGreaterThanOrEqual($info['jumlah'] * 0.85, count($barang), "$kunci: barangnya kurang");
             $this->assertCount(count($info['barang']), array_unique(array_column($barang, 0)));
             foreach ($barang as [$jenis, $x, $z]) {

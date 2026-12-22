@@ -349,7 +349,7 @@ function teksturLantai([jenis, a, b], renderer) {
  * tempat: [x, y, z, sisi, putar, miring]. Muncul pelan-pelan setelah fotonya siap (opacity diatur dari umpet3d.js).
  */
 function pajang(scene, tempat, foto, renderer) {
-    const n = Math.min(foto.length, 25);
+    const n = Math.min(foto.length, tempat.length, 25);
     const kolom = Math.ceil(Math.sqrt(n));
     const S = 384;
     const kanvas = document.createElement('canvas');
@@ -402,7 +402,13 @@ export function ruangan(scene, peta, bahan, renderer, foto = []) {
     const r = new Rakit();
     const adaFoto = foto.length > 0;
     const galeri = peta.kunci === 'galeri' && adaFoto;
-    const tempat = []; // tempat pajang foto
+    // Tempat pajang foto. Susunannya sengaja sedikit & rapi: satu foto besar diapit empat foto kecil, dengan lampu sorot di atasnya.
+    const tempat = [];
+    const susun = (x) => {
+        tempat.push([x, 1.68, 0.05, 1.5, 0]);
+        [-1.23, 1.23].forEach((dx) => [2.085, 1.275].forEach((y) => tempat.push([x + dx, y, 0.05, 0.69, 0])));
+        r.k(1.1, 0.05, 0.05, '#C9A227', x, 2.56, 0.2, 0.02).k(0.05, 0.05, 0.2, '#C9A227', x, 2.56, 0.1, 0.02);
+    };
     const T = peta.atap ? 2.8 : 1.1; // rooftop: pagar rendah
     const w = peta.dinding;
     r.k(L + 0.6, 0.5, D + 0.6, new THREE.Color(w).multiplyScalar(0.72), L / 2, -0.52, D / 2, 0.12); // alas, kayak rumah boneka
@@ -414,23 +420,34 @@ export function ruangan(scene, peta, bahan, renderer, foto = []) {
         const n = Math.floor(L / 4);
         for (let i = 0; i < n; i++) {
             const x = (L / n) * (i + 0.5);
-            if (galeri) {
-                tempat.push([x - 0.95, 1.75, 0.03, 1.55, 0], [x + 0.95, 1.75, 0.03, 1.55, 0]);
-            } else if (i % 3 === 1 && adaFoto) {
-                tempat.push([x - 0.8, 1.8, 0.03, 1.4, 0], [x + 0.8, 1.8, 0.03, 1.4, 0]);
-            } else if (i % 3 === 1) {
+            if (galeri || (adaFoto && peta.foto.some((f) => Math.abs(f - x) < 2.8))) continue; // dindingnya dipakai foto
+            if (i % 3 === 1) {
                 r.k(0.95, 0.7, 0.04, ['#FF8A5B', '#8E6CEF', '#3FA796', '#F5B700'][i % 4], x, 1.45, 0.02, 0.02).k(0.6, 0.07, 0.02, P, x, 1.9, 0.045, 0.01).k(0.4, 0.07, 0.02, P, x, 1.75, 0.045, 0.01);
             } else {
                 r.k(2.1, 1.2, 0.06, P, x, 1.15, 0.01, 0.03).k(1.92, 1.02, 0.04, kaca, x, 1.24, 0.03, 0.02).k(0.06, 1.05, 0.05, P, x, 1.22, 0.04, 0.01).k(2.2, 0.06, 0.18, P, x, 1.1, 0.08, 0.02);
             }
         }
-        r.t(0.32, 0.32, 0.05, H, 0.03, 1.8, D * 0.35, [0, 0, Math.PI / 2], 28).t(0.28, 0.28, 0.06, P, 0.03, 1.795, D * 0.35, [0, 0, Math.PI / 2], 28).k(0.02, 0.18, 0.03, H, 0.07, 1.82, D * 0.35).k(0.02, 0.03, 0.14, H, 0.07, 1.81, D * 0.35 + 0.06);
-        r.k(0.06, 2.1, 1.1, '#A9713F', L - 0.02, 0, D * 0.55, 0.02).b(0.05, '#F5C542', L - 0.07, 1.05, D * 0.55 - 0.42).k(0.03, 0.16, 0.5, '#3FA35B', L - 0.03, 2.25, D * 0.55, 0.01);
-        for (let z = 1.6; z < D - 0.9; z += 1.9) { // dinding samping, kecuali yang kena jam & pintu
-            if (Math.abs(z - D * 0.35) > 1) tempat.push([0.04, 1.6, z, 1.25, Math.PI / 2]);
-            if (Math.abs(z - D * 0.55) > 1.25) tempat.push([L - 0.04, 1.6, z, 1.25, -Math.PI / 2]);
+        if (! galeri) r.t(0.32, 0.32, 0.05, H, 0.03, 1.8, D * 0.35, [0, 0, Math.PI / 2], 28).t(0.28, 0.28, 0.06, P, 0.03, 1.795, D * 0.35, [0, 0, Math.PI / 2], 28).k(0.02, 0.18, 0.03, H, 0.07, 1.82, D * 0.35).k(0.02, 0.03, 0.14, H, 0.07, 1.81, D * 0.35 + 0.06);
+        if (! galeri) r.k(0.06, 2.1, 1.1, '#A9713F', L - 0.02, 0, D * 0.55, 0.02).b(0.05, '#F5C542', L - 0.07, 1.05, D * 0.55 - 0.42).k(0.03, 0.16, 0.5, '#3FA35B', L - 0.03, 2.25, D * 0.55, 0.01);
+        if (adaFoto) peta.foto.forEach(susun);
+        if (galeri) { // dinding samping: tiga foto sejajar di tengah tiap ruangan
+            peta.ruang.forEach(([a, b, c, d]) => {
+                const z = (b + d) / 2;
+                [-1.2, 0, 1.2].forEach((s) => {
+                    if (a === 0) tempat.push([0.05, 1.68, z + s, 1, Math.PI / 2]);
+                    if (c === L) tempat.push([L - 0.05, 1.68, z + s, 1, -Math.PI / 2]);
+                });
+            });
         }
     } else {
+        if (adaFoto) { // jemuran foto di pagar
+            const x = peta.foto[0];
+            r.k(4.3, 0.025, 0.025, '#8A5A34', x, 0.98, 0.07, 0.01);
+            for (let i = -2; i <= 2; i++) {
+                tempat.push([x + i * 0.82, 0.6, 0.06, 0.68, 0]);
+                r.k(0.05, 0.12, 0.05, '#F5C542', x + i * 0.82, 0.92, 0.08, 0.01);
+            }
+        }
         // Rooftop: gedung-gedung kota di kejauhan
         const kota = ['#F6B79B', '#E89BA8', '#B99BD0', '#F3CFA0'];
         for (let i = 0; i < 16; i++) {
@@ -444,9 +461,9 @@ export function ruangan(scene, peta, bahan, renderer, foto = []) {
         for (let i = 0; i < 6; i++) r.k(1.1, 0.012, 0.12, '#F5C400', 3 + i * 3.6, 0, 8, 0.004);
     }
     // Keset di tiap pintu, biar jalan keluarnya gampang kelihatan
-    for (const [x, z] of peta.pintu) {
+    for (const [x, z, lebar = 1.6] of peta.pintu) {
         const tegak = peta.ruang.some((q) => Math.abs(q[0] - x) < 0.01 && z > q[1] && z < q[3]);
-        r.k(tegak ? 0.7 : 1.3, 0.02, tegak ? 1.3 : 0.7, peta.aksen, x, 0, z, 0.008);
+        r.k(tegak ? 0.7 : lebar - 0.3, 0.02, tegak ? lebar - 0.3 : 0.7, peta.aksen, x, 0, z, 0.008);
     }
     const kulit = new THREE.Mesh(r.jadi(), bahan);
     kulit.receiveShadow = true;
@@ -466,13 +483,7 @@ export function ruangan(scene, peta, bahan, renderer, foto = []) {
                 q.b(0.2, i % 2 ? '#62B568' : '#57A95E', l > t ? s : 0, 0.88, l > t ? 0 : s);
             }
         }
-        const panjang = Math.max(l, t);
-        const jumlah = panjang < 0.8 ? 0 : Math.max(1, Math.floor(panjang / 1.3));
-        for (let i = 0; i < jumlah; i++) {
-            const s = ((i + 0.5) / jumlah) * panjang;
-            if (l > t) tempat.push([a + s, 0.53, d + (peta.atap ? 0.02 : 0.08), 0.74, 0]);
-            else tempat.push([c + 0.02, 0.53, b + s, 0.74, Math.PI / 2], [a - 0.02, 0.53, b + s, 0.74, -Math.PI / 2]);
-        }
+        if (galeri && l > 2) tempat.push([(a + c) / 2, 0.53, d + 0.02, 0.74, 0]); // sekat lain dibiarkan polos
         const m = new THREE.Mesh(q.jadi(), bahan);
         m.position.set((a + c) / 2, 0, (b + d) / 2);
         m.castShadow = m.receiveShadow = true;

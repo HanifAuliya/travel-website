@@ -77,7 +77,7 @@ export default function petakUmpet(cfg) {
             akhir = performance.now() + st.sisa * 1000;
             this.fase = st.fase;
             this.sisaTebak = st.sisaTebak;
-            this.berikut = st.berikut ? `${st.berikut[1]} ${st.berikut[0]}` : '';
+            this.berikut = st.berikut ?? '';
             batasUbah = st.ubah;
             this.ketemu = st.ketemu.includes(cfg.saya);
             this.tersisa = st.tersisa;
@@ -91,6 +91,8 @@ export default function petakUmpet(cfg) {
             tPesan = setTimeout(() => (this.pesan = ''), 2400);
         },
 
+        namaBarang(j) { const b = cfg.peta.jenis[j]; return b ? `${b[1]} ${b[0]}` : ''; },
+        cocok(j) { return cfg.peta.cocok[j] ? `Cocoknya ${cfg.peta.cocok[j]}` : ''; },
         nyamar(jenis) {
             if (! dunia || jenis === this.samar || this.fase !== 'sembunyi') return;
             this.samar = jenis;

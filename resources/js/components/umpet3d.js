@@ -92,11 +92,11 @@ export function buatDunia(kanvas, cfg, hook) {
         scene.add(m);
         return { m, x: (a + c) / 2, z: (b + d) / 2, terang: true, nyala: 1 };
     });
-    const pintuKamar = peta.pintu.map(([x, z]) => ({ x, z, kamar: [...new Set([[-0.3, 0], [0.3, 0], [0, -0.3], [0, 0.3]].map(([p, q]) => ruangDi(x + p, z + q)))] }));
+    const pintuKamar = peta.pintu.map(([x, z, lebar = 1.6]) => ({ x, z, dekat: lebar / 2 + 0.15, kamar: [...new Set([[-0.3, 0], [0.3, 0], [0, -0.3], [0, 0.3]].map(([p, q]) => ruangDi(x + p, z + q)))] }));
     const nyalakan = (dt) => {
         const batas = sayaPencari && st.fase === 'cari';
         const lihat = batas ? new Set([ruangDi(me.x, me.z)]) : null;
-        if (batas) pintuKamar.forEach((p) => { if (Math.hypot(p.x - me.x, p.z - me.z) < 0.95) p.kamar.forEach((k) => lihat.add(k)); });
+        if (batas) pintuKamar.forEach((p) => { if (Math.hypot(p.x - me.x, p.z - me.z) < p.dekat) p.kamar.forEach((k) => lihat.add(k)); });
         kamar.forEach((k, i) => {
             const terang = ! batas || lihat.has(i);
             if (terang && ! k.terang) bunyi(420, 0.16, 'sine', 0.05, 0, 840);
