@@ -29,7 +29,7 @@ class Umpet extends Aturan
     public const JATAH_TEBAK = 6;
 
     /** Pas dicari, samaran berubah sendiri tiap sekian detik (nggak bisa dipilih). */
-    public const JEDA_UBAH = 60;
+    public const JEDA_UBAH = 90;
 
     /** Tiap sekian detik yang sembunyi "cekikikan" (goyang + bunyi). */
     public const JEDA_CEKIKIK = 20;
