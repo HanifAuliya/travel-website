@@ -24,6 +24,15 @@
         'juragan' => ['bg-[#1E1E1E] text-white', 'text-white/75'],
         'kapal' => ['bg-[#1B3A5C] text-white', 'text-white/75'],
     ];
+    // Kelompok di halaman pilihan; di tiap kelompok yang baru duluan
+    $TIM = \App\Models\GameRoom::TIM;
+    $BARU = \App\Models\GameRoom::BARU;
+    $urut = collect($JENIS)->sortBy(fn ($g, $kode) => ($i = array_search($kode, $BARU, true)) === false ? 99 : $i);
+    [$gameTim, $gameSendiri] = $urut->partition(fn ($g, $kode) => in_array($kode, $TIM, true));
+    $kelompok = [
+        ['tim', '🤝', 'Main tim', 'dibagi dua tim, menang bareng kalah bareng', $gameTim],
+        ['sendiri', '🙋', 'Main sendiri-sendiri', 'nggak ada pembagian tim, tiap orang buat dirinya sendiri', $gameSendiri],
+    ];
     $miring = ['-rotate-1', 'rotate-1', 'rotate-[0.5deg]', '-rotate-[0.5deg]', 'rotate-1', '-rotate-1'];
 @endphp
 <main class="px-4 sm:px-8 pt-8 pb-20">
@@ -42,15 +51,39 @@
             <div class="grid lg:grid-cols-12 gap-8 items-start">
                 <div class="lg:col-span-8">
                     <div class="text-[11px] font-extrabold tracking-widest text-stone-500 mb-3">1 · MAU MAIN APA?</div>
+
+                    {{-- Game baru: daftar ringkas, langsung bisa dipilih --}}
+                    <section aria-labelledby="judul-baru" class="rounded-3xl bg-white border-2 border-charcoal-900 shadow-[5px_5px_0_#1E1E1E] p-4 sm:p-5">
+                        <h2 id="judul-baru" class="font-display text-2xl font-extrabold">✨ Game baru</h2>
+                        <ul class="mt-3 grid sm:grid-cols-2 gap-2">
+                            @foreach ($BARU as $kode)
+                                <li>
+                                    <button type="button" wire:click="pilihJenis('{{ $kode }}')" wire:key="baru-{{ $kode }}" class="w-full flex items-center gap-3 text-left rounded-xl border-2 border-charcoal-900 bg-cream-50 hover:bg-mustard-300 px-3 py-2 transition-colors">
+                                        <span class="shrink-0 w-10 h-10 rounded-lg border-2 border-charcoal-900 grid place-items-center text-2xl {{ $gaya[$kode][0] }}">{{ $JENIS[$kode][1] }}</span>
+                                        <span class="flex-1 min-w-0 font-display font-extrabold leading-tight">{{ $JENIS[$kode][0] }}</span>
+                                        <span class="shrink-0 text-xs font-extrabold text-stone-600">{{ in_array($kode, $TIM, true) ? '🤝 Tim' : '🙋 Sendiri' }}</span>
+                                    </button>
+                                </li>
+                            @endforeach
+                        </ul>
+                    </section>
+
+                    @foreach ($kelompok as [$idKelompok, $ikonKelompok, $judulKelompok, $ketKelompok, $isiKelompok])
+                    <section aria-labelledby="judul-{{ $idKelompok }}" class="mt-10">
+                    <h2 id="judul-{{ $idKelompok }}" class="font-display text-3xl font-extrabold">{{ $ikonKelompok }} {{ $judulKelompok }}</h2>
+                    <p class="text-sm font-semibold text-stone-600 mb-4">{{ $isiKelompok->count() }} game · {{ $ketKelompok }}</p>
                     <div class="grid sm:grid-cols-2 gap-5">
-                        @foreach ($JENIS as $kode => [$nama, $emoji, $min, $ringkasan])
+                        @foreach ($isiKelompok as $kode => [$nama, $emoji, $min, $ringkasan])
                             @php [$mirip, $kategori, $durasi] = $KENALAN[$kode]; @endphp
                             <button type="button" wire:click="pilihJenis('{{ $kode }}')" wire:key="pilih-{{ $kode }}"
                                     class="group tempel-masuk text-left rounded-3xl p-5 border-2 border-charcoal-900 shadow-[5px_5px_0_#1E1E1E] transition-transform hover:-translate-y-1.5 hover:rotate-0 hover:shadow-[7px_9px_0_#1E1E1E] {{ $gaya[$kode][0] }} {{ $miring[$loop->index % 6] }}"
                                     style="--i: {{ $loop->index }}">
                                 <div class="flex items-start justify-between gap-3">
                                     <span class="text-5xl inline-block transition-transform group-hover:scale-110 group-hover:-rotate-6">{{ $emoji }}</span>
-                                    <span class="shrink-0 px-2.5 py-1 rounded-lg bg-white text-charcoal-900 text-[11px] font-extrabold border-2 border-charcoal-900 rotate-2">mirip {{ $mirip }}</span>
+                                    <span class="flex flex-col items-end gap-1.5">
+                                        @if (in_array($kode, $BARU, true))<span class="px-2.5 py-1 rounded-lg bg-[#D93A2B] text-white text-[11px] font-extrabold border-2 border-charcoal-900 -rotate-2">✨ BARU</span>@endif
+                                        <span class="px-2.5 py-1 rounded-lg bg-white text-charcoal-900 text-[11px] font-extrabold border-2 border-charcoal-900 rotate-2">mirip {{ $mirip }}</span>
+                                    </span>
                                 </div>
                                 <div class="font-display text-2xl font-extrabold mt-2">{{ $nama }}</div>
                                 <div class="flex flex-wrap gap-1.5 mt-1.5">
@@ -66,6 +99,8 @@
                             </button>
                         @endforeach
                     </div>
+                    </section>
+                    @endforeach
                 </div>
 
                 <div class="lg:col-span-4 space-y-8">

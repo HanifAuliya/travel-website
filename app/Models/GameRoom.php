@@ -208,6 +208,12 @@ class GameRoom extends Model
     /** Game yang bisa dimainkan online (tanpa ketemu): petunjuk diketik & ada obrolan di room. */
     public const BISA_ONLINE = ['penyusup'];
 
+    /** Game tim lawan tim; sisanya main sendiri-sendiri. Dipakai buat ngelompokin halaman pilihan game. */
+    public const TIM = ['galon', 'pindahan', 'dapur', 'sandi', 'gaya'];
+
+    /** Game yang dikasih label BARU & dipajang paling atas di halaman pilihan (yang terbaru duluan). */
+    public const BARU = ['wabah', 'kursi', 'galon', 'bos', 'pindahan', 'dapur', 'umpet'];
+
     /** Game yang ruangannya selalu punya chat melayang (gelembung yang muncul lalu hilang). */
     public const OBROLAN_MELAYANG = ['habisin', 'ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon'];
 

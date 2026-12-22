@@ -1720,6 +1720,20 @@ class GameKumpulTest extends TestCase
         $this->assertSame($isi->count(), $isi->unique()->count());
     }
 
+    public function test_halaman_pilihan_dikelompokkan(): void
+    {
+        $R = \App\Models\GameRoom::class;
+        $this->assertSame([], array_diff([...$R::TIM, ...$R::BARU], array_keys($R::JENIS)));
+        $html = $this->get('/game')->assertOk()->assertSeeInOrder(['Game baru', 'Main tim', 'Main sendiri-sendiri'])->getContent();
+        [, $tim, $sendiri] = preg_split('/id="judul-(?:tim|sendiri)"/', $html);
+        foreach ($R::JENIS as $kode => $g) {
+            // Tiap game tampil tepat sekali sebagai kartu, di kelompok yang benar
+            $this->assertSame(1, substr_count($html, "wire:key=\"pilih-$kode\""), $kode);
+            $this->assertStringContainsString("wire:key=\"pilih-$kode\"", in_array($kode, $R::TIM, true) ? $tim : $sendiri);
+            $this->assertSame(in_array($kode, $R::BARU, true) ? 1 : 0, substr_count($html, "wire:key=\"baru-$kode\""), $kode);
+        }
+    }
+
     /** Room game arena yang udah mulai: [room, orang, kirim, taruh, jam] */
     private function arena(string $jenis, int $n): array
     {
