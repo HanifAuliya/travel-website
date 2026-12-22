@@ -1757,7 +1757,7 @@ class GameKumpulTest extends TestCase
         $room = $room->fresh();
         $tim = $room->isi('tim');
         foreach ($o as $p) {
-            $this->lihatSebagai($room, $p)->assertOk()->assertSee('Cara main Pindahan Rumah')->assertSee('Kamu Tim ' . $U::TIM[$tim[$p->id]]);
+            $this->lihatSebagai($room, $p)->assertOk()->assertSee('Cara main Pindahan Rumah')->assertSee('Obrolan room')->assertDontSee('Chat tim')->assertSee('Kamu Tim ' . $U::TIM[$tim[$p->id]]);
         }
         [$a, $b] = collect($o)->filter(fn ($p) => $tim[$p->id] === 1)->values()->all();
         $c = collect($o)->first(fn ($p) => $tim[$p->id] === 2);

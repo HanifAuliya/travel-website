@@ -140,7 +140,7 @@ class Obrolan extends Component
         return view($this->panel ? 'livewire.game.obrolan-panel' : 'livewire.skd.obrolan', [
             'sayaId' => $saya?->id, 'bolehTulis' => $this->bolehTulis($saya),
             'judul' => $this->tim === null ? '💬 Obrolan room' : '🔒 Chat tim',
-            'kosong' => $this->tim === null ? 'Belum ada obrolan. Ledekin juragan lain di sini 😈' : 'Diskusi bareng timmu di sini, tim lawan nggak bisa baca 🤫', 'batas' => GameObrolan::BATAS_HURUF, 'cepat' => self::CEPAT[\App\Models\GameRoom::query()->whereKey($this->roomId)->value('jenis')] ?? self::CEPAT['habisin'],
+            'kosong' => $this->tim === null ? 'Belum ada obrolan. Ledekin yang lain di sini 😈' : 'Diskusi bareng timmu di sini, tim lawan nggak bisa baca 🤫', 'batas' => GameObrolan::BATAS_HURUF, 'cepat' => self::CEPAT[\App\Models\GameRoom::query()->whereKey($this->roomId)->value('jenis')] ?? self::CEPAT['habisin'],
         ]);
     }
 }

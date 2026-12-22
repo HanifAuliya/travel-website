@@ -181,18 +181,8 @@
 @endif
 
 </div>
-<aside class="mt-6 lg:mt-0 lg:sticky lg:top-28" x-data="{ tab: @js($sayaTim ? 'tim' : 'semua') }">
-    @if ($sayaTim)
-        <div class="hidden lg:flex gap-1.5 mb-2">
-            <button type="button" @click="tab = 'tim'" :class="tab === 'tim' ? '{{ $W[$sayaTim]['bg'] }} text-white' : 'bg-white'" class="flex-1 px-3 py-1.5 rounded-xl border-2 border-charcoal-900 text-sm font-extrabold">🔒 Tim {{ $U::TIM[$sayaTim] }}</button>
-            <button type="button" @click="tab = 'semua'" :class="tab === 'semua' ? 'bg-charcoal-900 text-white' : 'bg-white'" class="flex-1 px-3 py-1.5 rounded-xl border-2 border-charcoal-900 text-sm font-extrabold">💬 Semua</button>
-        </div>
-        <div x-show="tab === 'tim'" class="lg:h-[calc(100vh-13rem)]">
-            <livewire:game.obrolan :room-id="$room->id" :panel="true" :tim="$sayaTim" :key="'obrolan-tim-' . $room->id . '-' . $saya->id . '-' . $sayaTim" />
-        </div>
-    @endif
-    <div x-show="tab === 'semua'" class="hidden lg:block lg:h-[calc(100vh-13rem)]">
-        <livewire:game.obrolan :room-id="$room->id" :panel="true" :key="'obrolan-panel-' . $room->id . '-' . $saya->id" />
-    </div>
+{{-- Satu chat untuk semua orang; di HP pakai tombol chat melayang dari main.blade --}}
+<aside class="hidden lg:block lg:sticky lg:top-28 lg:h-[calc(100vh-10rem)]">
+    <livewire:game.obrolan :room-id="$room->id" :panel="true" :key="'obrolan-panel-' . $room->id . '-' . $saya->id" />
 </aside>
 </div>
