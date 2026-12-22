@@ -9,10 +9,13 @@ export default function petakUmpet(cfg) {
     let tPesan = null;
     let kotakStik = null;
     let selesai = false;
+    let aku = null;
+    let batasUbah = 0; // detik ke berapa (sejak mulai dicari) samaran berikutnya berubah
+    let kaburLagi = 0;
     const tekan = (e) => {
         if (! dunia || e.target.closest?.('input, textarea, [contenteditable]')) return;
         const k = e.key.toLowerCase();
-        if (e.type === 'keydown' && k === ' ') { e.preventDefault(); if (! e.repeat) dunia.tebak(); return; }
+        if (e.type === 'keydown' && k === ' ') { e.preventDefault(); if (! e.repeat) aku.pencari ? aku.tebak() : aku.kabur(); return; }
         if (e.type === 'keydown' && k === 'r' && ! e.repeat) dunia.putar();
         if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) {
             dunia.tombol[k] = e.type === 'keydown';
@@ -22,11 +25,18 @@ export default function petakUmpet(cfg) {
     const lepasSemua = () => dunia && Object.keys(dunia.tombol).forEach((k) => (dunia.tombol[k] = false));
 
     return {
-        muat: true, gagal: false, fase: cfg.fase, sisa: 0, samar: cfg.samar, sisaTebak: 0, sisaGanti: 0, ketemu: false, tersisa: 0,
+        muat: true, gagal: false, fase: cfg.fase, sisa: 0, samar: cfg.samar, sisaTebak: 0, berikut: '', ubah: 0, jedaKabur: 0, ketemu: false, tersisa: 0,
         sasaran: null, pesan: '', nadaPesan: 'info', stik: { x: 0, y: 0 }, pencari: cfg.pencari.includes(cfg.saya),
 
         async init() {
-            jam = setInterval(() => { this.baca(); this.sisa = Math.max(0, Math.ceil((akhir - performance.now()) / 1000)); }, 150);
+            aku = this;
+            jam = setInterval(() => {
+                this.baca();
+                const sisa = (akhir - performance.now()) / 1000;
+                this.sisa = Math.max(0, Math.ceil(sisa));
+                this.ubah = batasUbah && batasUbah < cfg.waktuCari ? Math.max(0, Math.ceil(sisa - (cfg.waktuCari - batasUbah))) : 0;
+                this.jedaKabur = Math.max(0, Math.ceil((kaburLagi - performance.now()) / 1000));
+            }, 150);
             this.baca();
             window.addEventListener('keydown', tekan);
             window.addEventListener('keyup', tekan);
@@ -67,7 +77,8 @@ export default function petakUmpet(cfg) {
             akhir = performance.now() + st.sisa * 1000;
             this.fase = st.fase;
             this.sisaTebak = st.sisaTebak;
-            this.sisaGanti = st.sisaGanti;
+            this.berikut = st.berikut ? `${st.berikut[1]} ${st.berikut[0]}` : '';
+            batasUbah = st.ubah;
             this.ketemu = st.ketemu.includes(cfg.saya);
             this.tersisa = st.tersisa;
             if (st.samar) this.samar = st.samar;
@@ -81,13 +92,17 @@ export default function petakUmpet(cfg) {
         },
 
         nyamar(jenis) {
-            if (! dunia || jenis === this.samar || this.ketemu || (this.fase === 'cari' && this.sisaGanti < 1)) return;
+            if (! dunia || jenis === this.samar || this.fase !== 'sembunyi') return;
             this.samar = jenis;
             dunia.samar(jenis);
             this.$wire.aksi('samar', null, { jenis });
         },
         tebak() { dunia?.tebak(); },
         putar() { dunia?.putar(); },
+        kabur() {
+            if (this.fase !== 'cari' || this.ketemu || performance.now() < kaburLagi || ! dunia?.kabur()) return;
+            kaburLagi = performance.now() + cfg.jedaKabur * 1000;
+        },
 
         stikMulai(e) {
             kotakStik = this.$refs.stik.getBoundingClientRect();

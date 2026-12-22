@@ -21,12 +21,13 @@
         $status = [
             'ronde' => $room->ronde, 'fase' => $fase, 'sisa' => max(0, round(now()->diffInMilliseconds($U::batas($room), false) / 1000, 1)),
             'ketemu' => array_keys($ketemu), 'tebakan' => $data['tebakan'], 'kejadian' => $data['kejadian'], 'samar' => $data['samar'][$saya->id] ?? null,
-            'sisaTebak' => $data['sisa_tebak'][$saya->id] ?? 0, 'sisaGanti' => $U::JATAH_GANTI - ($data['ganti'][$saya->id] ?? 0), 'tersisa' => count($sembunyi),
+            'sisaTebak' => $data['sisa_tebak'][$saya->id] ?? 0, 'berikut' => $peta['jenis'][$data['berikut'][$saya->id] ?? ''] ?? null,
+            'ubah' => $fase === 'cari' ? $U::JEDA_UBAH * ($data['ubah_ke'] + 1) : 0, 'tersisa' => count($sembunyi),
         ];
         $config = [
             'saya' => $saya->id, 'token' => $U::token($room, $saya->id), 'url' => route('game.umpet.gerak'), 'ronde' => $room->ronde, 'fase' => $fase,
             'peta' => $peta, 'barang' => $data['barang'], 'pencari' => $pencari, 'samar' => $data['samar'][$saya->id] ?? null, 'jari' => \App\Support\Game\UmpetPeta::JARI,
-            'waktuCari' => $U::WAKTU_CARI, 'jedaCekikik' => $U::JEDA_CEKIKIK,
+            'waktuCari' => $U::WAKTU_CARI, 'jedaCekikik' => $U::JEDA_CEKIKIK, 'jedaKabur' => $U::JEDA_KABUR,
             // Pencari nggak dikasih posisi yang sembunyi dari sini; nanti dari endpoint gerak setelah fase cari
             'awal' => (object) collect($U::posisi($room->id, $sayaPencari ? $pencari : $urutan))->map(fn ($p) => [$p['x'], $p['z'], $p['a']])->all(),
             'orang' => collect($urutan)->filter(fn ($id) => $orang($id) && ! $orang($id)->keluar)->mapWithKeys(function ($id) use ($orang, $tokoh, $saya, $WARNA, $urutan) {
@@ -37,7 +38,9 @@
         ];
     }
     $caraMain = [
-        ['🙈', 'Pencari tutup mata ' . $U::WAKTU_SEMBUNYI . ' detik. Yang lain jalan, pilih barang, lalu diam di tempat yang masuk akal.'],
+        ['🙈', 'Pencari tutup mata ' . $U::WAKTU_SEMBUNYI . ' detik. Yang lain pilih mau jadi barang apa, lalu ngumpet di salah satu ruangan.'],
+        ['🔄', 'Tiap ' . $U::JEDA_UBAH . ' detik samaran berubah sendiri dan nggak bisa dipilih. Bentuk berikutnya dikasih tahu, jadi pindah tempat dulu sebelum berubah di depan pencari.'],
+        ['🚪', 'Pencari cuma bisa lihat isi ruangan yang dia masuki. Hampir ketahuan? Pencet Kabur buat ngebut lewat pintu lain.'],
         ['🔎', 'Pencari dekati barang yang mencurigakan lalu pencet Tangkap. Salah tebak ngurangin jatah, cuma ada ' . $U::JATAH_TEBAK . '.'],
         ['🤭', 'Tiap ' . $U::JEDA_CEKIKIK . ' detik yang sembunyi cekikikan: barangnya goyang dan bunyi. Pasang kuping!'],
         ['🏆', 'Tiap tangkapan +2. Bertahan sampai akhir +3, ketahuan di paruh akhir +1. Semua kebagian jadi pencari, petanya ganti terus.'],
@@ -62,7 +65,7 @@
                         <li class="flex gap-3 items-start"><span class="shrink-0 text-2xl leading-none">{{ $ikon }}</span><span>{{ $teks }}</span></li>
                     @endforeach
                 </ul>
-                <p class="mt-4 text-xs font-bold text-stone-600">Komputer: WASD / panah buat jalan, Spasi buat nangkep, R buat muter badan. HP: pakai stik di kiri bawah.</p>
+                <p class="mt-4 text-xs font-bold text-stone-600">Komputer: WASD / panah buat jalan, Spasi buat nangkep (pencari) atau kabur (yang sembunyi), R buat muter badan. HP: pakai stik di kiri bawah.</p>
                 <button type="button" @click="tutup()" class="mt-5 w-full py-3 rounded-2xl bg-[#2BA6A0] text-white font-display font-extrabold text-lg border-2 border-charcoal-900 shadow-[0_5px_0_#1E1E1E] active:translate-y-1 active:shadow-[0_1px_0_#1E1E1E]">Ngerti, sembunyi!</button>
             </div>
         </div>
@@ -116,6 +119,7 @@
                 <div class="rounded-2xl bg-charcoal-900/85 text-white px-3 py-2">
                     <div class="font-display font-extrabold text-sm leading-tight">{{ $peta['emoji'] }} {{ $peta['nama'] }}</div>
                     <div class="text-xs font-bold text-white/75">Ronde {{ $room->ronde }}/{{ $jumlahRonde }} · <span x-text="tersisa"></span> sembunyi</div>
+                    @if ($sayaPencari)<div x-show="fase === 'cari' && ubah > 0" class="text-xs font-bold text-[#FFD666]">Semua berubah dalam <span class="tabular-nums" x-text="ubah"></span> dtk</div>@endif
                 </div>
                 <div class="rounded-2xl px-3 py-2 text-white font-display font-extrabold text-2xl leading-none tabular-nums" :class="sisa <= 10 && fase === 'cari' ? 'bg-red-600 detak-umpet' : 'bg-charcoal-900/85'" x-text="sisa" aria-label="Sisa detik"></div>
             </div>
@@ -148,14 +152,26 @@
                     </div>
                 </div>
             @else
-                <div x-show="fase !== 'hasil' && ! ketemu" x-cloak class="absolute right-3 bottom-3 left-36 flex flex-col items-end gap-2 pointer-events-none">
-                    <div class="text-xs font-extrabold text-white bg-charcoal-900/85 rounded-full px-3 py-1" x-text="fase === 'sembunyi' ? 'Pilih samaran, cari tempat, lalu diam' : `Jangan gerak! Bisa ganti samaran ${sisaGanti}× lagi`"></div>
+                <div x-show="fase === 'sembunyi'" x-cloak class="absolute right-3 bottom-3 left-36 flex flex-col items-end gap-2 pointer-events-none">
+                    <div class="text-xs font-extrabold text-white bg-charcoal-900/85 rounded-full px-3 py-1">Pilih mau jadi apa, lalu cari ruangan</div>
                     <div class="flex flex-wrap justify-end gap-1.5 pointer-events-auto max-w-[19rem]">
                         @foreach ($peta['jenis'] as $j => [$nama, $ikon])
-                            <button type="button" @click="nyamar('{{ $j }}')" :disabled="fase === 'cari' && sisaGanti < 1" title="{{ $nama }}" aria-label="Nyamar jadi {{ $nama }}"
-                                    class="tombol-samar w-11 h-11 rounded-xl bg-white text-2xl leading-none disabled:opacity-50" :class="samar === '{{ $j }}' && 'dipakai'">{{ $ikon }}</button>
+                            <button type="button" @click="nyamar('{{ $j }}')" title="{{ $nama }}" aria-label="Nyamar jadi {{ $nama }}"
+                                    class="tombol-samar w-11 h-11 rounded-xl bg-white text-2xl leading-none" :class="samar === '{{ $j }}' && 'dipakai'">{{ $ikon }}</button>
                         @endforeach
                         <button type="button" @click="putar()" title="Putar badan" class="tombol-samar h-11 px-3 rounded-xl bg-[#FFD666] font-extrabold text-sm">Putar</button>
+                    </div>
+                </div>
+                <div x-show="fase === 'cari' && ! ketemu" x-cloak class="absolute right-4 bottom-4 left-36 flex flex-col items-end gap-2 pointer-events-none">
+                    <div x-show="ubah > 0" class="rounded-2xl px-3 py-1.5 text-right text-white" :class="ubah <= 10 ? 'bg-red-600 detak-umpet' : 'bg-charcoal-900/85'">
+                        <div class="text-xs font-bold">Berubah dalam <span class="tabular-nums" x-text="ubah"></span> dtk jadi</div>
+                        <div class="font-display font-extrabold leading-tight" x-text="berikut"></div>
+                    </div>
+                    <div class="flex items-end gap-2 pointer-events-auto">
+                        <button type="button" @click="putar()" title="Putar badan" class="tombol-samar h-11 px-3 rounded-xl bg-[#FFD666] font-extrabold text-sm">Putar</button>
+                        <button type="button" @click="kabur()" :disabled="jedaKabur > 0" class="tombol-umpet w-24 h-24 rounded-full bg-[#2BA6A0] text-white disabled:bg-stone-500">
+                            <span class="block font-display font-extrabold text-lg leading-tight" x-text="jedaKabur > 0 ? jedaKabur : 'Kabur!'"></span>
+                        </button>
                     </div>
                 </div>
                 <div x-show="ketemu && fase === 'cari'" x-cloak class="absolute right-3 bottom-3 rounded-2xl bg-charcoal-900/85 text-white text-sm font-bold px-4 py-2">Kamu udah ketahuan, jalan-jalan aja sambil nonton 👻</div>

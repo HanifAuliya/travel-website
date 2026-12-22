@@ -1398,6 +1398,32 @@ class GameKumpulTest extends TestCase
             [$l, $d] = $info['ukuran'];
             [$mx, $mz] = $info['mulai'];
             $this->assertTrue($P::kosong($kunci, $mx, $mz, 1.25), "$kunci: tempat mulai ketutup perabot");
+            // Ruangan nutup seluruh lantai, perabot nggak nembus dinding, pintu nggak kehalang
+            $this->assertEqualsWithDelta($l * $d, collect($info['ruang'])->sum(fn ($r) => ($r[2] - $r[0]) * ($r[3] - $r[1])), 0.01, "$kunci: ruangan bolong / tumpuk");
+            $perabot = array_slice($P::halangan($kunci), 0, count($info['perabot']));
+            foreach ($P::tembok($kunci) as [$a, $b, $c, $e]) {
+                foreach ($perabot as $n => [$a2, $b2, $c2, $e2]) {
+                    $this->assertFalse($a < $c2 && $c > $a2 && $b < $e2 && $e > $b2, "$kunci: {$info['perabot'][$n][0]} nembus dinding");
+                }
+            }
+            $sambung = [];
+            foreach ($info['pintu'] as [$x, $z]) {
+                $this->assertTrue($P::kosong($kunci, $x, $z, 0.6), "$kunci: pintu $x,$z kehalang");
+                $sambung[] = array_keys(array_filter($info['ruang'], fn ($r) => $x >= $r[0] - 0.01 && $x <= $r[2] + 0.01 && $z >= $r[1] - 0.01 && $z <= $r[3] + 0.01));
+                $this->assertCount(2, end($sambung), "$kunci: pintu $x,$z nggak nyambungin 2 ruangan");
+            }
+            // Selalu ada jalan memutar: satu pintu dijaga pun semua ruangan masih bisa didatangi
+            foreach (array_keys($sambung) as $jaga) {
+                $kena = [0];
+                for ($k = 0; $k < count($info['ruang']); $k++) {
+                    foreach ($sambung as $n => $dua) {
+                        if ($n !== $jaga && array_intersect($dua, $kena)) {
+                            $kena = array_unique([...$kena, ...$dua]);
+                        }
+                    }
+                }
+                $this->assertCount(count($info['ruang']), $kena, "$kunci: pintu ke-$jaga satu-satunya jalan");
+            }
             // Telusuri lantai dari tempat mulai: semua lantai kosong harus bisa didatangi
             $s = 0.2;
             $bisa = [];
@@ -1438,7 +1464,7 @@ class GameKumpulTest extends TestCase
         $pencari = $o[$room->isi('pencari')[0]];
         [$a, $b] = $o->except($pencari->id)->values()->all();
         $this->lihatSebagai($room, $pencari)->assertOk()->assertSee('petakUmpet', false)->assertSee('tutup mata dulu');
-        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Pilih samaran')->assertDontSee('tutup mata dulu')->assertSee('Cara main Petak Umpet Kantor');
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Pilih mau jadi apa')->assertDontSee('tutup mata dulu')->assertSee('Cara main Petak Umpet Kantor');
 
         // Endpoint gerak: token salah ditolak; pencari yang tutup mata nggak bisa gerak & nggak lihat yang sembunyi
         $gerak = fn ($p, array $isi = []) => $this->postJson('/game/umpet/gerak', ['t' => $U::token($room, $p->id), 'r' => $room->fresh()->ronde, ...$isi]);
@@ -1451,7 +1477,7 @@ class GameKumpulTest extends TestCase
         $gerak($a, ['r' => 99, 'x' => 7, 'z' => 7]); // kiriman ronde lain diabaikan
         $this->assertEquals(5, $U::posisi($room->id, [$a->id])[$a->id]['x']);
 
-        // Samaran: cuma barang di peta ini, bebas pas sembunyi, maksimal 2× pas dicari
+        // Samaran: cuma barang di peta ini, bebas dipilih pas sembunyi, terkunci pas dicari
         $jenis = \App\Support\Game\UmpetPeta::PETA[$room->isi('peta')]['barang'];
         $room->aksi($a, 'samar', null, ['jenis' => 'naga']);
         $this->assertContains($room->fresh()->isi('samar')[$a->id], $jenis);
@@ -1466,8 +1492,20 @@ class GameKumpulTest extends TestCase
         foreach ([0, 1, 2] as $i) {
             $room->fresh()->aksi($a, 'samar', null, ['jenis' => $jenis[$i]]);
         }
-        $this->assertSame($jenis[1], $room->fresh()->isi('samar')[$a->id]);
-        $this->assertSame($jenis[1], $gerak($pencari)->json('s')[$a->id][5]);
+        $this->assertSame($jenis[3], $room->fresh()->isi('samar')[$a->id]);
+        $this->assertSame($jenis[3], $gerak($pencari)->json('s')[$a->id][5]);
+
+        // Tiap menit berubah sendiri jadi bentuk yang sudah diumumkan (cuma ke orangnya)
+        $berikut = $room->fresh()->isi('berikut')[$a->id];
+        $this->assertNotSame($jenis[3], $berikut);
+        $room->fresh()->periksa();
+        $this->assertSame($jenis[3], $room->fresh()->isi('samar')[$a->id]);
+        $this->travel($U::JEDA_UBAH + 1)->seconds();
+        $room->fresh()->periksa();
+        $room->fresh()->periksa();
+        $this->assertSame($berikut, $room->fresh()->isi('samar')[$a->id]);
+        $this->assertSame($berikut, $gerak($pencari)->json('s')[$a->id][5]);
+        $this->assertSame(1, $room->fresh()->isi('ubah_ke'));
 
         // Nebak: barang asli ngurangin jatah (sekali per barang), orang harus dekat
         $room->fresh()->aksi($pencari, 'tebak', 0, ['jenis' => 'barang']);

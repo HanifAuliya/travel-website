@@ -384,16 +384,43 @@ export function ruangan(scene, peta, bahan, renderer) {
         for (let i = 0; i <= 6; i++) [3, 13].forEach((z) => r.k(0.09, 0.012, 4.4, P, 0.8 + i * 3.6, 0, z, 0.004));
         for (let i = 0; i < 6; i++) r.k(1.1, 0.012, 0.12, '#F5C400', 3 + i * 3.6, 0, 8, 0.004);
     }
+    // Keset di tiap pintu, biar jalan keluarnya gampang kelihatan
+    for (const [x, z] of peta.pintu) {
+        const tegak = peta.ruang.some((q) => Math.abs(q[0] - x) < 0.01 && z > q[1] && z < q[3]);
+        r.k(tegak ? 0.7 : 1.3, 0.02, tegak ? 1.3 : 0.7, peta.aksen, x, 0, z, 0.008);
+    }
     const kulit = new THREE.Mesh(r.jadi(), bahan);
     kulit.receiveShadow = true;
     scene.add(kulit);
 
-    return peta.perabot.map(([jenis, x, z, putar]) => {
+    // Dinding antar-ruangan: rendah, biar dari kamera atas isinya tetap kelihatan. Di rooftop jadi pagar tanaman.
+    const tembok = peta.tembok.map(([a, b, c, d]) => {
+        const [l, t] = [c - a, d - b];
+        const q = new Rakit();
+        if (peta.atap) {
+            q.k(l, 0.95, t, w, 0, 0, 0, 0.03).k(l + 0.06, 0.09, t + 0.06, peta.aksen, 0, 0.93, 0, 0.03).k(l + 0.03, 0.12, t + 0.03, peta.aksen, 0, 0, 0, 0.01);
+        } else {
+            q.k(l, 0.85, t + (l > t ? 0.12 : 0), '#4E9E55', 0, 0.06, 0, 0.05).k(l + 0.04, 0.14, t + 0.04, '#C98F5E', 0, 0, 0, 0.02);
+            const n = Math.max(1, Math.round(Math.max(l, t) / 0.55));
+            for (let i = 0; i < n; i++) {
+                const s = ((i + 0.5) / n - 0.5) * Math.max(l, t);
+                q.b(0.2, i % 2 ? '#62B568' : '#57A95E', l > t ? s : 0, 0.88, l > t ? 0 : s);
+            }
+        }
+        const m = new THREE.Mesh(q.jadi(), bahan);
+        m.position.set((a + c) / 2, 0, (b + d) / 2);
+        m.castShadow = m.receiveShadow = true;
+        m.userData.tembok = true;
+        scene.add(m);
+        return m;
+    });
+
+    return tembok.concat(peta.perabot.map(([jenis, x, z, putar]) => {
         const m = new THREE.Mesh(model(jenis), bahan);
         m.position.set(x, 0, z);
         m.rotation.y = putar * Math.PI / 2;
         m.castShadow = m.receiveShadow = true;
         scene.add(m);
         return m;
-    });
+    }));
 }

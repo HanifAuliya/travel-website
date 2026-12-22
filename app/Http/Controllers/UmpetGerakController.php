@@ -32,7 +32,7 @@ class UmpetGerakController extends Controller
             [$l, $d] = $info['ukuran'];
             Umpet::simpanPosisi($room, $id, [
                 'x' => round(max(0, min($l, (float) $request->input('x'))), 2), 'z' => round(max(0, min($d, (float) $request->input('z'))), 2),
-                'a' => is_numeric($a = $request->input('a')) ? round(fmod((float) $a, 2 * M_PI), 2) : 0, 'g' => $request->boolean('g') ? 1 : 0,
+                'a' => is_numeric($a = $request->input('a')) ? round(fmod((float) $a, 2 * M_PI), 2) : 0, 'g' => in_array($request->input('g'), [1, 2], true) ? $request->input('g') : 0, // 2 = lagi ngebut
                 'w' => is_numeric($w = $request->input('w')) && abs($w - microtime(true)) < 3 ? (float) $w : microtime(true),
             ]);
         }

@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Cache;
 
 /**
  * Petak Umpet Kantor: yang sembunyi menyamar jadi barang kantor, pencari nebak barang mana yang palsu.
+ * Samaran dipilih pas sembunyi, lalu berubah sendiri tiap JEDA_UBAH detik jadi harus pindah-pindah ruangan.
  * Tiap orang kebagian jadi pencari sekali, tiap ronde petanya beda.
  *
  * Fase: sembunyi (pencari tutup mata) → cari → hasil → ronde berikutnya.
@@ -20,18 +21,21 @@ class Umpet extends Aturan
 {
     public const WAKTU_SEMBUNYI = 25;
 
-    public const WAKTU_CARI = 100;
+    public const WAKTU_CARI = 180;
 
     public const WAKTU_HASIL = 10;
 
     /** Jatah nebak tiap pencari per ronde (yang benar nggak ngurangin). */
     public const JATAH_TEBAK = 6;
 
-    /** Jatah ganti samaran pas udah dicari. */
-    public const JATAH_GANTI = 2;
+    /** Pas dicari, samaran berubah sendiri tiap sekian detik (nggak bisa dipilih). */
+    public const JEDA_UBAH = 60;
 
     /** Tiap sekian detik yang sembunyi "cekikikan" (goyang + bunyi). */
     public const JEDA_CEKIKIK = 20;
+
+    /** Tombol Kabur bisa dipakai lagi setelah sekian detik. */
+    public const JEDA_KABUR = 9;
 
     /** Jarak nangkep di server; lebih longgar dari HP (1,9) karena gerakan orang lain kelihatan telat ±1 detik. */
     public const JARAK_TANGKAP = 4.0;
@@ -106,9 +110,10 @@ class Umpet extends Aturan
         $peta = $d['peta_urut'][($room->ronde - 1) % count($d['peta_urut'])];
         $pencari = $d['antrian'][$room->ronde - 1];
         $barang = UmpetPeta::PETA[$peta]['barang'];
-        $samar = [];
+        $samar = $berikut = [];
         foreach (array_diff($d['urutan'], $pencari) as $id) {
             $samar[$id] = $barang[array_rand($barang)];
+            $berikut[$id] = self::samaranLain($barang, $samar[$id]);
         }
         [$mx, $mz] = UmpetPeta::PETA[$peta]['mulai'];
         foreach ($d['urutan'] as $i => $id) {
@@ -116,10 +121,15 @@ class Umpet extends Aturan
             self::simpanPosisi($room->id, $id, ['x' => round($mx + cos($sudut) * 0.9, 2), 'z' => round($mz + sin($sudut) * 0.9, 2), 'a' => 0, 'g' => 0, 'w' => microtime(true)]);
         }
         $room->fase('sembunyi', [
-            'peta' => $peta, 'barang' => UmpetPeta::tebar($peta), 'pencari' => $pencari, 'samar' => $samar, 'ganti' => [], 'ketemu' => [],
+            'peta' => $peta, 'barang' => UmpetPeta::tebar($peta), 'pencari' => $pencari, 'samar' => $samar, 'berikut' => $berikut, 'ubah_ke' => 0, 'ketemu' => [],
             'tebakan' => [], 'sisa_tebak' => array_fill_keys($pencari, self::JATAH_TEBAK), 'hasil' => null,
         ]);
         self::siarkan($room);
+    }
+
+    private static function samaranLain(array $barang, string $kini): string
+    {
+        return collect($barang)->reject(fn ($j) => $j === $kini)->random();
     }
 
     public static function lama(string $fase): int
@@ -152,17 +162,30 @@ class Umpet extends Aturan
     private function ganti(GameRoom $room, int $id, mixed $jenis): void
     {
         $d = $room->data;
-        if (! in_array($room->fase, ['sembunyi', 'cari'], true) || ! in_array($jenis, UmpetPeta::PETA[$d['peta']]['barang'], true)
+        if ($room->fase !== 'sembunyi' || ! in_array($jenis, UmpetPeta::PETA[$d['peta']]['barang'], true)
             || ! in_array($id, self::sembunyi($room), true) || $d['samar'][$id] === $jenis) {
             return;
         }
-        if ($room->fase === 'cari') {
-            if (($d['ganti'][$id] ?? 0) >= self::JATAH_GANTI) {
-                return;
-            }
-            $d['ganti'][$id] = ($d['ganti'][$id] ?? 0) + 1;
-        }
         $d['samar'][$id] = $jenis;
+        $d['berikut'][$id] = self::samaranLain(UmpetPeta::PETA[$d['peta']]['barang'], $jenis);
+        $room->forceFill(['data' => $d])->save();
+        self::siarkan($room);
+    }
+
+    /** Sudah waktunya berubah? Semua yang masih sembunyi ganti bareng ke bentuk yang sudah diumumkan ke mereka. */
+    private function ubahOtomatis(GameRoom $room): void
+    {
+        $d = $room->data;
+        $ke = intdiv((int) $room->fase_at->diffInSeconds(now(), true), self::JEDA_UBAH);
+        if ($room->fase !== 'cari' || $ke <= $d['ubah_ke']) {
+            return;
+        }
+        $d['ubah_ke'] = $ke;
+        foreach (self::sembunyi($room) as $id) {
+            $d['samar'][$id] = $d['berikut'][$id];
+            $d['berikut'][$id] = self::samaranLain(UmpetPeta::PETA[$d['peta']]['barang'], $d['samar'][$id]);
+        }
+        $this->catat($d, ['jenis' => 'ubah']);
         $room->forceFill(['data' => $d])->save();
         self::siarkan($room);
     }
@@ -250,6 +273,7 @@ class Umpet extends Aturan
         if (now()->gte(self::batas($room))) {
             $this->lanjut($room);
         } elseif ($room->fase !== 'hasil') {
+            $this->ubahOtomatis($room);
             $this->cekHabis($room);
         }
     }

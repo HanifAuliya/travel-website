@@ -79,6 +79,35 @@ export function buatDunia(kanvas, cfg, hook) {
 
     const perabot = ruangan(scene, peta, bahan, renderer);
 
+    // ---------------------------------------------------------------- ruangan gelap
+    // Pencari cuma lihat isi ruangan yang dia masuki (plus ruangan sebelah kalau berdiri di pintunya).
+    const bahanGelap = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9, color: '#4A4F66' });
+    const ruangDi = (x, z) => Math.max(0, peta.ruang.findIndex(([a, b, c, d]) => x >= a && x <= c && z >= b && z <= d));
+    const kamar = peta.ruang.map(([a, b, c, d]) => {
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(c - a, d - b), new THREE.MeshBasicMaterial({ color: '#1B1E30', transparent: true, opacity: 0, depthWrite: false, fog: false }));
+        m.rotation.x = -Math.PI / 2;
+        m.position.set((a + c) / 2, 0.03, (b + d) / 2);
+        m.renderOrder = -1;
+        scene.add(m);
+        return { m, x: (a + c) / 2, z: (b + d) / 2, terang: true, nyala: 1 };
+    });
+    const pintuKamar = peta.pintu.map(([x, z]) => ({ x, z, kamar: [...new Set([[-0.3, 0], [0.3, 0], [0, -0.3], [0, 0.3]].map(([p, q]) => ruangDi(x + p, z + q)))] }));
+    const nyalakan = (dt) => {
+        const batas = sayaPencari && st.fase === 'cari';
+        const lihat = batas ? new Set([ruangDi(me.x, me.z)]) : null;
+        if (batas) pintuKamar.forEach((p) => { if (Math.hypot(p.x - me.x, p.z - me.z) < 0.95) p.kamar.forEach((k) => lihat.add(k)); });
+        kamar.forEach((k, i) => {
+            const terang = ! batas || lihat.has(i);
+            if (terang && ! k.terang) bunyi(420, 0.16, 'sine', 0.05, 0, 840);
+            k.terang = terang;
+            k.nyala = jepit(k.nyala + (terang ? dt * 3.2 : -dt * 2.6), 0, 1);
+            k.m.material.opacity = (1 - k.nyala) * 0.62;
+            k.m.visible = k.nyala < 1;
+        });
+    };
+    /** Seberapa kelihatan isi ruangan di titik ini (0–1), membal waktu lampunya nyala */
+    const tampak = (x, z) => membal(kamar[ruangDi(x, z)].nyala);
+
     // ---------------------------------------------------------------- barang & orang
     /** Mesh barang yang bisa goyang. `w` = goyangan (sisa tenaga), `muncul` = kapan mulai membal masuk. */
     const benda = (jenis, x, z, a) => {
@@ -219,7 +248,7 @@ export function buatDunia(kanvas, cfg, hook) {
         if (! diam) {
             o.samar.lahir = 0;
             o.samar.w = 0.6;
-            sembur(16, o.x, 0.4, o.z, { kec: 2.6, naik: 1.6, umur: 0.6, besar: 0.42 });
+            if (kamar[ruangDi(o.x, o.z)].terang) sembur(16, o.x, 0.4, o.z, { kec: 2.6, naik: 1.6, umur: 0.6, besar: 0.42 });
             suara.plop(o === me ? 1 : redam(o));
         }
     };
@@ -269,6 +298,10 @@ export function buatDunia(kanvas, cfg, hook) {
     const ketemu = (o) => st.ketemu.includes(o.id);
     const bersembunyi = (o) => ! o.pencari && ! ketemu(o);
     const kejadian = (k) => {
+        if (k.jenis === 'ubah') {
+            hook.pesan(sayaPencari ? 'Semua yang sembunyi barusan berubah! 🔄' : bersembunyi(me) ? 'Kamu berubah! Cari posisi yang pas 🔄' : 'Semua berubah! 🔄', 'info');
+            return;
+        }
         const oleh = orang[k.oleh];
         if (k.jenis === 'ketemu') {
             const o = orang[k.siapa];
@@ -320,21 +353,23 @@ export function buatDunia(kanvas, cfg, hook) {
         const p = Math.hypot(ix, iz);
         if (p > 1) { ix /= p; iz /= p; }
         if (! bolehGerak()) ix = iz = 0;
-        const kec = me.pencari ? 4.1 : ketemu(me) ? 4.4 : st.fase === 'cari' ? 2.6 : 4;
+        me.ngebut = Math.max(0, (me.ngebut ?? 0) - dt);
+        if (me.ngebut > 0 && p < 0.1) { ix = Math.sin(me.a); iz = Math.cos(me.a); } // stik dilepas: lurus ke depan
+        const kec = me.pencari ? 4.1 : ketemu(me) ? 4.4 : me.ngebut > 0 ? 6 : st.fase === 'cari' ? 3.4 : 4;
         const f = 1 - Math.exp(-dt * 13);
         me.vx += (ix * kec - me.vx) * f;
         me.vz += (iz * kec - me.vz) * f;
         const v = Math.hypot(me.vx, me.vz);
-        me.jalan = v > 0.25 ? 1 : 0;
+        me.jalan = v > 0.25 ? (me.ngebut > 0 ? 2 : 1) : 0;
         const r = me.samar && bersembunyi(me) ? me.samar.r : cfg.jari;
         [me.x, me.z] = dorong(me.x + me.vx * dt, me.z + me.vz * dt, r);
-        if (p > 0.1 && me.jalan) me.a += selisihSudut(Math.atan2(me.vx, me.vz), me.a) * (1 - Math.exp(-dt * 11));
+        if ((p > 0.1 || me.ngebut > 0) && me.jalan) me.a += selisihSudut(Math.atan2(me.vx, me.vz), me.a) * (1 - Math.exp(-dt * 11));
         // Nyenggol barang: goyang. Yang palsu goyangnya sama persis, jadi nggak bisa buat ngetes.
         if (me.jalan && ! ketemu(me)) {
             const calon = [...barang, ...Object.values(orang).filter((o) => o !== me && o.samar && bersembunyi(o)).map((o) => o.samar)];
             for (const b of calon) {
                 const dx = b.m.position.x - me.x, dz = b.m.position.z - me.z;
-                if (Math.hypot(dx, dz) < b.r + r * 0.85 && dx * me.vx + dz * me.vz > 0 && b.w < 0.12) {
+                if (Math.hypot(dx, dz) < b.r + r * 0.85 && kamar[ruangDi(b.m.position.x, b.m.position.z)].terang && dx * me.vx + dz * me.vz > 0 && b.w < 0.12) {
                     goyang(b, 0.55, dx, dz);
                     suara.senggol();
                 }
@@ -372,12 +407,13 @@ export function buatDunia(kanvas, cfg, hook) {
         b.m.rotation.set(Math.cos(b.arah) * g * 0.26, b.a, -Math.sin(b.arah) * g * 0.26, 'YXZ');
     };
     const gambarOrang = (o, dt) => {
-        o.langkah += dt * (o.jalan ? 11 : 0);
+        o.langkah += dt * (o.jalan === 2 ? 19 : o.jalan ? 11 : 0);
         const ayun = o.jalan ? Math.abs(Math.sin(o.langkah)) : 0;
         if (o.jalan && Math.floor(o.langkah / Math.PI) !== o.ketuk) {
             o.ketuk = Math.floor(o.langkah / Math.PI);
             if (o === me || o.pencari) suara.langkah();
-            sembur(2, o.x, 0.05, o.z, { kec: 0.7, naik: 0.5, umur: 0.4, besar: 0.12 });
+            const ngebut = o.jalan === 2;
+            if (kamar[ruangDi(o.x, o.z)].terang) sembur(ngebut ? 6 : 2, o.x, 0.08, o.z, ngebut ? { kec: 1.3, naik: 0.9, umur: 0.9, besar: 0.3 } : { kec: 0.7, naik: 0.5, umur: 0.4, besar: 0.12 });
         }
         const kena = o.tangkap !== null && o.tangkap < 1.7;
         const jadiBarang = bersembunyi(o) && o.samar;
@@ -389,8 +425,11 @@ export function buatDunia(kanvas, cfg, hook) {
                 o.samar.lahir = Math.min(1, (o.samar.lahir ?? 1) + dt * 2.6);
                 o.samar.m.position.x = o.x; o.samar.m.position.z = o.z;
                 o.samar.a = o.a;
-                gambarBenda(o.samar, dt, membal(o.samar.lahir), ayun * 0.16);
+                const t2 = tampak(o.x, o.z);
+                o.samar.m.visible = t2 > 0;
+                gambarBenda(o.samar, dt, membal(o.samar.lahir) * t2, ayun * 0.16);
                 if (o.jalan) o.samar.m.rotation.z += Math.sin(o.langkah) * 0.1;
+                if (o.jalan === 2) o.samar.m.rotation.x += 0.28; // condong ke depan
             }
         }
         if (kelihatan) {
@@ -430,8 +469,8 @@ export function buatDunia(kanvas, cfg, hook) {
     let kunciSasaran = 0;
     let jedaTebak = 0;
     const calonSasaran = () => [
-        ...barang.filter((b) => ! st.tebakan.includes(b.idx)).map((b) => ({ x: b.x, z: b.z, b, target: b.idx, jenis: 'barang' })),
-        ...Object.values(orang).filter((o) => bersembunyi(o) && o.samar).map((o) => ({ x: o.x, z: o.z, b: o.samar, target: o.id, jenis: 'orang' })),
+        ...barang.filter((b) => ! st.tebakan.includes(b.idx) && kamar[ruangDi(b.x, b.z)].terang).map((b) => ({ x: b.x, z: b.z, b, target: b.idx, jenis: 'barang' })),
+        ...Object.values(orang).filter((o) => bersembunyi(o) && o.samar && kamar[ruangDi(o.x, o.z)].terang).map((o) => ({ x: o.x, z: o.z, b: o.samar, target: o.id, jenis: 'orang' })),
     ];
     const cariSasaran = () => {
         const boleh = sayaPencari && st.fase === 'cari' && st.sisaTebak > 0;
@@ -561,12 +600,13 @@ export function buatDunia(kanvas, cfg, hook) {
         t += dt;
 
         gerakSaya(dt);
+        nyalakan(dt);
         tunda += jepit(jepit(butuh + 0.08, 0.25, 1.2) - tunda, -0.1 * dt, 0.3 * dt);
         const jam = kini / 1000 + (selisihJam ?? 0) - tunda;
         Object.values(orang).forEach((o) => { if (o !== me) putarUlang(o, jam); gambarOrang(o, dt); });
-        perabot.forEach((m) => { const p = membal((t - m.userData.tunda) / 0.55); m.scale.set(p, p, p); m.visible = p > 0; });
-        barang.forEach((b) => { const p = membal((t - b.tunda) / 0.5); b.m.visible = p > 0; gambarBenda(b, dt, p); });
-        Object.values(tanda).forEach((s) => s.scale.setScalar(s.scale.x + (0.42 - s.scale.x) * (1 - Math.exp(-dt * 9))));
+        perabot.forEach((m) => { const p = membal((t - m.userData.tunda) / 0.55); m.scale.set(p, p, p); m.visible = p > 0; if (! m.userData.tembok) m.material = kamar[m.userData.kamar ??= ruangDi(m.position.x, m.position.z)].nyala < 0.5 ? bahanGelap : bahan; });
+        barang.forEach((b) => { const p = membal((t - b.tunda) / 0.5) * tampak(b.x, b.z); b.m.visible = p > 0; gambarBenda(b, dt, p); });
+        Object.values(tanda).forEach((s) => (s.visible = kamar[ruangDi(s.position.x, s.position.z)].terang) && s.scale.setScalar(s.scale.x + (0.42 - s.scale.x) * (1 - Math.exp(-dt * 9))));
 
         // Cekikikan berkala: semua yang masih sembunyi goyang sebentar
         const sisa = Math.max(0, (akhir - performance.now()) / 1000);
@@ -576,7 +616,9 @@ export function buatDunia(kanvas, cfg, hook) {
                 Object.values(orang).filter((o) => bersembunyi(o) && o.samar).forEach((o) => {
                     goyang(o.samar, 0.42);
                     suara.cekikik(o === me ? 0.6 : redam(o));
-                    sembur(3, o.x, 0.8, o.z, { warna: ['#FFD666', '#FF9EBB'], kec: 0.5, naik: 2, umur: 0.8, besar: 0.12 });
+                    // Ruangannya masih gelap: cuma ketahuan ruangan mana, bukan titiknya
+                    const k = kamar[ruangDi(o.x, o.z)];
+                    sembur(3, k.terang ? o.x : k.x, 0.8, k.terang ? o.z : k.z, { warna: ['#FFD666', '#FF9EBB'], kec: 0.5, naik: 2, umur: 0.8, besar: 0.12 });
                 });
                 hook.pesan(sayaPencari ? 'Sstt… ada yang cekikikan 👂' : 'Kamu keceplosan cekikikan! 🤭', 'info');
             }
@@ -617,6 +659,15 @@ export function buatDunia(kanvas, cfg, hook) {
     return {
         stik, tombol, status, tebak,
         samar(jenis) { pilihLokal = performance.now(); pasangSamar(me, jenis); },
+        kabur() {
+            if (! bolehGerak() || ! bersembunyi(me)) return false;
+            me.ngebut = 1.5;
+            bunyi(260, 0.35, 'sawtooth', 0.05, 0, 900);
+            navigator.vibrate?.(30);
+            sembur(14, me.x, 0.15, me.z, { kec: 2.4, naik: 1.2, umur: 0.8, besar: 0.36 });
+            me.samar && goyang(me.samar, 0.5);
+            return true;
+        },
         putar() { me.a += Math.PI / 4; me.samar && goyang(me.samar, 0.25); bunyi(520, 0.06, 'triangle', 0.05); },
         tutup() {
             mati = true;
@@ -625,6 +676,7 @@ export function buatDunia(kanvas, cfg, hook) {
             pengukur.disconnect();
             kanvas.removeEventListener('pointerdown', ketuk);
             scene.traverse((o) => { o.geometry?.dispose(); (Array.isArray(o.material) ? o.material : [o.material]).forEach((m) => { m?.map?.dispose(); m?.dispose(); }); });
+            bahanGelap.dispose();
             suasana.dispose();
             pmrem.dispose();
             renderer.dispose();
