@@ -1720,6 +1720,137 @@ class GameKumpulTest extends TestCase
         $this->assertSame($isi->count(), $isi->unique()->count());
     }
 
+    public function test_pindahan_semua_barang_bisa_sampai_truk(): void
+    {
+        $U = \App\Support\Game\Pindahan::class;
+        [$S, $A] = [0.2, 16];
+        [$x1, $z1, $x2, $z2] = $U::zona(1);
+        foreach ($U::BARANG as $j => $q) {
+            $lain = collect($U::BARANG)->except($j)->map(fn ($r) => [$r[6], $r[7], $r[2] / 2, $r[3] / 2, $r[8]])->values()->all();
+            $this->assertTrue($U::muat($j, $q[6], $q[7], $q[8], 1, $lain), "$j nabrak di tempat awal");
+            $this->assertTrue($U::muat($j, $U::UKURAN[0] - $q[6], $q[7], -$q[8], 2), "$j nabrak di rumah kanan");
+            $antri = [[(int) round($q[6] / $S), (int) round($q[7] / $S), 0]];
+            $lihat = [implode(',', $antri[0]) => true];
+            $sampai = false;
+            for ($i = 0; $i < count($antri) && ! $sampai; $i++) {
+                [$x, $z, $a] = $antri[$i];
+                $sampai = $x * $S > $x1 && $x * $S < $x2 && $z * $S > $z1 && $z * $S < $z2;
+                foreach ([[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]] as [$dx, $dz, $da]) {
+                    $n = [$x + $dx, $z + $dz, ($a + $da + $A) % $A];
+                    if (! isset($lihat[$k = implode(',', $n)])) {
+                        $lihat[$k] = true;
+                        if ($U::muat($j, $n[0] * $S, $n[1] * $S, $n[2] * M_PI / $A, 1, $lain)) {
+                            $antri[] = $n;
+                        }
+                    }
+                }
+            }
+            $this->assertTrue($sampai, "$j nggak bisa sampai truk");
+        }
+    }
+
+    public function test_pindahan_alur_lengkap(): void
+    {
+        $U = \App\Support\Game\Pindahan::class;
+        [$room, $o] = $this->room('pindahan', 4);
+        $this->assertNull($room->mulai());
+        $room = $room->fresh();
+        $tim = $room->isi('tim');
+        foreach ($o as $p) {
+            $this->lihatSebagai($room, $p)->assertOk()->assertSee('Cara main Pindahan Rumah')->assertSee('Kamu Tim ' . $U::TIM[$tim[$p->id]]);
+        }
+        [$a, $b] = collect($o)->filter(fn ($p) => $tim[$p->id] === 1)->values()->all();
+        $c = collect($o)->first(fn ($p) => $tim[$p->id] === 2);
+        $url = '/game/pindahan/gerak';
+        $gerak = fn ($p, array $isi = []) => $this->postJson($url, ['t' => $U::token($room, $p->id), ...$isi])->assertOk();
+        $this->postJson($url, ['t' => 'ngawur'])->assertForbidden();
+        $this->postJson($url, ['t' => ['x']])->assertForbidden();
+        // Dua orang mendorong selama $detik
+        $dorong = function (array $ua, array $ub, float $detik) use ($gerak, $a, $b) {
+            for ($i = 0; $i < round($detik / 0.2); $i++) {
+                $gerak($a, ['ux' => $ua[0], 'uz' => $ua[1]]);
+                $gerak($b, ['ux' => $ub[0], 'uz' => $ub[1]]);
+                $this->travel(200)->milliseconds();
+            }
+
+            return $gerak($a, ['ux' => 0, 'uz' => 0])->json('k.1');
+        };
+        $sofa = $U::BARANG['sofa'];
+        $kiri = ['x' => $sofa[6] - 1.4, 'z' => $sofa[7], 'aksi' => 'pegang', 'b' => 'sofa', 'h' => 0];
+        $kanan = ['x' => $sofa[6] + 1.4, 'z' => $sofa[7], 'aksi' => 'pegang', 'b' => 'sofa', 'h' => 1];
+        $this->assertEmpty($gerak($a, $kiri)->json('k.1.p')); // belum mulai
+        $this->travel($U::WAKTU_SIAP + 1)->seconds();
+        $room->fresh()->periksa();
+        $this->assertSame('angkut', $room->fresh()->fase);
+
+        // Kejauhan & pegangan yang sudah dipakai ditolak
+        $this->assertEmpty($gerak($a, [...$kiri, 'x' => 9])->json('k.1.p'));
+        $gerak($a, $kiri);
+        $this->assertCount(1, $gerak($b, [...$kanan, 'h' => 0, 'x' => $sofa[6]])->json('k.1.p'));
+        // Sendirian nggak keangkat
+        $gerak($a, ['ux' => 0, 'uz' => 1]);
+        $this->travel(400)->milliseconds();
+        $this->assertEqualsWithDelta($sofa[7], $gerak($a)->json('k.1.b.sofa.1'), 0.01);
+        // Berdua searah: jalan
+        $gerak($b, $kanan);
+        $k = $dorong([0, 1], [0, 1], 1);
+        $this->assertGreaterThan($sofa[7] + 1.5, $k['b']['sofa'][1]);
+        $this->assertSame(100, $k['b']['sofa'][3]);
+        // Beda arah di dua ujung: muter, tanpa tegang
+        $k = $dorong([0, 1], [0, -1], 0.6);
+        $this->assertGreaterThan(0.4, abs($k['b']['sofa'][2]));
+        $this->assertEqualsWithDelta(0, $k['b']['sofa'][4], 0.01);
+        // Saling tarik: tegang, jatuh, lepas, lecet
+        $sudut = $k['b']['sofa'][2];
+        $u = [cos($sudut), -sin($sudut)];
+        $k = $dorong([-$u[0], -$u[1]], $u, 2.2);
+        $this->assertSame(100 - $U::JATUH, $k['b']['sofa'][3]);
+        $this->assertEmpty($k['p']);
+        $this->assertSame('jatuh', last($k['kejadian'])['j']);
+
+        // Antar sampai truk: taruh di depan zona, lalu dorong masuk
+        $gudang = $U::gudang();
+        $s = $U::keadaan($room->id, 1);
+        $s['barang']['sofa'] = [...$s['barang']['sofa'], 'x' => 4.4, 'z' => 14.0, 'a' => 0];
+        $gudang->put("pindahan:isi:{$room->id}:1", $s, 3600);
+        $gerak($a, [...$kiri, 'x' => 3, 'z' => 14]);
+        $gerak($b, [...$kanan, 'x' => 5.8, 'z' => 14]);
+        $k = $dorong([1, 0], [1, 0], 1.4);
+        $this->assertSame(1, $k['b']['sofa'][5]);
+        $this->assertSame((int) round(50 * 0.85), $k['skor']);
+        $this->assertEmpty($k['p']);
+
+        // Dilepas di tangga: meluncur sampai bawah & lecet
+        $s = $U::keadaan($room->id, 1);
+        $s['barang']['lemari'] = [...$s['barang']['lemari'], 'x' => 9.6, 'z' => 5.8, 'a' => 0];
+        $gudang->put("pindahan:isi:{$room->id}:1", $s, 3600);
+        $k = $dorong([0, 0], [0, 0], 2);
+        $this->assertGreaterThan(7.9, $k['b']['lemari'][1]);
+        $this->assertSame('luncur', last($k['kejadian'])['j']);
+
+        // Tim lain nggak ikut berubah; semua barang terkirim → waktu tim lain dipotong
+        $this->assertSame(0, $gerak($c)->json('k.2.skor'));
+        $s = $U::keadaan($room->id, 1);
+        $s['tamat'] = $s['t'];
+        $gudang->put("pindahan:isi:{$room->id}:1", $s, 3600);
+        $room->fresh()->periksa();
+        $this->assertSame('angkut', $room->fresh()->fase);
+        $this->travel($U::SISA_AKHIR + 1)->seconds();
+        $room->fresh()->periksa();
+        $room = $room->fresh();
+        $this->assertSame('selesai', $room->status);
+        $this->assertSame('1', $room->isi('pemenang'));
+        $this->assertEqualsCanonicalizing([$a->id, $b->id], $room->isi('pemenang_ids'));
+        $this->lihatSebagai($room, $c)->assertOk()->assertSee('Tim Merah menang!')->assertSee('Beres duluan')->assertSee('Paling jauh menggotong');
+
+        // Main lagi: token lama nggak berlaku, posisi mulai dari halaman lagi
+        $lama = $U::token($room, $a->id);
+        $room->update(['status' => 'lobi']);
+        $this->assertNull($room->fresh()->mulai());
+        $this->postJson($url, ['t' => $lama, 'x' => 9, 'z' => 6])->assertForbidden();
+        $this->assertEqualsWithDelta(14.2, $U::posisi($room->id, [$a->id])[$a->id]['z'], 0.01);
+    }
+
     public function test_petak_umpet_host_pilih_peta(): void
     {
         [$room, $o] = $this->room('umpet', 3);

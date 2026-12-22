@@ -6,6 +6,7 @@ use App\Http\Controllers\DeployHookController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\KapalGerakController;
 use App\Http\Controllers\DapurGerakController;
+use App\Http\Controllers\PindahanGerakController;
 use App\Http\Controllers\UmpetFotoController;
 use App\Http\Controllers\UmpetGerakController;
 use App\Http\Controllers\NextTripController;
@@ -33,6 +34,7 @@ Route::get('/game/telepon/gambar/{room}/{nama}', function (int $room, string $na
     return response($isi, 200, ['Content-Type' => $jenis, 'Cache-Control' => 'private, max-age=43200', 'X-Content-Type-Options' => 'nosniff']);
 })->where(['room' => '[0-9]+', 'nama' => '[A-Za-z0-9]{20}'])->withoutMiddleware('web')->name('game.telepon.gambar');
 Route::get('/game/umpet/foto/{photo}', UmpetFotoController::class)->whereNumber('photo')->withoutMiddleware('web')->name('game.umpet.foto');
+Route::post('/game/pindahan/gerak', PindahanGerakController::class)->withoutMiddleware('web')->name('game.pindahan.gerak');
 Route::post('/game/dapur/gerak', DapurGerakController::class)->withoutMiddleware('web')->name('game.dapur.gerak');
 Route::post('/game/umpet/gerak', UmpetGerakController::class)->withoutMiddleware('web')->name('game.umpet.gerak'); // sama kayak Kapal Hantu: tanpa database
 Route::post('/game/kapal/gerak', KapalGerakController::class)->withoutMiddleware('web')->name('game.kapal.gerak'); // sengaja tanpa throttle: limiter-nya nyatet ke database
