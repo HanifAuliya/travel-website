@@ -1,7 +1,7 @@
 // Jangan Ketahuan Bos: tombol tahan, tirai bos, dan pesan di atas kantor 3D (mesinnya di bos3d.js, dimuat belakangan).
 export default function ketahuanBos(cfg) {
     let dunia = null; // di luar data Alpine: objek three.js nggak boleh jadi reaktif
-    let jam = null, tPesan = null, tKilat = null, selesai = false, mentah = '', akhir = 0;
+    let jam = null, tPesan = null, tKilat = null, selesai = false, mentah = '', akhir = 0, penting = 0;
     const kunci = Object.keys(cfg.sayaBos ? cfg.gerak : cfg.santai);
     const diKetik = (e) => e.target.closest?.('input, textarea, [contenteditable]');
 
@@ -71,7 +71,8 @@ export default function ketahuanBos(cfg) {
         },
         beri(teks, nada = 'info') {
             // Kabar buruk sendiri jangan ketimpa berita orang lain
-            if (nada === 'info' && this.nada === 'jelek' && this.pesan) return;
+            if (nada === 'info' && performance.now() < penting) return;
+            penting = nada === 'jelek' ? performance.now() + 1800 : 0;
             this.pesan = '';
             clearTimeout(tPesan);
             this.$nextTick(() => { this.pesan = teks; this.nada = nada; });

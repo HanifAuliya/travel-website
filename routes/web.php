@@ -36,6 +36,7 @@ Route::get('/game/telepon/gambar/{room}/{nama}', function (int $room, string $na
 Route::get('/game/umpet/foto/{photo}', UmpetFotoController::class)->whereNumber('photo')->withoutMiddleware('web')->name('game.umpet.foto');
 Route::post('/game/pindahan/gerak', PindahanGerakController::class)->withoutMiddleware('web')->name('game.pindahan.gerak');
 Route::post('/game/dapur/gerak', DapurGerakController::class)->withoutMiddleware('web')->name('game.dapur.gerak');
+Route::post('/game/arena/gerak', \App\Http\Controllers\ArenaGerakController::class)->withoutMiddleware('web')->name('game.arena.gerak');
 Route::post('/game/bos/gerak', \App\Http\Controllers\BosGerakController::class)->withoutMiddleware('web')->name('game.bos.gerak');
 Route::post('/game/umpet/gerak', UmpetGerakController::class)->withoutMiddleware('web')->name('game.umpet.gerak'); // sama kayak Kapal Hantu: tanpa database
 Route::post('/game/kapal/gerak', KapalGerakController::class)->withoutMiddleware('web')->name('game.kapal.gerak'); // sengaja tanpa throttle: limiter-nya nyatet ke database

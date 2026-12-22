@@ -11,6 +11,9 @@ use App\Support\Game\Juragan;
 use App\Support\Game\Kapal;
 use App\Support\Game\Angka;
 use App\Support\Game\Bos;
+use App\Support\Game\Galon;
+use App\Support\Game\Kursi;
+use App\Support\Game\Wabah;
 use App\Support\Game\Minoritas;
 use App\Support\Game\Umpet;
 use App\Support\Game\Sandi;
@@ -83,6 +86,21 @@ class GameRoom extends Model
             'Target = rata-rata semua angka × 0,8. Yang paling dekat target selamat, sisanya −1. Sampai −10 tersingkir.',
             'Tiap ada yang tersingkir muncul aturan baru: angka kembar nggak sah, tepat sasaran bikin yang kalah −2, dan pas tinggal berdua: 0 dikalahkan 100.',
         ]],
+        'wabah' => ['Kejar-kejaran, yang kena ikut ngejar', '3D, lari & sembunyi', '±3 menit sekali main', [
+            'Satu orang pilek dan mengejar yang sehat. Kena bersinnya = ikut pilek dan ikut ngejar!',
+            'Yang sehat bisa ngebut, sembunyi di balik lemari, dan ambil masker yang menahan satu bersin.',
+            'Sehat terakhir menang. Kalau semua ketularan, si pilek pertama yang menang.',
+        ]],
+        'kursi' => ['Kursi goyang, tapi kursinya beroda', '3D, adu cepat & jahil', '±3 menit', [
+            'Semua muter mengelilingi kursi. Begitu lampu merah nyala, rebutan duduk! Lampu kuning cuma tipuan.',
+            'Kursinya beroda: tendang menjauh sebelum temanmu sempat duduk.',
+            'Kursi selalu kurang satu. Yang nggak kebagian gugur, sampai sisa satu juara.',
+        ]],
+        'galon' => ['Rebut bendera, tapi benderanya galon', '3D, tim lawan tim', '±5 menit', [
+            'Dua tim, masing-masing punya 3 galon. Curi galon lawan dan bawa pulang ke rakmu.',
+            'Bawa galon jalannya lambat dan oleng, jadi harus dikawal teman.',
+            'Ketangkap di wilayah lawan = dikurung sampai dibebasin timmu. Tim yang duluan dapat 3 galon menang.',
+        ]],
         'bos' => ['Lampu merah lampu hijau di kantor', '3D, adu nyali & refleks', '±4 menit sekali main', [
             'Tahan tombol buat santai: main HP, ngemil, atau tidur. Makin nekat & makin lama, poinnya makin besar. Lepas tombol = pura-pura kerja, poinnya aman.',
             'Bos sesekali menoleh, kadang cuma pura-pura. Masih santai pas dia lihat? Kena marah di depan semua orang dan poinnya hangus!',
@@ -135,6 +153,9 @@ class GameRoom extends Model
         'ulartangga' => ['Ular Tangga', '🐍', 2, 'Gantian lempar dadu, bidakmu jalan di papan 1–100. Kena tangga naik, kena kepala ular meluncur turun! Dapat 6 lempar lagi. Yang pertama pas di kotak 100 menang.', UlarTangga::class],
         'kapal' => ['Kapal Hantu', '⛵', 4, 'Jalan keliling kapal pinisi dan kerjain tugas. Tapi ada penyusup di antara awak yang diam-diam nyingkirin orang! Lapor mayat, rapat, lalu voting siapa yang dibuang ke laut.', Kapal::class],
         'angka' => ['Angka 0,8', '🎯', 2, 'Adu baca pikiran! Semua diam-diam pilih angka 0–100. Target = rata-rata × 0,8. Yang paling dekat selamat, sisanya kehilangan nyawa. Sampai −10 tersingkir, dan tiap ada yang tumbang muncul aturan baru.', Angka::class],
+        'wabah' => ['Wabah Bersin', '🤧', 3, 'Satu orang pilek, yang lain kabur! Kena bersin = ikut pilek dan ikut ngejar. Ngebut, ngumpet di balik lemari, cari masker. Sehat terakhir menang.', Wabah::class],
+        'kursi' => ['Rebutan Kursi', '🪑', 2, 'Muter bareng keliling kursi, lalu begitu lampu merah nyala: rebutan duduk! Kursinya beroda, jadi bisa ditendang menjauh sebelum temanmu duduk.', Kursi::class],
+        'galon' => ['Rebut Galon', '💧', 2, 'Dua tim saling curi galon! Bawanya berat dan oleng, jadi harus dikawal. Ketangkap di wilayah lawan? Dikurung sampai dibebasin temanmu.', Galon::class],
         'bos' => ['Jangan Ketahuan Bos', '😴', 2, 'Pura-pura kerja, padahal main HP, ngemil, atau tidur di kantor 3D! Kumpulin poin santai, tapi begitu bos menoleh semua harus kelihatan kerja. Yang telat kena marah.', Bos::class],
         'pindahan' => ['Pindahan Rumah', '🛋️', 2, 'Dua tim adu pindahan di rumah 3D! Gotong sofa, kasur, sampai piano bareng-bareng lewat pintu sempit dan tangga. Nggak kompak? Nyangkut, atau jatuh.', Pindahan::class],
         'dapur' => ['Dapur Kacau', '🍳', 2, 'Dua tim adu masak di dapur 3D! Potong, masak, cuci piring, lalu antar pesanan sebelum pelanggannya ngambek. Awas gosong, dan awas kulit pisang dari dapur sebelah.', Dapur::class],
@@ -188,10 +209,10 @@ class GameRoom extends Model
     public const BISA_ONLINE = ['penyusup'];
 
     /** Game yang ruangannya selalu punya chat melayang (gelembung yang muncul lalu hilang). */
-    public const OBROLAN_MELAYANG = ['habisin', 'ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos'];
+    public const OBROLAN_MELAYANG = ['habisin', 'ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon'];
 
     /** Game papan: di layar lebar halamannya lebih lebar & chat jadi panel di samping papan */
-    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos'];
+    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon'];
 
     public static function buat(string $jenis, bool $online = false): self
     {
@@ -237,7 +258,7 @@ class GameRoom extends Model
             $room->pemain()->update(['hidup' => true, 'peran' => null, 'kata' => null, 'tim' => null]);
             // Yang dibawa ke game berikutnya di room yang sama: kata Penyusup yang udah keluar (biar nggak keulang),
             // pilihan peta + giliran pencari Petak Umpet, dan pilihan + giliran bos
-            $bawa = array_intersect_key($room->data ?? [], ['kata_dipakai' => true, 'soal_dipakai' => true, 'umpet' => true, 'bos_sesi' => true]);
+            $bawa = array_intersect_key($room->data ?? [], ['kata_dipakai' => true, 'soal_dipakai' => true, 'umpet' => true, 'bos_sesi' => true, 'wabah_kali' => true]);
             $room->forceFill(['status' => 'main', 'ronde' => 1, 'data' => $bawa, 'fase_at' => now()]);
 
             return $room->aturan()->mulai($room, $pemain->each->refresh());
