@@ -27,6 +27,7 @@
         $config = [
             'saya' => $saya->id, 'token' => $U::token($room, $saya->id), 'url' => route('game.umpet.gerak'), 'ronde' => $room->ronde, 'fase' => $fase,
             'peta' => $peta, 'barang' => $data['barang'], 'pencari' => $pencari, 'samar' => $data['samar'][$saya->id] ?? null, 'jari' => \App\Support\Game\UmpetPeta::JARI,
+            'foto' => $U::foto($room),
             'waktuCari' => $U::WAKTU_CARI, 'jedaCekikik' => $U::JEDA_CEKIKIK, 'jedaKabur' => $U::JEDA_KABUR,
             // Pencari nggak dikasih posisi yang sembunyi dari sini; nanti dari endpoint gerak setelah fase cari
             'awal' => (object) collect($U::posisi($room->id, $sayaPencari ? $pencari : $urutan))->map(fn ($p) => [$p['x'], $p['z'], $p['a']])->all(),

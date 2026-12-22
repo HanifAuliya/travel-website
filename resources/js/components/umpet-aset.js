@@ -243,6 +243,10 @@ export const PERABOT = {
         [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => r.t(0.34, 0.34, 0.24, H, a * 0.84, 0.22, b * 1.3, [0, 0, Math.PI / 2]).t(0.18, 0.18, 0.26, '#C6CBD8', a * 0.84, 0.21, b * 1.3, [0, 0, Math.PI / 2]).k(0.09, 0.56, 0.1, w, a * 0.74, 0.74, b * 0.92 - 0.2, 0.03));
         r.b(0.14, '#FFF7C2', -0.62, 0.58, 2.0, [1, 0.8, 0.4]).b(0.14, '#FFF7C2', 0.62, 0.58, 2.0, [1, 0.8, 0.4]).k(0.7, 0.12, 0.04, H, 0, 0.5, 2.04).k(0.4, 0.12, 0.03, P, 0, 0.36, 2.05).k(0.3, 0.1, 0.04, '#B71C1C', -0.6, 0.6, -2.04).k(0.3, 0.1, 0.04, '#B71C1C', 0.6, 0.6, -2.04).k(0.16, 0.1, 0.08, w, -0.98, 0.85, 0.7, 0.03).k(0.16, 0.1, 0.08, w, 0.98, 0.85, 0.7, 0.03);
     },
+    pigura: (r) => { // papan pajangan miring; fotonya ditempel di ruangan()
+        r.k(0.07, 1.5, 0.07, '#8A5A34', -0.45, 0, -0.12, 0.02, [-0.16, 0, 0]).k(0.07, 1.5, 0.07, '#8A5A34', 0.45, 0, -0.12, 0.02, [-0.16, 0, 0]).k(0.07, 1.3, 0.07, '#75492A', 0, 0, -0.24, 0.02, [0.18, 0, 0])
+            .k(1.36, 1.36, 0.07, '#75492A', 0, 0.3, 0, 0.03, [-0.2, 0, 0]).k(1.1, 0.07, 0.2, '#8A5A34', 0, 0.26, 0.17, 0.02);
+    },
     papan: (r) => {
         r.k(2.1, 1.1, 0.05, '#AEB4C2', 0, 0.75, 0, 0.02).k(2.0, 1.0, 0.03, '#FFFFFF', 0, 0.8, 0.02, 0.01).k(0.05, 0.8, 0.05, '#8A8FA3', -0.95).k(0.05, 0.8, 0.05, '#8A8FA3', 0.95).k(0.06, 0.04, 0.4, H, -0.95).k(0.06, 0.04, 0.4, H, 0.95).k(0.8, 0.03, 0.08, '#8A8FA3', 0, 0.76, 0.06)
             .k(0.6, 0.03, 0.01, '#5B8DEF', -0.55, 1.62, 0.04, 0.004).k(0.8, 0.03, 0.01, '#E5484D', -0.45, 1.5, 0.04, 0.004).k(0.5, 0.03, 0.01, '#5B8DEF', -0.6, 1.38, 0.04, 0.004);
@@ -340,7 +344,51 @@ function teksturLantai([jenis, a, b], renderer) {
 }
 
 /** Lantai, dinding, jendela, poster, plus perabot besar. Mengembalikan daftar perabot buat dianimasikan masuk. */
-export function ruangan(scene, peta, bahan, renderer) {
+/**
+ * Pajang foto di semua tempat sekaligus. Semua foto digambar ke SATU tekstur (kotak-kotak), jadi puluhan pigura = satu draw call.
+ * tempat: [x, y, z, sisi, putar, miring]. Muncul pelan-pelan setelah fotonya siap (opacity diatur dari umpet3d.js).
+ */
+function pajang(scene, tempat, foto, renderer) {
+    const n = Math.min(foto.length, 25);
+    const kolom = Math.ceil(Math.sqrt(n));
+    const S = 384;
+    const kanvas = document.createElement('canvas');
+    kanvas.width = kanvas.height = kolom * S;
+    const g = kanvas.getContext('2d');
+    const tex = new THREE.CanvasTexture(kanvas);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    const bagian = tempat.map(([x, y, z, sisi, putar, miring = 0], i) => {
+        const k = i % n;
+        const p = new THREE.PlaneGeometry(sisi, sisi);
+        const uv = p.attributes.uv;
+        for (let j = 0; j < uv.count; j++) uv.setXY(j, ((k % kolom) + uv.getX(j)) / kolom, 1 - (Math.floor(k / kolom) + 1 - uv.getY(j)) / kolom);
+        p.rotateX(miring);
+        p.rotateY(putar);
+        p.translate(x, y, z);
+        return p;
+    });
+    const m = new THREE.Mesh(mergeGeometries(bagian), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: 0, toneMapped: false }));
+    bagian.forEach((b) => b.dispose());
+    m.userData.siap = false;
+    scene.add(m);
+    Promise.allSettled(foto.slice(0, n).map((url, k) => new Promise((ok) => {
+        const [x, y] = [(k % kolom) * S, Math.floor(k / kolom) * S];
+        const bingkai = (isi) => {
+            g.fillStyle = H; g.fillRect(x, y, S, S);
+            g.fillStyle = P; g.fillRect(x + 12, y + 12, S - 24, S - 24);
+            isi();
+            ok();
+        };
+        const img = new Image();
+        img.onload = () => bingkai(() => g.drawImage(img, x + 34, y + 34, S - 68, S - 68));
+        img.onerror = () => bingkai(() => { g.fillStyle = '#F2C9B8'; g.fillRect(x + 34, y + 34, S - 68, S - 68); });
+        img.src = url;
+    }))).then(() => { tex.needsUpdate = true; m.userData.siap = true; });
+    return m;
+}
+
+export function ruangan(scene, peta, bahan, renderer, foto = []) {
     const [L, D] = peta.ukuran;
     const tex = teksturLantai(peta.lantai, renderer);
     const petak = peta.lantai[0] === 'ubin' ? 2 : 3;
@@ -352,6 +400,9 @@ export function ruangan(scene, peta, bahan, renderer) {
     scene.add(lantai);
 
     const r = new Rakit();
+    const adaFoto = foto.length > 0;
+    const galeri = peta.kunci === 'galeri' && adaFoto;
+    const tempat = []; // tempat pajang foto
     const T = peta.atap ? 2.8 : 1.1; // rooftop: pagar rendah
     const w = peta.dinding;
     r.k(L + 0.6, 0.5, D + 0.6, new THREE.Color(w).multiplyScalar(0.72), L / 2, -0.52, D / 2, 0.12); // alas, kayak rumah boneka
@@ -363,7 +414,11 @@ export function ruangan(scene, peta, bahan, renderer) {
         const n = Math.floor(L / 4);
         for (let i = 0; i < n; i++) {
             const x = (L / n) * (i + 0.5);
-            if (i % 3 === 1) {
+            if (galeri) {
+                tempat.push([x - 0.95, 1.75, 0.03, 1.55, 0], [x + 0.95, 1.75, 0.03, 1.55, 0]);
+            } else if (i % 3 === 1 && adaFoto) {
+                tempat.push([x - 0.8, 1.8, 0.03, 1.4, 0], [x + 0.8, 1.8, 0.03, 1.4, 0]);
+            } else if (i % 3 === 1) {
                 r.k(0.95, 0.7, 0.04, ['#FF8A5B', '#8E6CEF', '#3FA796', '#F5B700'][i % 4], x, 1.45, 0.02, 0.02).k(0.6, 0.07, 0.02, P, x, 1.9, 0.045, 0.01).k(0.4, 0.07, 0.02, P, x, 1.75, 0.045, 0.01);
             } else {
                 r.k(2.1, 1.2, 0.06, P, x, 1.15, 0.01, 0.03).k(1.92, 1.02, 0.04, kaca, x, 1.24, 0.03, 0.02).k(0.06, 1.05, 0.05, P, x, 1.22, 0.04, 0.01).k(2.2, 0.06, 0.18, P, x, 1.1, 0.08, 0.02);
@@ -371,6 +426,10 @@ export function ruangan(scene, peta, bahan, renderer) {
         }
         r.t(0.32, 0.32, 0.05, H, 0.03, 1.8, D * 0.35, [0, 0, Math.PI / 2], 28).t(0.28, 0.28, 0.06, P, 0.03, 1.795, D * 0.35, [0, 0, Math.PI / 2], 28).k(0.02, 0.18, 0.03, H, 0.07, 1.82, D * 0.35).k(0.02, 0.03, 0.14, H, 0.07, 1.81, D * 0.35 + 0.06);
         r.k(0.06, 2.1, 1.1, '#A9713F', L - 0.02, 0, D * 0.55, 0.02).b(0.05, '#F5C542', L - 0.07, 1.05, D * 0.55 - 0.42).k(0.03, 0.16, 0.5, '#3FA35B', L - 0.03, 2.25, D * 0.55, 0.01);
+        for (let z = 1.6; z < D - 0.9; z += 1.9) { // dinding samping, kecuali yang kena jam & pintu
+            if (Math.abs(z - D * 0.35) > 1) tempat.push([0.04, 1.6, z, 1.25, Math.PI / 2]);
+            if (Math.abs(z - D * 0.55) > 1.25) tempat.push([L - 0.04, 1.6, z, 1.25, -Math.PI / 2]);
+        }
     } else {
         // Rooftop: gedung-gedung kota di kejauhan
         const kota = ['#F6B79B', '#E89BA8', '#B99BD0', '#F3CFA0'];
@@ -407,6 +466,13 @@ export function ruangan(scene, peta, bahan, renderer) {
                 q.b(0.2, i % 2 ? '#62B568' : '#57A95E', l > t ? s : 0, 0.88, l > t ? 0 : s);
             }
         }
+        const panjang = Math.max(l, t);
+        const jumlah = panjang < 0.8 ? 0 : Math.max(1, Math.floor(panjang / 1.3));
+        for (let i = 0; i < jumlah; i++) {
+            const s = ((i + 0.5) / jumlah) * panjang;
+            if (l > t) tempat.push([a + s, 0.53, d + (peta.atap ? 0.02 : 0.08), 0.74, 0]);
+            else tempat.push([c + 0.02, 0.53, b + s, 0.74, Math.PI / 2], [a - 0.02, 0.53, b + s, 0.74, -Math.PI / 2]);
+        }
         const m = new THREE.Mesh(q.jadi(), bahan);
         m.position.set((a + c) / 2, 0, (b + d) / 2);
         m.castShadow = m.receiveShadow = true;
@@ -414,6 +480,9 @@ export function ruangan(scene, peta, bahan, renderer) {
         scene.add(m);
         return m;
     });
+
+    peta.perabot.filter((p) => p[0] === 'pigura').forEach(([, x, z]) => tempat.push([x, 0.99, z + 0.05, 1.24, 0, -0.2]));
+    if (adaFoto) scene.userData.foto = pajang(scene, tempat, foto, renderer);
 
     return tembok.concat(peta.perabot.map(([jenis, x, z, putar]) => {
         const m = new THREE.Mesh(model(jenis), bahan);

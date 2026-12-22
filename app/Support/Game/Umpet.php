@@ -4,6 +4,7 @@ namespace App\Support\Game;
 
 use App\Models\GamePemain;
 use App\Models\GameRoom;
+use App\Models\Photo;
 use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -96,12 +97,29 @@ class Umpet extends Aturan
         $ids = $pemain->pluck('id')->all();
         $antrian = collect($ids)->shuffle()->chunk(count($ids) >= 6 ? 2 : 1)->map(fn ($c) => $c->values()->all())->values()->all();
         $room->forceFill(['data' => array_merge($room->data ?? [], [
-            'mulai_at' => now()->toIso8601String(), 'urutan' => $ids, 'antrian' => $antrian, 'peta_urut' => collect(array_keys(UmpetPeta::PETA))->shuffle()->all(),
+            'mulai_at' => now()->toIso8601String(), 'urutan' => $ids, 'antrian' => $antrian, 'peta_urut' => self::urutanPeta(count($antrian)),
             'poin' => array_fill_keys($ids, 0), 'kejadian' => [], 'nomor' => 0,
         ])]);
         $this->siapkanRonde($room);
 
         return null;
+    }
+
+    /** Peta diacak, tapi Galeri Kita selalu kebagian main di salah satu ronde. */
+    private static function urutanPeta(int $ronde): array
+    {
+        $peta = collect(array_keys(UmpetPeta::PETA))->reject(fn ($p) => $p === 'galeri')->shuffle()->values()->all();
+        array_splice($peta, random_int(0, min($ronde, count($peta)) - 1), 0, ['galeri']);
+
+        return $peta;
+    }
+
+    /** Foto scrapbook buat dipajang di dinding: tiap ronde beda, tapi sama buat semua pemain. */
+    public static function foto(GameRoom $room, int $maks = 25): array
+    {
+        return Photo::query()->where('image', 'not like', 'http%')->get(['id', 'updated_at'])
+            ->sortBy(fn ($f) => crc32($f->id . $room->isi('mulai_at') . $room->ronde))->take($maks)
+            ->map(fn ($f) => route('game.umpet.foto', ['photo' => $f->id, 'v' => $f->updated_at?->timestamp]))->values()->all();
     }
 
     private function siapkanRonde(GameRoom $room): void

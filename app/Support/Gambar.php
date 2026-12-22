@@ -116,7 +116,7 @@ class Gambar
     }
 
     /** Foto HP sering disimpan miring dengan tanda orientasi EXIF; GD mengabaikannya, jadi putar dulu. */
-    private static function putarSesuaiExif(\GdImage $img, string $path): \GdImage
+    public static function putarSesuaiExif(\GdImage $img, string $path): \GdImage
     {
         $orientasi = function_exists('exif_read_data') ? (@exif_read_data($path)['Orientation'] ?? 1) : 1;
         $sudut = [3 => 180, 6 => -90, 8 => 90][$orientasi] ?? 0;

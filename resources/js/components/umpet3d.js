@@ -77,7 +77,8 @@ export function buatDunia(kanvas, cfg, hook) {
     const bahan = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.04 });
     const bahanHantu = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, transparent: true, opacity: 0.4 });
 
-    const perabot = ruangan(scene, peta, bahan, renderer);
+    const perabot = ruangan(scene, peta, bahan, renderer, cfg.foto);
+    const foto = scene.userData.foto;
 
     // ---------------------------------------------------------------- ruangan gelap
     // Pencari cuma lihat isi ruangan yang dia masuki (plus ruangan sebelah kalau berdiri di pintunya).
@@ -625,6 +626,7 @@ export function buatDunia(kanvas, cfg, hook) {
             cekikikKe = ke;
         }
         cariSasaran();
+        if (foto?.userData.siap && t > 1.4 && foto.material.opacity < 1) foto.material.opacity = Math.min(1, foto.material.opacity + dt * 1.6);
         gerakButir(dt);
         gerakKamera(dt);
         renderer.render(scene, kamera);

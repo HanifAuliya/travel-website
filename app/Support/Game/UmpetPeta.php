@@ -19,7 +19,7 @@ class UmpetPeta
         'meja' => [1.8, 0.9], 'mejapanjang' => [4.2, 1.5], 'mejabulat' => [1.4, 1.4], 'rak' => [2.0, 0.5], 'sofa' => [2.2, 0.95],
         'sekat' => [2.6, 0.16], 'pantry' => [3.0, 0.8], 'kulkas' => [0.9, 0.8], 'resepsionis' => [3.4, 0.9], 'rakgudang' => [3.0, 0.9],
         'pilar' => [0.7, 0.7], 'mobil' => [2.0, 4.2], 'papan' => [2.2, 0.4], 'server' => [0.9, 0.9], 'bangku' => [2.0, 0.6],
-        'pohon' => [1.2, 1.2], 'akuarium' => [2.0, 0.7], 'pingpong' => [2.7, 1.5],
+        'pohon' => [1.2, 1.2], 'akuarium' => [2.0, 0.7], 'pingpong' => [2.7, 1.5], 'pigura' => [1.4, 0.6],
     ];
 
     /** Barang yang bisa ditiru: jenis => [nama, emoji, jari-jari] */
@@ -35,6 +35,18 @@ class UmpetPeta
     /** jenis lantai: kayu | ubin | karpet | beton | rumput. perabot: [jenis, x, z, putaran 90° (0–3)].
      * ruang: [x1, z1, x2, z2] menutup seluruh lantai, dindingnya dihitung sendiri dari sisi yang bersebelahan; pintu: [x, z] titik tengahnya. */
     public const PETA = [
+        'galeri' => [
+            'nama' => 'Galeri Kita', 'emoji' => '🖼️', 'ukuran' => [22, 16], 'mulai' => [11, 8], 'jumlah' => 38,
+            'lantai' => ['kayu', '#C98F62', '#BE8456'], 'dinding' => '#FBF3E6', 'aksen' => '#D6455D', 'latar' => '#F8DCD6', 'cahaya' => '#FFEBD2', 'atap' => true,
+            'perabot' => [
+                ['pigura', 2.2, 4, 0], ['pigura', 4.9, 4, 0], ['bangku', 3.5, 6, 2], ['pigura', 2.2, 11.6, 0], ['pigura', 4.9, 11.6, 0], ['bangku', 3.5, 13.8, 2],
+                ['pigura', 9, 2.4, 0], ['pigura', 13, 2.4, 0], ['pigura', 9, 13.4, 0], ['pigura', 13, 13.4, 0], ['pohon', 14, 6.2, 0],
+                ['pigura', 17.2, 3.2, 0], ['pigura', 19.8, 3.2, 0], ['pigura', 17.2, 9.6, 0], ['pigura', 19.8, 9.6, 0], ['sofa', 18.5, 12.4, 2], ['mejabulat', 18.5, 14.2, 0],
+            ],
+            'ruang' => [[0, 0, 7, 8], [0, 8, 7, 16], [7, 0, 15, 5], [7, 5, 15, 11], [7, 11, 15, 16], [15, 0, 22, 6.5], [15, 6.5, 22, 16]],
+            'pintu' => [[7, 2.5], [7, 6.5], [7, 9.5], [7, 13.5], [15, 2.5], [15, 8.75], [15, 13.5], [3.5, 8], [18.5, 6.5], [11, 5], [11, 11]],
+            'barang' => ['tanaman', 'kursi', 'lampu', 'koper', 'payung', 'speaker', 'beanbag', 'kucing'],
+        ],
         'kantor' => [
             'nama' => 'Kantor Terbuka', 'emoji' => '💼', 'ukuran' => [22, 16], 'mulai' => [11, 8], 'jumlah' => 40,
             'lantai' => ['karpet', '#8FA9C4', '#86A0BC'], 'dinding' => '#F3EDE2', 'aksen' => '#FF8A5B', 'latar' => '#BFE3F2', 'cahaya' => '#FFF1DC', 'atap' => true,

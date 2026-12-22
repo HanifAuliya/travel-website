@@ -1453,6 +1453,32 @@ class GameKumpulTest extends TestCase
         }
     }
 
+    public function test_petak_umpet_pajang_foto_galeri(): void
+    {
+        \Illuminate\Support\Facades\Storage::fake('public');
+        \Illuminate\Support\Facades\Storage::fake('local');
+        $buat = fn ($image) => \App\Models\Photo::create(['title' => 'x', 'tab' => 'Candid & Aib', 'image' => $image, 'handnote' => '', 'credit' => '', 'date_label' => '', 'story' => '']);
+        \Illuminate\Support\Facades\Storage::disk('public')->put('galeri/a.jpg', \Illuminate\Http\UploadedFile::fake()->image('a.jpg', 900, 1200)->get());
+        $ada = $buat('galeri/a.jpg');
+        $luar = $buat('https://contoh.test/b.jpg');
+        $hilang = $buat('galeri/hilang.jpg');
+
+        $kecil = $this->get("/game/umpet/foto/{$ada->id}")->assertOk()->assertHeader('Content-Type', 'image/webp')->getContent();
+        $this->assertSame([384, 384], array_slice(getimagesizefromstring($kecil), 0, 2));
+        $this->get("/game/umpet/foto/{$luar->id}")->assertNotFound();
+        $this->get("/game/umpet/foto/{$hilang->id}")->assertNotFound();
+        $this->get('/game/umpet/foto/999999')->assertNotFound();
+
+        [$room, $o] = $this->room('umpet', 3);
+        $room->mulai();
+        $room = $room->fresh();
+        $this->assertContains('galeri', array_slice($room->isi('peta_urut'), 0, 3)); // galeri pasti kebagian
+        $foto = \App\Support\Game\Umpet::foto($room);
+        $this->assertStringContainsString("/game/umpet/foto/{$ada->id}?", implode(' ', $foto));
+        $this->assertStringNotContainsString("/foto/{$luar->id}?", implode(' ', $foto));
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('?v=' . $ada->updated_at->timestamp, false);
+    }
+
     public function test_petak_umpet_alur_lengkap(): void
     {
         $U = \App\Support\Game\Umpet::class;
