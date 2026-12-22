@@ -65,12 +65,12 @@ class UmpetPeta
      * foto: titik tengah (x) susunan foto scrapbook di dinding belakang; pilih yang nggak ketutup rak. */
     public const PETA = [
         'galeri' => [
-            'nama' => 'Galeri Kita', 'emoji' => '🖼️', 'ukuran' => [22, 16], 'mulai' => [11, 8], 'jumlah' => 38,
+            'nama' => 'Galeri Kita', 'emoji' => '🖼️', 'ukuran' => [22, 16], 'mulai' => [11, 8], 'jumlah' => 52,
             'lantai' => ['kayu', '#C98F62', '#BE8456'], 'dinding' => '#FBF3E6', 'aksen' => '#D6455D', 'latar' => '#F8DCD6', 'cahaya' => '#FFEBD2', 'atap' => true,
             'perabot' => [
-                ['pigura', 2.2, 4, 0], ['pigura', 4.9, 4, 0], ['bangku', 3.5, 6, 2], ['pigura', 2.2, 11.6, 0], ['pigura', 4.9, 11.6, 0], ['bangku', 3.5, 13.8, 2],
-                ['pigura', 9, 2.4, 0], ['pigura', 13, 2.4, 0], ['pigura', 9, 13.4, 0], ['pigura', 13, 13.4, 0], ['pohon', 14, 6.2, 0],
-                ['pigura', 17.2, 3.2, 0], ['pigura', 19.8, 3.2, 0], ['pigura', 17.2, 9.6, 0], ['pigura', 19.8, 9.6, 0], ['sofa', 18.5, 12.4, 2], ['mejabulat', 18.5, 14.2, 0],
+                ['bangku', 3.5, 3.4, 2], ['mejabulat', 1.7, 6, 0], ['pigura', 2.2, 11.6, 0], ['pigura', 4.9, 11.6, 0], ['bangku', 3.5, 13.8, 2],
+                ['sofa', 11, 2.8, 2], ['pigura', 9, 13.4, 0], ['pigura', 13, 13.4, 0], ['pohon', 14, 6.2, 0],
+                ['bangku', 18.5, 3.4, 2], ['mejabulat', 20.4, 5, 0], ['pigura', 17.2, 9.6, 0], ['pigura', 19.8, 9.6, 0], ['sofa', 18.5, 12.4, 2], ['mejabulat', 18.5, 14.2, 0],
             ],
             'ruang' => [[0, 0, 7, 8], [0, 8, 7, 16], [7, 0, 15, 5], [7, 5, 15, 11], [7, 11, 15, 16], [15, 0, 22, 6.5], [15, 6.5, 22, 16]],
             'pintu' => [[7, 2.5], [7, 6.5], [7, 9.5], [7, 13.5], [15, 2.5], [15, 8.75], [15, 13.5], [3.5, 8], [18.5, 6.5], [11, 5], [11, 11]],
@@ -78,7 +78,7 @@ class UmpetPeta
             'barang' => ['tanaman', 'kursi', 'lampu', 'koper', 'payung', 'speaker', 'beanbag', 'kucing'],
         ],
         'kantor' => [
-            'nama' => 'Kantor Terbuka', 'emoji' => '💼', 'ukuran' => [22, 16], 'mulai' => [11, 8], 'jumlah' => 40,
+            'nama' => 'Kantor Terbuka', 'emoji' => '💼', 'ukuran' => [22, 16], 'mulai' => [11, 8], 'jumlah' => 54,
             'lantai' => ['karpet', '#8FA9C4', '#86A0BC'], 'dinding' => '#F3EDE2', 'aksen' => '#FF8A5B', 'latar' => '#BFE3F2', 'cahaya' => '#FFF1DC', 'atap' => true,
             'perabot' => [
                 ['meja', 3, 3.6, 0], ['meja', 5.2, 3.6, 0], ['sekat', 4.1, 4.5, 0], ['meja', 3, 5.4, 2], ['meja', 5.2, 5.4, 2],
@@ -93,7 +93,7 @@ class UmpetPeta
             'barang' => ['kursi', 'galon', 'printer', 'tanaman', 'sampah', 'laci', 'lampu', 'kardus'],
         ],
         'rapat' => [
-            'nama' => 'Ruang Rapat & Pantry', 'emoji' => '☕', 'ukuran' => [20, 15], 'mulai' => [12.4, 8], 'jumlah' => 36,
+            'nama' => 'Ruang Rapat & Pantry', 'emoji' => '☕', 'ukuran' => [20, 15], 'mulai' => [12.4, 8], 'jumlah' => 50,
             'lantai' => ['kayu', '#D9A872', '#CF9C64'], 'dinding' => '#E4F0E6', 'aksen' => '#3FA796', 'latar' => '#D8EEDD', 'cahaya' => '#FFE9C9', 'atap' => true,
             'perabot' => [
                 ['mejapanjang', 5, 4.6, 0], ['papan', 5, 0.5, 0],
@@ -107,7 +107,7 @@ class UmpetPeta
             'barang' => ['kursi', 'galon', 'dispenser', 'tanaman', 'sampah', 'speaker', 'beanbag', 'kucing'],
         ],
         'gudang' => [
-            'nama' => 'Gudang Arsip', 'emoji' => '📦', 'ukuran' => [22, 16], 'mulai' => [11, 13.4], 'jumlah' => 46,
+            'nama' => 'Gudang Arsip', 'emoji' => '📦', 'ukuran' => [22, 16], 'mulai' => [11, 13.4], 'jumlah' => 60,
             'lantai' => ['beton', '#B9B4AA', '#ADA89E'], 'dinding' => '#D8C9B0', 'aksen' => '#E0A526', 'latar' => '#E9D9BC', 'cahaya' => '#FFDDA6', 'atap' => true,
             'perabot' => [
                 ['rakgudang', 3.4, 2.6, 0], ['rakgudang', 6.6, 2.6, 0], ['rakgudang', 15.4, 2.6, 0], ['rakgudang', 18.6, 2.6, 0],
@@ -122,7 +122,7 @@ class UmpetPeta
             'barang' => ['kardus', 'drum', 'laci', 'kerucut', 'apar', 'ember', 'kipas', 'koper'],
         ],
         'lobi' => [
-            'nama' => 'Lobi Gedung', 'emoji' => '🏢', 'ukuran' => [22, 15], 'mulai' => [11, 7.4], 'jumlah' => 36,
+            'nama' => 'Lobi Gedung', 'emoji' => '🏢', 'ukuran' => [22, 15], 'mulai' => [11, 7.4], 'jumlah' => 50,
             'lantai' => ['ubin', '#F1ECE4', '#DDD3C4'], 'dinding' => '#CFE0EE', 'aksen' => '#C9A227', 'latar' => '#CDE7FA', 'cahaya' => '#FFFFFF', 'atap' => true,
             'perabot' => [
                 ['resepsionis', 11, 2.6, 0], ['pilar', 6, 4.6, 0], ['pilar', 16, 4.6, 0], ['pilar', 6, 10.4, 0], ['pilar', 16, 10.4, 0],
@@ -135,7 +135,7 @@ class UmpetPeta
             'barang' => ['tanaman', 'koper', 'payung', 'sampah', 'lampu', 'kursi', 'apar', 'galon'],
         ],
         'parkir' => [
-            'nama' => 'Basement Parkir', 'emoji' => '🚗', 'ukuran' => [24, 16], 'mulai' => [12, 8], 'jumlah' => 40,
+            'nama' => 'Basement Parkir', 'emoji' => '🚗', 'ukuran' => [24, 16], 'mulai' => [12, 8], 'jumlah' => 54,
             'lantai' => ['beton', '#7E838C', '#777C85'], 'dinding' => '#A9B0BA', 'aksen' => '#F5C400', 'latar' => '#5B6470', 'cahaya' => '#E4EEFF', 'atap' => true,
             'perabot' => [
                 ['mobil', 2.6, 3, 0], ['mobil', 6.2, 3, 0], ['mobil', 13.4, 3, 0], ['mobil', 21, 3, 0], ['mobil', 2.6, 13, 2], ['mobil', 9.8, 13, 2], ['mobil', 17.4, 13, 2], ['mobil', 21, 13, 2],
@@ -147,7 +147,7 @@ class UmpetPeta
             'barang' => ['kerucut', 'ban', 'drum', 'apar', 'ember', 'kardus', 'sampah', 'kucing'],
         ],
         'rooftop' => [
-            'nama' => 'Taman Rooftop', 'emoji' => '🌿', 'ukuran' => [22, 16], 'mulai' => [11, 8], 'jumlah' => 40,
+            'nama' => 'Taman Rooftop', 'emoji' => '🌿', 'ukuran' => [22, 16], 'mulai' => [11, 8], 'jumlah' => 54,
             'lantai' => ['rumput', '#8CCB6E', '#7FC062'], 'dinding' => '#F0E3CF', 'aksen' => '#FF7BA5', 'latar' => '#FFD9B8', 'cahaya' => '#FFDFB0', 'atap' => false,
             'perabot' => [
                 ['pohon', 3, 3, 0], ['pohon', 19, 3, 0], ['pohon', 3, 13, 0], ['pohon', 19, 13, 0], ['pohon', 8, 5, 0], ['pohon', 14, 11, 0],
@@ -160,7 +160,7 @@ class UmpetPeta
             'barang' => ['tanaman', 'beanbag', 'payung', 'ember', 'lampu', 'kucing', 'kursi', 'speaker'],
         ],
         'santai' => [
-            'nama' => 'Ruang Main', 'emoji' => '🏓', 'ukuran' => [20, 15], 'mulai' => [10, 7.4], 'jumlah' => 38,
+            'nama' => 'Ruang Main', 'emoji' => '🏓', 'ukuran' => [20, 15], 'mulai' => [10, 7.4], 'jumlah' => 50,
             'lantai' => ['karpet', '#B79AE0', '#AE90D9'], 'dinding' => '#FFE3EC', 'aksen' => '#5B8DEF', 'latar' => '#E6D8FF', 'cahaya' => '#FFF0F5', 'atap' => true,
             'perabot' => [
                 ['pingpong', 4.4, 4, 0], ['pingpong', 15.6, 4, 0], ['sofa', 4, 10, 0], ['sofa', 4, 13.4, 2], ['mejabulat', 4, 11.7, 0],
@@ -173,7 +173,7 @@ class UmpetPeta
             'barang' => ['beanbag', 'bola', 'speaker', 'kipas', 'tanaman', 'kucing', 'lampu', 'kursi'],
         ],
         'server' => [
-            'nama' => 'Ruang Server', 'emoji' => '🖥️', 'ukuran' => [20, 14], 'mulai' => [10, 7], 'jumlah' => 36,
+            'nama' => 'Ruang Server', 'emoji' => '🖥️', 'ukuran' => [20, 14], 'mulai' => [10, 7], 'jumlah' => 48,
             'lantai' => ['ubin', '#4B5674', '#434D69'], 'dinding' => '#5D6A8C', 'aksen' => '#36E0C8', 'latar' => '#252C44', 'cahaya' => '#C9DBFF', 'atap' => true,
             'perabot' => [
                 ['server', 3, 3, 0], ['server', 3.9, 3, 0], ['server', 4.8, 3, 0], ['server', 5.7, 3, 0], ['server', 14.3, 3, 0], ['server', 15.2, 3, 0], ['server', 16.1, 3, 0], ['server', 17, 3, 0],
@@ -336,12 +336,15 @@ class UmpetPeta
         $ruang = fn ($x, $z) => collect($info['ruang'])->search(fn ($q) => $x >= $q[0] && $x <= $q[2] && $z >= $q[1] && $z <= $q[3]);
         $hasil = $isi = [];
         // Kursi duluan: sebagian besar meja ada kursinya, sisanya sengaja kosong
-        $kursi = (int) round(count($calon['kursi'] ?? []) * 0.6);
+        $kursi = (int) ceil(count($calon['kursi'] ?? []) * 0.75);
+        if ($kursi) {
+            $calon['kursi'] = array_slice($calon['kursi'], 0, $kursi);
+        }
         while (array_filter($calon) && count($hasil) < $info['jumlah']) {
             foreach ($kursi-- > 0 ? ['kursi'] : $info['barang'] as $jenis) {
                 while ($t = array_shift($calon[$jenis])) {
                     $kamar = $ruang($t[0], $t[1]) . $jenis;
-                    if (($isi[$kamar] ?? 0) >= ($jenis === 'kursi' ? 6 : 2)) {
+                    if (($isi[$kamar] ?? 0) >= ($jenis === 'kursi' ? 6 : 3)) {
                         continue; // satu ruangan jangan kebanyakan barang yang sama
                     }
                     foreach ($hasil as [$j, $x, $z]) {
