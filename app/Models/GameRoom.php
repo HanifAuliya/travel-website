@@ -258,6 +258,9 @@ class GameRoom extends Model
 
     // ---------------------------------------------------------------- jalannya game
 
+    /** Data room yang dibawa ke permainan berikutnya */
+    private const DIBAWA = ['kata_dipakai' => true, 'soal_dipakai' => true, 'umpet' => true, 'bos_sesi' => true, 'wabah_kali' => true];
+
     /** Mulai (atau main lagi). Mengembalikan pesan kalau belum bisa mulai. */
     public function mulai(): ?string
     {
@@ -274,10 +277,32 @@ class GameRoom extends Model
             $room->pemain()->update(['hidup' => true, 'peran' => null, 'kata' => null, 'tim' => null]);
             // Yang dibawa ke game berikutnya di room yang sama: kata Penyusup yang udah keluar (biar nggak keulang),
             // pilihan peta + giliran pencari Petak Umpet, dan pilihan + giliran bos
-            $bawa = array_intersect_key($room->data ?? [], ['kata_dipakai' => true, 'soal_dipakai' => true, 'umpet' => true, 'bos_sesi' => true, 'wabah_kali' => true]);
+            $bawa = array_intersect_key($room->data ?? [], self::DIBAWA);
             $room->forceFill(['status' => 'main', 'ronde' => 1, 'data' => $bawa, 'fase_at' => now()]);
 
             return $room->aturan()->mulai($room, $pemain->each->refresh());
+        });
+    }
+
+    /** Ganti game di room yang sama: orang, klasemen & obrolannya tetap, balik ke lobi game yang baru. */
+    public function gantiGame(string $jenis): bool
+    {
+        if (! isset(self::JENIS[$jenis])) {
+            return false;
+        }
+
+        return $this->kunci(function (self $room) use ($jenis) {
+            if ($room->status === 'main') {
+                return false;
+            }
+            $room->suara()->delete();
+            $room->pemain()->update(['hidup' => true, 'peran' => null, 'kata' => null, 'tim' => null]);
+            $room->forceFill([
+                'jenis' => $jenis, 'status' => 'lobi', 'fase' => null, 'online' => $room->online && in_array($jenis, self::BISA_ONLINE, true),
+                'data' => array_intersect_key($room->data ?? [], self::DIBAWA),
+            ])->save();
+
+            return true;
         });
     }
 

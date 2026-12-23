@@ -61,6 +61,38 @@ class GameKumpulTest extends TestCase
         $this->assertNotNull(Resources::find('game-kata'));
     }
 
+    public function test_ganti_game_di_room_yang_sama(): void
+    {
+        [$room, $o] = $this->room('kursi', 6);
+        [$host, $lain] = $o;
+        $this->lihatSebagai($room, $lain)->assertOk()->assertDontSee('Ganti game');
+        $this->lihatSebagai($room, $host)->assertOk()->assertSee('Ganti game');
+        Livewire::test(Main::class, ['room' => $room])->call('gantiGame', 'ngawur');
+        $this->assertSame('kursi', $room->fresh()->jenis);
+
+        // Lagi main: nggak bisa. Selesai: pindah ke lobi game baru, orang & skornya tetap
+        $this->assertNull($room->mulai());
+        $this->assertFalse($room->fresh()->gantiGame('sandi'));
+        $host->update(['skor' => 3]);
+        $room->fresh()->update(['status' => 'selesai']);
+        Livewire::test(Main::class, ['room' => $room->fresh()])->call('gantiGame', 'sandi')->assertSee('Sandi Kata');
+        $room = $room->fresh();
+        $this->assertSame(['sandi', 'lobi', null, 6, 3], [$room->jenis, $room->status, $room->fase, $room->aktif()->count(), $host->fresh()->skor]);
+
+        // Semua game bisa disambung satu sama lain di room yang sama
+        foreach (array_keys(GameRoom::JENIS) as $jenis) {
+            $this->assertTrue($room->gantiGame($jenis));
+            $this->assertNull($room->mulai(), $jenis);
+            $this->lihatSebagai($room->fresh(), $host)->assertOk();
+            $room->fresh()->update(['status' => 'selesai']);
+            $room->refresh();
+        }
+
+        // Yang bukan host ditolak
+        session(["game.pemain.{$room->id}" => $lain->id]);
+        Livewire::test(Main::class, ['room' => $room])->call('gantiGame', 'kursi')->assertForbidden();
+    }
+
     public function test_menu_game_pilih_jenis_dulu_baru_bikin_ruangan(): void
     {
         // Langkah 1: daftar game lengkap dengan "mirip apa", belum ada form bikin ruangan

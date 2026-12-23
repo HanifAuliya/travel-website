@@ -179,6 +179,16 @@ class Main extends Component
         }
     }
 
+    /** Host, di lobi / setelah selesai: ganti game tanpa bikin room baru. */
+    public function gantiGame(string $jenis): void
+    {
+        $room = $this->room();
+        abort_unless($this->sayaHost($room), 403);
+        if (! $room->gantiGame($jenis)) {
+            $this->dispatch('toast', pesan: 'Gamenya masih jalan. Selesaikan atau akhiri dulu ya.');
+        }
+    }
+
     /** Host, Petak Umpet: pilih peta buat main berikutnya (kosong = acak). */
     public function pilihPeta(string $peta = ''): void
     {

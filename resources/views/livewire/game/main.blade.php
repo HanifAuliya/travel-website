@@ -63,8 +63,11 @@
                 </div>
             </div>
 
-            <div class="relative bg-white rounded-2xl p-5 border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] mb-8">
-                <div class="font-display text-xl font-extrabold mb-1">{{ $emojiGame }} {{ $namaGame }}</div>
+            <div wire:key="game-{{ $room->jenis }}" x-data x-init="document.title = @js("Room {$room->kode} — $namaGame")" class="relative bg-white rounded-2xl p-5 border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] mb-8">
+                <div class="flex flex-wrap items-start justify-between gap-2 mb-1">
+                    <div class="font-display text-xl font-extrabold">{{ $emojiGame }} {{ $namaGame }}</div>
+                    @includeWhen($host, 'livewire.game.partials.ganti-game')
+                </div>
                 <p class="text-sm font-semibold text-charcoal-800">{{ $ringkasan }}</p>
                 <p class="text-xs font-bold text-stone-500 mt-2">Minimal {{ $minPemain }} orang · maksimal {{ \App\Models\GameRoom::MAKS_PEMAIN }}</p>
                 @if (in_array($room->jenis, \App\Models\GameRoom::BISA_ONLINE, true))
@@ -115,9 +118,10 @@
                         @if ($host)
                             <button type="button" wire:click="mulai" class="px-7 py-3 rounded-2xl bg-sunset-500 hover:bg-sunset-600 text-white font-display font-extrabold text-lg sticker-box">🔁 Main Lagi</button>
                             <button type="button" wire:click="keLobi" class="ml-2 px-4 py-3 rounded-2xl bg-white text-sm font-extrabold border-2 border-charcoal-900">👥 Balik ke lobi</button>
+                            <div class="mt-3">@include('livewire.game.partials.ganti-game', ['besar' => true])</div>
                             <p class="font-hand text-lg text-stone-500 mt-2">{{ $room->jenis === 'umpet' ? 'pencarinya gantian' : ($room->jenis === 'bos' ? 'siap pura-pura kerja lagi?' : ($room->jenis === 'wabah' ? 'yang pilek gantian' : ($room->jenis === 'gugur' ? 'balas dendam yuk' : ($room->jenis === 'kursi' ? 'kali ini jangan kecele' : (in_array($room->jenis, ['dapur', 'pindahan', 'galon'], true) ? 'timnya diacak ulang' : 'peran & kata diacak ulang'))))) }}</p>
                         @else
-                            <p class="font-hand text-2xl text-charcoal-800 melayang">nunggu {{ $namaHost }} mulai lagi… ⏳</p>
+                            <p class="font-hand text-2xl text-charcoal-800 melayang">nunggu {{ $namaHost }} mulai lagi atau ganti game… ⏳</p>
                         @endif
                     </div>
                 </div>
