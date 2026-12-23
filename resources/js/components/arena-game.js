@@ -10,14 +10,83 @@ const tembokLuar = (A, warna, garis) => A.scene.add(A.rakit((r) => {
 const hias = (A, j, x, z, a = 0) => { const m = A.model(j); m.position.set(x, 0, z); m.rotation.y = a; A.scene.add(m); return m; };
 
 // ================================================================ Wabah Bersin
+/** Klinik + tamannya: lantai per ruangan, tembok berposter, dan halaman di keempat sisi (kamera ikut sampai pinggir). */
+function klinik(A) {
+    const { L, D } = A, TOSCA = '#36B5A8', KAYU = '#C98B52';
+    const gambar = (w, h, lukis, x, y, z, datar = false) => {
+        const c = document.createElement('canvas'); c.width = Math.round(w * 160); c.height = Math.round(h * 160);
+        const g = c.getContext('2d'), tex = new THREE.CanvasTexture(c); g.scale(160, 160); g.textAlign = 'center'; g.textBaseline = 'middle'; lukis(g, w, h); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+        const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), datar ? new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.7, polygonOffset: true, polygonOffsetFactor: -2 }) : new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false }));
+        m.position.set(x, y, z); if (datar) { m.rotation.x = -Math.PI / 2; m.receiveShadow = true; } A.scene.add(m);
+        return m;
+    };
+    const huruf = (g, px) => { g.font = `800 ${px}px "Plus Jakarta Sans", sans-serif`; };
+    const palang = (g, x, y, u, warna) => { g.fillStyle = warna; g.beginPath(); g.roundRect(x - u / 2, y - u / 6, u, u / 3, u / 14); g.roundRect(x - u / 6, y - u / 2, u / 3, u, u / 14); g.fill(); };
+    A.scene.background = new THREE.Color('#BFE8F5');
+    A.lantai(-36, -36, L + 36, D + 36, -0.03, ['rumput', '#93CF78', '#78B95F'], 5);
+    A.lantai(0, 0, L, D, 0.005, ['ubin', '#FFFFFF', '#E3F3EF'], 4);
+
+    // Ruangan ditandai karpet, dipinggiri garis
+    const zona = (x1, z1, x2, z2, corak, garis) => { A.scene.add(A.rakit((r) => r.k(x2 - x1 + 0.24, 0.012, z2 - z1 + 0.24, garis, (x1 + x2) / 2, 0.002, (z1 + z2) / 2, 0.004))); A.lantai(x1, z1, x2, z2, 0.018, corak, 3); };
+    zona(1.4, 1.4, 10, 6.2, ['kayu', '#F0CFA0', '#E4BC86'], '#B5794A'); // pendaftaran
+    zona(16, 1.4, 26.6, 7, ['karpet', '#CBE6F7', '#B2D7EE'], '#6BB3DB'); // rawat inap
+    zona(1.4, 13, 9.2, 18.6, ['karpet', '#CBE6F7', '#B2D7EE'], '#6BB3DB'); // periksa
+    zona(14.2, 13, 26.6, 18.6, ['karpet', '#FFE3A8', '#FBD385'], '#F2A900'); // ruang main
+    gambar(3.4, 3.4, (g) => { g.fillStyle = TOSCA; g.beginPath(); g.arc(1.7, 1.7, 1.6, 0, 7); g.fill(); g.fillStyle = '#FFFFFF'; g.beginPath(); g.arc(1.7, 1.7, 1.42, 0, 7); g.fill(); palang(g, 1.7, 1.7, 1.7, '#E5484D'); }, 11.6, 0.03, 10.6, true).position.y = 0.022;
+    // Jejak "jaga jarak" di lorong
+    [[5.6, 7.3], [12, 8], [17, 8.6], [22.6, 11.9], [16.4, 12.1], [6, 12.4]].forEach(([x, z], i) => gambar(1.1, 1.1, (g) => { g.fillStyle = '#FFD12E'; g.beginPath(); g.arc(0.55, 0.55, 0.52, 0, 7); g.fill(); g.fillStyle = H; [0.4, 0.7].forEach((q) => { g.beginPath(); g.ellipse(q, 0.46, 0.09, 0.17, 0, 0, 7); g.ellipse(q, 0.75, 0.07, 0.08, 0, 0, 7); g.fill(); }); }, x, 0.024, z, true).rotation.z = i * 0.7);
+
+    // Tembok: belakang tinggi, depan rendah biar nggak nutupin
+    A.scene.add(A.rakit((r) => {
+        const T = 2.7;
+        r.k(L + 0.8, T, 0.3, '#F7FCFA', L / 2, 0, -0.2, 0.04).k(L + 0.8, 0.9, 0.34, '#BFE6DF', L / 2, 0, -0.2, 0.03).k(L + 0.8, 0.09, 0.38, TOSCA, L / 2, 0.9, -0.2, 0.02).k(L + 0.9, 0.14, 0.42, TOSCA, L / 2, T, -0.2, 0.04);
+        [-0.2, L + 0.2].forEach((x) => r.k(0.3, 1.15, D + 0.4, '#F7FCFA', x, 0, D / 2, 0.04).k(0.34, 0.55, D + 0.4, '#BFE6DF', x, 0, D / 2, 0.03).k(0.4, 0.1, D + 0.5, TOSCA, x, 1.13, D / 2, 0.03));
+        [[L / 2 - 8.1, L - 15.8], [L / 2 + 8.1, L - 15.8]].forEach(([x, w]) => r.k(w, 0.4, 0.3, '#F7FCFA', x, 0, D + 0.2, 0.04).k(w, 0.09, 0.38, TOSCA, x, 0.38, D + 0.2, 0.03));
+        r.k(4, 0.4, 0.12, '#BFEAFF', L / 2, 0, D + 0.2, 0.03).k(4, 0.09, 0.2, '#8A93A6', L / 2, 0.38, D + 0.2, 0.03); // pintu kaca
+        [-2.05, 2.05].forEach((d) => r.k(0.28, 0.9, 0.36, TOSCA, L / 2 + d, 0, D + 0.2, 0.05).b(0.17, '#FFE08A', L / 2 + d, 1.02, D + 0.2));
+        [[4.6], [20.2], [24.6]].forEach(([x]) => { // jendela + tirai
+            r.k(2.5, 1.35, 0.06, P, x, 1.12, -0.03, 0.04).k(2.3, 1.15, 0.04, '#BFEAFF', x, 1.22, 0.0, 0.02).b(0.28, '#FFFFFF', x - 0.4, 1.95, 0, [1.5, 0.6, 0.12]).b(0.36, '#8FD08A', x + 0.6, 1.25, 0, [1.4, 0.7, 0.1]).k(0.06, 1.2, 0.06, P, x, 1.2, 0.02, 0.01);
+            [-1, 1].forEach((s) => { for (let q = 0; q < 3; q++) r.t(0.09, 0.11, 1.35, ['#FFB59E', '#FF9F85'][q % 2], x + s * (1.28 - q * 0.15), 1.1, 0.07); }); r.t(0.035, 0.035, 3.0, KAYU, x, 1.0, 0.1, [0, 0, Math.PI / 2]);
+        });
+        r.k(1.7, 2.25, 0.1, KAYU, 14, 0, -0.02, 0.03).k(1.46, 2.1, 0.08, '#E9BE8E', 14, 0, 0.03, 0.03).k(0.7, 0.7, 0.04, '#BFEAFF', 14, 1.2, 0.07, 0.03).b(0.07, '#F5C542', 14.55, 1.0, 0.12).k(1.5, 0.03, 0.8, '#FF7A59', 14, 0.02, 0.62, 0.01);
+        r.t(0.42, 0.42, 0.07, H, 17.4, 1.85, 0.0, [Math.PI / 2, 0, 0]).t(0.36, 0.36, 0.08, P, 17.4, 1.85, 0.01, [Math.PI / 2, 0, 0]).k(0.04, 0.24, 0.02, H, 17.4, 1.88, 0.07, 0.01).k(0.18, 0.04, 0.02, H, 17.48, 1.86, 0.07, 0.01);
+        // Bendera kecil di sepanjang tembok belakang
+        for (let i = 0; i < 40; i++) r.tambah(new THREE.ConeGeometry(0.15, 0.26, 3), PESTA[i % 6], 0.4 + i * 0.7, 2.5 - Math.abs(Math.sin(i * 0.52)) * 0.16, 0.05, [Math.PI, 0, 0], [1, 1, 0.15]);
+    }));
+    const poster = (x, warna, ikon, atas, bawah) => gambar(1.25, 1.5, (g) => { g.fillStyle = H; g.beginPath(); g.roundRect(0, 0, 1.25, 1.5, 0.09); g.fill(); g.fillStyle = warna; g.beginPath(); g.roundRect(0.05, 0.05, 1.15, 1.4, 0.06); g.fill(); huruf(g, 0.56); g.fillText(ikon, 0.625, 0.56); g.fillStyle = '#FFFFFF'; huruf(g, 0.19); g.fillText(atas, 0.625, 1.04, 1.05); huruf(g, 0.15); g.fillText(bawah, 0.625, 1.27, 1.05); }, x, 1.8, 0.02);
+    poster(1.7, '#2F9BD6', '🧼', 'CUCI TANGAN', '20 detik ya!'); poster(7.7, '#E5484D', '🤧', 'BERSIN?', 'Tutup, dong!'); poster(22.4, '#8E6CEF', '😷', 'PAKAI MASKER', 'biar kebal'); poster(26.9, '#F28A1E', '🍊', 'MAKAN BUAH', 'bukan gorengan');
+    gambar(3.4, 0.8, (g) => { g.fillStyle = H; g.beginPath(); g.roundRect(0, 0, 3.4, 0.8, 0.14); g.fill(); g.fillStyle = TOSCA; g.beginPath(); g.roundRect(0.06, 0.06, 3.28, 0.68, 0.1); g.fill(); palang(g, 0.44, 0.4, 0.42, '#FFFFFF'); g.fillStyle = '#FFFFFF'; huruf(g, 0.33); g.fillText('KLINIK HACHOO', 1.98, 0.42, 2.5); }, 11.2, 1.95, 0.02);
+
+    // Pojokan: rapat ke tembok, cuma hiasan
+    [[0.6, 0.6], [L - 0.6, 0.6], [0.6, D - 0.6], [L - 0.6, D - 0.6], [15.6, 0.45], [12.6, 0.45]].forEach(([x, z]) => hias(A, 'tanaman', x, z, x));
+    hias(A, 'dispenser', 9.3, 0.4); hias(A, 'apar', 18.4, 0.25);
+    A.scene.add(A.rakit((r) => { // mainan di karpet kuning: tipis, bisa diinjak
+        [['#FF7A59', 14.9, 17.9], ['#5CC1F2', 15.7, 18.2], ['#7BC950', 19.6, 13.5], ['#8E6CEF', 25.9, 16.9], ['#FF5C8A', 20.2, 17]].forEach(([w, x, z], i) => r.k(0.62, 0.035, 0.62, w, x, 0.012, z, 0.01, [0, i, 0]));
+    }));
+
+    // Halaman: jalan setapak, pagar, pohon, ambulans
+    A.lantai(L / 2 - 1.8, D + 0.4, L / 2 + 1.8, D + 9, -0.01, ['ubin', '#F1E2C8', '#E4CFAC'], 2);
+    A.lantai(-36, D + 9, L + 36, D + 14, -0.015, ['karpet', '#8D93A6', '#80869A'], 4);
+    A.scene.add(A.rakit((r) => {
+        for (let x = -34; x < L + 34; x += 3) r.k(1.4, 0.015, 0.16, P, x, -0.012, D + 11.5, 0.005);
+        const pagar = (x, z, putar) => { for (let i = 0; i < 4; i++) { const d = (i - 1.5) * 0.5; r.k(putar ? 0.09 : 0.2, 0.75, putar ? 0.2 : 0.09, P, x + (putar ? 0 : d), 0, z + (putar ? d : 0), 0.03); } r.k(putar ? 0.06 : 2, 0.09, putar ? 2 : 0.06, P, x, 0.42, z, 0.02); };
+        for (let x = -7; x < L + 8; x += 2) { if (Math.abs(x - L / 2) > 2.6) pagar(x, D + 7.6, false); pagar(x, -6, false); }
+        for (let z = -5; z < D + 8; z += 2) { pagar(-8, z, true); pagar(L + 8, z, true); }
+        const semak = (x, z, k) => { r.b(0.5, '#4DAF62', x, 0.28, z).b(0.42, '#63C578', x + 0.5, 0.24, z + 0.1).b(0.4, '#3F9B54', x - 0.48, 0.22, z + 0.06); [0, 1, 2].forEach((i) => r.b(0.08, PESTA[(k + i) % 6], x - 0.4 + i * 0.42, 0.58 - (i % 2) * 0.08, z + 0.32)); };
+        for (let i = 0; i < 7; i++) { semak(-1.3, 1.5 + i * 2.9, i); semak(L + 1.3, 1.5 + i * 2.9, i + 2); }
+        for (let i = 0; i < 4; i++) { semak(1.6 + i * 2.8, D + 1.3, i); semak(L - 1.6 - i * 2.8, D + 1.3, i + 3); }
+        // Ambulans di pinggir jalan
+        const ax = 21, az = D + 10.6;
+        r.k(4.4, 1.5, 1.8, '#FFFFFF', ax, 0.35, az, 0.16).k(1.3, 1.0, 1.76, '#FFFFFF', ax - 2.6, 0.35, az, 0.16).k(0.75, 0.6, 1.6, '#BFEAFF', ax - 2.15, 1.15, az, 0.1).k(4.42, 0.22, 1.84, '#E5484D', ax, 0.85, az, 0.03).k(0.9, 0.04, 0.28, '#E5484D', ax + 0.5, 1.84, az, 0.01).k(0.28, 0.04, 0.9, '#E5484D', ax + 0.5, 1.845, az, 0.01).k(0.3, 0.2, 0.5, '#FF4D4D', ax - 1.5, 1.84, az - 0.35, 0.06).k(0.3, 0.2, 0.5, '#5CC1F2', ax - 1.5, 1.84, az + 0.35, 0.06);
+        [-2.3, 1.4].forEach((d) => [-0.85, 0.85].forEach((s) => r.t(0.38, 0.38, 0.24, H, ax + d, 0.24, az + s, [Math.PI / 2, 0, 0]).t(0.18, 0.18, 0.27, '#C6CBD8', ax + d, 0.23, az + s, [Math.PI / 2, 0, 0])));
+    }));
+    [[-4.6, 2], [-5.4, 8.5], [-4.4, 14.5], [L + 4.6, 3], [L + 5.4, 9.5], [L + 4.5, 16], [3, -3.4], [9, -3.8], [17, -3.5], [24, -3.8], [3.5, D + 5], [23.5, D + 5]].forEach(([x, z], i) => hias(A, 'pohon', x, z, i).scale.setScalar(1.25 + (i % 3) * 0.18));
+    hias(A, 'bangku', 8.6, D + 4, 0); hias(A, 'bangku', 18.6, D + 4, 0); hias(A, 'bangku', -3.6, 11.4, Math.PI / 2); hias(A, 'bangku', L + 3.6, 6.4, -Math.PI / 2);
+}
+
 function wabah(A) {
     const { me, cfg, orang, L, D } = A, HIJAU = '#7BC950', INGUS = ['#B9E769', '#8BD450', '#E6F7B8'];
-    A.scene.background = new THREE.Color('#CFEFE6');
-    A.lantai(-20, -20, L + 20, D + 20, -0.03, ['rumput', '#BFE3D0', '#A9D6C0'], 5);
-    A.lantai(0, 0, L, D, 0.005, ['ubin', '#FFFFFF', '#D8F1EA'], 4);
-    tembokLuar(A, '#F4FBF8', '#36B5A8');
-    A.scene.add(A.rakit((r) => { for (let i = 0; i < 5; i++) { const x = 3 + i * 5.5; r.k(1.5, 0.8, 0.08, P, x, 0.45, -0.02, 0.03); i % 2 ? r.k(0.5, 0.16, 0.04, '#E5484D', x, 0.78, 0.03, 0.02).k(0.16, 0.5, 0.04, '#E5484D', x, 0.61, 0.03, 0.02) : r.k(1.3, 0.62, 0.04, '#BFEAFF', x, 0.54, 0.02, 0.02); } }));
-    [[0.9, 0.9], [L - 0.9, 0.9], [0.9, D - 0.9], [L - 0.9, D - 0.9]].forEach(([x, z]) => hias(A, 'tanaman', x, z));
+    klinik(A);
     const buatMasker = () => A.rakit((r) => { r.k(0.5, 0.32, 0.06, '#8FDCF5', 0, 0, 0, 0.05); [0.08, 0.16, 0.24].forEach((y) => r.k(0.46, 0.015, 0.02, '#5CC1F2', 0, y, 0.035, 0.004)); [-1, 1].forEach((s) => r.c(0.12, 0.014, P, s * 0.27, 0.16, 0, [0, 0, 0])); });
     const masker = cfg.masker.map(([x, z]) => { const g = new THREE.Group(), m = buatMasker(); m.position.y = 0.7; m.scale.setScalar(1.35); g.add(m, A.rakit((r) => r.t(0.42, 0.5, 0.14, '#36B5A8', 0, 0, 0))); g.position.set(x, 0, z); g.visible = false; A.scene.add(g); return { g, m, ada: 0 }; });
     Object.values(orang).forEach((o) => {

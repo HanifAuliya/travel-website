@@ -12,7 +12,11 @@ export default function arenaLari(cfg) {
                 if (! dunia || e.target.closest?.('input, textarea, [contenteditable]')) return;
                 const k = e.key.toLowerCase(), turun = e.type === 'keydown';
                 if (turun && (k === ' ' || k === 'shift' || k === 'e')) {
-                    if (k === ' ' && e.target.closest?.('button')) return;
+                    // Habis ngeklik tombol lain ("Siap", 💬), fokusnya nyangkut di situ: lepas biar spasi tetap buat main. Popup yang kebuka dikecualikan.
+                    if (k === ' ' && e.target.closest?.('button')) {
+                        if (e.target.closest('.fixed.inset-0')) return;
+                        e.target.closest('button').blur();
+                    }
                     e.preventDefault();
                     if (! e.repeat) this.pencet(k === ' ' ? 0 : 1);
                 }

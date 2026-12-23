@@ -20,6 +20,12 @@ class Obrolan extends Component
 {
     /** Tombol cepat per game */
     public const CEPAT = [
+        'penyusup' => ['🕵️', '😂', '👀', 'Kamu ya? 🤨', 'Bukan aku!', 'Petunjuknya aneh', 'GG 🏆'],
+        'desa' => ['🌙', '😱', '👀', 'Kamu mencurigakan 🤨', 'Aku warga baik!', 'Jangan fitnah 😭', 'GG 🏆'],
+        'gaya' => ['😂', '🔥', '🎭', 'Gaya apaan itu 🤣', 'Ayo cepet! ⏱️', 'Hampir!', 'GG 🏆'],
+        'truthdare' => ['😂', '😱', '🍾', 'Jujur dong!', 'Dare! Dare! 🔥', 'Nggak sah! 🙅', 'GG 🏆'],
+        'kapal' => ['⛵', '😱', '👀', 'Kamu di mana tadi?', 'Bukan aku!', 'Skip aja', 'GG 🏆'],
+        'telepon' => ['😂', '🤣', '🎨', 'Itu gambar apaan 😭', 'Seniman nih!', 'Kok jadi gitu', 'GG 🏆'],
         'habisin' => ['😂', '🔥', '😱', 'Awas +4! 💥', 'Sisa satu tuh!', 'Ampun 🙏', 'GG 🏆'],
         'ulartangga' => ['😂', '🔥', '😱', 'Ayo 6! 🎲', 'Dipatok ular 🐍', 'Naik tangga 🪜', 'GG 🏆'],
         'wabah' => ['😂', '😱', '🤧', 'Jangan deket-deket!', 'Sini aku bersinin', 'Maskerku habis 😷', 'GG 🏆'],
@@ -94,7 +100,7 @@ class Obrolan extends Component
 
             return null;
         }
-        if ($pesan = self::kunciKapal($saya)) {
+        if ($pesan = self::kunci($saya)) {
             $this->dispatch('toast', pesan: $pesan);
 
             return null;
@@ -112,11 +118,23 @@ class Obrolan extends Component
         return self::bentuk($pesan);
     }
 
-    /** Kapal Hantu: selama main, chat cuma dibuka pas rapat & cuma buat yang masih hidup (kayak aslinya: diam-diaman pas jalan). */
-    public static function kunciKapal(GamePemain $saya): ?string
+    /**
+     * Alasan chat lagi dikunci (null = boleh), biar chat nggak ngebocorin rahasia:
+     * Kapal Hantu cuma pas rapat, yang gugur di Malam di Desa diam, yang memperagakan di Tebak Gaya nggak boleh ngetik.
+     */
+    public static function kunci(GamePemain $saya): ?string
     {
-        $room = \App\Models\GameRoom::query()->find($saya->room_id, ['id', 'jenis', 'status', 'fase']);
-        if (! $room || $room->jenis !== 'kapal' || $room->status !== 'main') {
+        $room = \App\Models\GameRoom::query()->find($saya->room_id, ['id', 'jenis', 'status', 'fase', 'data']);
+        if (! $room || $room->status !== 'main') {
+            return null;
+        }
+        if ($room->jenis === 'gaya') {
+            return $room->fase === 'main' && \App\Support\Game\Gaya::pemeraga($room) === $saya->id ? 'Lagi memperagakan, nggak boleh ngetik 🤐' : null;
+        }
+        if ($room->jenis === 'desa') {
+            return $saya->hidup ? null : 'Kamu udah gugur, jangan bocorin ya 👻';
+        }
+        if ($room->jenis !== 'kapal') {
             return null;
         }
         if ($room->fase !== 'rapat') {

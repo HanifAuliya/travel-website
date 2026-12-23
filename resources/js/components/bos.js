@@ -14,7 +14,7 @@ export default function ketahuanBos(cfg) {
                 if (! dunia || diKetik(e)) return;
                 const i = ['1', '2', '3'].indexOf(e.key);
                 if (i >= 0 && ! e.repeat) { e.preventDefault(); cfg.sayaBos ? this.gerak(kunci[i]) : this.mulai(kunci[i]); }
-                if (e.key === ' ' && ! e.repeat && ! e.target.closest?.('button')) { e.preventDefault(); if (! cfg.sayaBos) this.lempar(); else this.gerak('tengok'); }
+                if (e.key === ' ' && ! e.repeat && ! e.target.closest?.('.fixed.inset-0')) { e.preventDefault(); e.target.closest?.('button')?.blur(); if (! cfg.sayaBos) this.lempar(); else this.gerak('tengok'); }
             };
             this._lepas = (e) => { if (! cfg.sayaBos && ['1', '2', '3'].includes(e.key) && (kunci[Number(e.key) - 1] === this.aktif || ! this.aktif)) this.lepas(); };
             this._buyar = () => ! cfg.sayaBos && this.lepas();

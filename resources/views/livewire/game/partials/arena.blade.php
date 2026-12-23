@@ -209,9 +209,10 @@
             </div>
             <div class="absolute right-3 sm:right-4 bottom-4 flex flex-row-reverse items-end gap-2 sm:gap-3">
                 <template x-for="(t, i) in tombol" :key="i">
-                    <button type="button" @pointerdown.prevent="pencet(i)" :disabled="fase !== 'main' || ! t.aktif" class="tombol-umpet touch-none rounded-full text-charcoal-900 px-1" :class="i ? 'w-20 h-20' : 'w-28 h-28'" :style="`background: ${fase === 'main' && t.aktif ? t.warna : '#B9B4AC'}`">
+                    <button type="button" @pointerdown.prevent="pencet(i)" :disabled="fase !== 'main' || ! t.aktif" class="tombol-umpet touch-none relative rounded-full text-charcoal-900 px-1" :class="i ? 'w-20 h-20' : 'w-28 h-28'" :style="`background: ${fase === 'main' && t.aktif ? t.warna : '#B9B4AC'}`">
                         <span class="block leading-none" :class="i ? 'text-2xl' : 'text-4xl'" x-text="t.ikon"></span>
                         <span class="block mt-1 font-display font-extrabold leading-tight" :class="i ? 'text-xs' : 'text-sm'" x-text="t.sisa ? t.sisa + ' dtk' : t.teks"></span>
+                        <span class="hidden lg:block absolute -top-2.5 left-1/2 -translate-x-1/2 px-2 py-0.5 rounded-md bg-white border-2 border-charcoal-900 text-[10px] font-extrabold leading-none" x-text="i ? 'SHIFT' : 'SPASI'"></span>
                     </button>
                 </template>
             </div>

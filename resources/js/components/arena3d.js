@@ -228,7 +228,7 @@ export function buatDunia(kanvas, cfg, hook) {
     // ---------------------------------------------------------------- kamera, peta kecil, perulangan
     const lihat = new THREE.Vector3(me.x, 0, me.z);
     const gerakKamera = (dt) => {
-        const potret = kamera.aspect < 0.9, f = 1 - Math.exp(-dt * 5), [tx, tz, jauh] = main.kamera?.(potret) ?? [jepit(me.x, potret ? 3.6 : 8, L - (potret ? 3.6 : 8)), jepit(me.z, 4.5, D - 4.5), potret ? 1.75 : 1.5];
+        const potret = kamera.aspect < 0.9, f = 1 - Math.exp(-dt * 5), [tx, tz, jauh] = main.kamera?.(potret) ?? [jepit(me.x, potret ? 1.8 : 3.2, L - (potret ? 1.8 : 3.2)), jepit(me.z, 2, D - 3), potret ? 1.75 : 1.5] /* ikut sampai mentok tembok */;
         lihat.x += (tx - lihat.x) * f; lihat.z += (tz - lihat.z) * f;
         guncang *= Math.exp(-dt * 6);
         const m = jauh * (1 + 0.7 * Math.pow(1 - jepit((A.t - 0.2) / 1.5, 0, 1), 3));

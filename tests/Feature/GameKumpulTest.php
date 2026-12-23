@@ -637,10 +637,10 @@ class GameKumpulTest extends TestCase
         $chat->call('kirim', '  Awas   +4! 💥 ');
         $this->assertSame('Awas +4! 💥', $chat->call('ambil', 0)->effects['returns'][0][0]['isi']);
 
-        // Penyusup biasa (nggak online) nggak ada chat
+        // Penyusup biasa (nggak online) juga pakai chat melayang
         [$lain] = $this->room('penyusup', 3);
         session(["game.pemain.{$lain->id}" => $lain->pemain()->first()->id]);
-        Livewire::test(Main::class, ['room' => $lain])->assertDontSeeLivewire(\App\Livewire\Game\Obrolan::class);
+        Livewire::test(Main::class, ['room' => $lain])->assertSeeLivewire(\App\Livewire\Game\Obrolan::class);
     }
 
     public function test_hanya_host_yang_bisa_mulai_dan_lanjut(): void
@@ -2587,5 +2587,36 @@ class GameKumpulTest extends TestCase
         $room = $this->mejaJuragan($room->fresh(), ['urutan' => $ps->pluck('id')->all(), 'giliran_at' => now()->toIso8601String(), 'seq' => 0]);
 
         return [$room, $ps[0], $ps[1]];
+    }
+
+    public function test_semua_game_punya_chat_semua_orang(): void
+    {
+        $O = \App\Livewire\Game\Obrolan::class;
+        foreach (array_keys(GameRoom::JENIS) as $jenis) {
+            [$room, $o] = $this->room($jenis, 5);
+            $room->mulai();
+            $this->lihatSebagai($room, $o[0])->assertOk()->assertSeeLivewire($O);
+            $this->assertArrayHasKey($jenis, $O::CEPAT, "$jenis belum punya tombol chat cepat");
+        }
+
+        // Tebak Gaya: yang lagi memperagakan dikunci, yang lain bebas
+        [$room, $o] = $this->room('gaya', 4);
+        $room->mulai();
+        $this->assertNull($O::kunci($o[0]->fresh()));
+        $room = $room->fresh();
+        $room->fase('main');
+        $peraga = \App\Support\Game\Gaya::pemeraga($room);
+        foreach ($o as $p) {
+            $this->assertSame($p->id === $peraga, $O::kunci($p->fresh()) !== null);
+        }
+
+        // Malam di Desa: yang gugur diam sampai gamenya selesai
+        [$room, $o] = $this->room('desa', 5);
+        $room->mulai();
+        $this->assertNull($O::kunci($o[0]->fresh()));
+        $o[0]->fresh()->update(['hidup' => false]);
+        $this->assertNotNull($O::kunci($o[0]->fresh()));
+        $room->fresh()->update(['status' => 'selesai']);
+        $this->assertNull($O::kunci($o[0]->fresh()));
     }
 }

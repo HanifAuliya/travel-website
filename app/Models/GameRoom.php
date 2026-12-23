@@ -214,8 +214,8 @@ class GameRoom extends Model
     /** Game yang dikasih label BARU & dipajang paling atas di halaman pilihan (yang terbaru duluan). */
     public const BARU = ['wabah', 'kursi', 'galon', 'bos', 'pindahan', 'dapur', 'umpet'];
 
-    /** Game yang ruangannya selalu punya chat melayang (gelembung yang muncul lalu hilang). */
-    public const OBROLAN_MELAYANG = ['habisin', 'ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon'];
+    /** Semua game punya chat semua orang (tombol 💬). Penyusup mode online pakai obrolan di samping. */
+    public const OBROLAN_MELAYANG = ['penyusup', 'desa', 'gaya', 'truthdare', 'habisin', 'ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon'];
 
     /** Game papan: di layar lebar halamannya lebih lebar & chat jadi panel di samping papan */
     public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon'];
