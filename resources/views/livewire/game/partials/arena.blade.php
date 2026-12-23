@@ -48,14 +48,15 @@
             ['🏆', 'Yang nggak kebagian gugur. Lanjut terus sampai sisa satu juara.'],
         ],
         'galon' => [
-            ['💧', 'Tiap tim punya 3 galon. Lari ke rak lawan, sentuh galonnya, lalu bawa pulang ke rakmu.'],
+            ['💧', 'Tiap tim punya 3 galon. Lari ke rak lawan, sentuh galonnya, lalu bawa pulang ke rakmu. Galon di rakmu juga bisa dicuri balik, jadi tetap dijaga!'],
+            ['😈', 'Yang bawa galon nggak bisa ditangkap, tapi bisa direbut: dekati, pencet Rebut! Galonnya langsung pindah ke tanganmu. Habis ngerebut, sebentar kamu nggak bisa direbut balik.'],
             ['🥴', 'Bawa galon jalannya lambat dan oleng. Kalau ada teman yang mengawal di dekatmu, jadi lebih cepat dan stabil.'],
-            ['🫴', 'Lawan yang masuk wilayahmu bisa ditangkap: dekati, pencet Tangkap. Dia dikurung dan galonnya jatuh.'],
+            ['🫴', 'Lawan yang masuk wilayahmu tanpa bawa galon bisa ditangkap: dekati, pencet Tangkap. Dia dikurung!'],
             ['🔓', 'Teman dikurung? Datangi kurungannya di wilayah lawan buat bebasin. Kalau nggak, bebas sendiri setelah 25 detik.'],
-            ['🏆', 'Tim yang duluan bawa pulang 3 galon menang. Kalau 5 menit habis, yang paling banyak menang.'],
+            ['🏆', 'Bikin galon lawan HABIS = langsung menang. Kalau 5 menit habis duluan, tim yang galonnya paling banyak menang.'],
         ],
     ][$game];
-    $kontrol = ['wabah' => 'Spasi buat bersin / ngebut', 'kursi' => 'Spasi buat duduk, Shift buat nendang', 'galon' => 'Spasi buat nangkep, Shift buat ngebut'][$game];
+    $kontrol = ['wabah' => 'Spasi buat bersin / ngebut', 'kursi' => 'Spasi buat duduk, Shift buat nendang', 'galon' => 'Spasi buat nangkep / ngerebut, Shift buat ngebut'][$game];
     [$latar, $ajakan] = ['wabah' => ['bg-[#4E8F2E]', 'Siap, jaga jarak!'], 'kursi' => ['bg-[#5B4A9E]', 'Siap rebutan!'], 'galon' => ['bg-[#1C6FB8]', 'Siap nyolong galon!']][$game];
     $siap = match ($game) {
         'wabah' => $sayaPilek ? ['Kamu yang pilek! 🤧', 'Kejar mereka dan bersinin semuanya'] : ['Kamu sehat 😊', ($orang($data['pilek'] ?? 0)?->nama ?? 'Seseorang') . ' lagi pilek. Jauh-jauh!'],
@@ -118,7 +119,7 @@
             $daftar = [
                 'wabah' => [['tular', '🤧', 'Paling banyak nularin', ' orang'], ['tahan', '🏃', 'Paling lama sehat', ' dtk'], ['masker', '😷', 'Kolektor masker', '×'], ['bersin', '💦', 'Paling sering bersin', '×']],
                 'kursi' => [['tendang', '🦵', 'Tukang tendang kursi', '×'], ['duduk', '🪑', 'Paling sering dapat kursi', '×']],
-                'galon' => [['curi', '💧', 'Maling galon terbaik', ' galon'], ['tangkap', '🫴', 'Penjaga paling galak', ' tangkapan'], ['bebas', '🔓', 'Pahlawan pembebas', '×']],
+                'galon' => [['curi', '💧', 'Maling galon terbaik', ' galon'], ['rebut', '😈', 'Tukang rebut', '× ngerebut'], ['tangkap', '🫴', 'Penjaga paling galak', ' tangkapan'], ['bebas', '🔓', 'Pahlawan pembebas', '×']],
             ][$game];
             $gelar = collect($daftar)->map(function ($g) use ($catatan, $orang) {
                 $n = $catatan->max($g[0]);

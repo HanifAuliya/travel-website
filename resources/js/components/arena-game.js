@@ -235,7 +235,8 @@ function galon(A) {
         for (let i = 0; i < 18; i++) r.k(0.16, 0.02, 0.6, i % 2 ? P : H, L / 2, 0.005, i + 0.5, 0.005);
         [1, 2].forEach((t) => {
             const [x, z] = sisi(cfg.rak, t), [kx, kz] = sisi(cfg.kurungan, t);
-            r.k(1.0, 0.24, 3.4, '#A9713F', x, 0, z, 0.05).k(0.9, 0.05, 3.3, T[t].w, x, 0.23, z, 0.02);
+            const xb = t === 1 ? x - 1.05 : x + 1.05;
+            r.k(1.0, 0.24, 3.4, '#A9713F', x, 0, z, 0.05).k(0.9, 0.05, 3.3, T[t].w, x, 0.23, z, 0.02).k(1.0, 0.24, 3.4, '#A9713F', xb, 0, z, 0.05).k(0.9, 0.05, 3.3, T[t].m, xb, 0.23, z, 0.02);
             const bx = t === 1 ? 0.6 : L - 0.6; r.t(0.05, 0.06, 2.8, '#8F5C36', bx, 0, z).k(0.9, 0.55, 0.05, T[t].w, bx + 0.48, 2.15, z, 0.02);
             r.k(3.0, 0.06, 3.0, '#5B5E70', kx, 0, kz, 0.03);
             for (let i = 0; i < 9; i++) { const p = -1.5 + i * 0.375; r.t(0.035, 0.035, 1.3, '#AEB4C2', kx + p, 0, kz - 1.5).t(0.035, 0.035, 1.3, '#AEB4C2', kx - 1.5, 0, kz + p).t(0.035, 0.035, 1.3, '#AEB4C2', kx + 1.5, 0, kz + p).t(0.035, 0.035, 0.55, '#AEB4C2', kx + p, 0, kz + 1.5); }
@@ -247,7 +248,12 @@ function galon(A) {
     const benda = [];
     const kurung = (o) => (o.isi?.[0] ?? 0) > A.kini(), bawa = (o) => o.isi?.[1] === 1, nyelonong = (o) => (o.tim === 1 ? o.x > L / 2 : o.x < L / 2);
     Object.values(orang).forEach((o) => { o.bandul = A.rakit((r) => r.k(0.5, 0.12, 0.12, T[o.tim].w, 0, 0, 0, 0.05).b(0.09, P, 0, 0.12, 0)); A.scene.add(o.bandul); });
-    const target = () => Object.values(orang).filter((o) => o.tim !== me.tim && ! kurung(o) && nyelonong(o) && Math.hypot(o.x - sisi(cfg.rak, me.tim)[0], o.z - cfg.rak[1]) > cfg.zona).map((o) => ({ o, j: Math.hypot(o.x - me.x, o.z - me.z) })).sort((a, b) => a.j - b.j)[0];
+    // Yang bawa galon: direbut (didahulukan). Yang nyelonong tanpa galon: ditangkap
+    const target = () => {
+        const q = Object.values(orang).filter((o) => o.tim !== me.tim && ! kurung(o) && Math.hypot(o.x - sisi(cfg.rak, me.tim)[0], o.z - cfg.rak[1]) > cfg.zona)
+            .map((o) => ({ o, j: Math.hypot(o.x - me.x, o.z - me.z), tangkap: ! nyelonong(me) && nyelonong(o) && ! bawa(o), rebut: bawa(o) && A.kini() >= (o.isi?.[2] ?? 0) })).filter((q) => q.tangkap || q.rebut).sort((a, b) => a.j - b.j);
+        return q.find((k) => k.rebut && k.j < 2.2) ?? q[0];
+    };
     const kawal = (o) => Object.values(orang).some((q) => q !== o && q.tim === o.tim && ! kurung(q) && Math.hypot(q.x - o.x, q.z - o.z) < 2.4);
     const sorot = A.datar(new THREE.RingGeometry(0.55, 0.7, 32), '#FFE14D', 0.95, 0.06);
     let ngebut = 0;
@@ -261,7 +267,7 @@ function galon(A) {
             if (! bawa(me) && j < cfg.zona && j > 0.01) { x = rx + (x - rx) / j * cfg.zona; z = rz + (z - rz) / j * cfg.zona; }
             return [x, z];
         },
-        tombol: () => { const q = target(), bisa = A.st?.mulai && ! kurung(me) && ! bawa(me); return [{ teks: kurung(me) ? 'Dikurung' : bawa(me) ? 'Bawa pulang!' : nyelonong(me) ? 'Cari galon!' : 'Tangkap!', ikon: '🫴', warna: '#FFD12E', aktif: bisa && ! nyelonong(me) && A.siap('tangkap') && q?.j < 2.2, sisa: 0, klik: () => { me.raih = 1; A.aksi('tangkap'); } }, { teks: 'Ngebut', ikon: '💨', warna: '#5CC1F2', aktif: bisa && A.siap('ngebut') && A.t > ngebut, sisa: A.sisa('ngebut'), klik: () => { ngebut = A.t + cfg.ngebut; A.aksi('ngebut'); } }]; },
+        tombol: () => { const q = target(), bisa = A.st?.mulai && ! kurung(me) && ! bawa(me); return [{ teks: kurung(me) ? 'Dikurung' : bawa(me) ? 'Bawa pulang!' : q && ! q.tangkap && q.j < 4 ? 'Rebut!' : nyelonong(me) ? 'Cari galon!' : 'Tangkap!', ikon: '🫴', warna: '#FFD12E', aktif: bisa && A.siap('tangkap') && q?.j < 2.2, sisa: 0, klik: () => { me.raih = 1; A.aksi('tangkap'); } }, { teks: 'Ngebut', ikon: '💨', warna: '#5CC1F2', aktif: bisa && A.siap('ngebut') && A.t > ngebut, sisa: A.sisa('ngebut'), klik: () => { ngebut = A.t + cfg.ngebut; A.aksi('ngebut'); } }]; },
         info: () => ({ kiri: kurung(me) ? `🔒 Dikurung ${Math.ceil(me.isi[0] - A.kini())} dtk` : bawa(me) ? (kawal(me) ? '🫂 Dikawal, lebih cepat!' : '🥴 Berat! Minta dikawal') : nyelonong(me) ? '⚠️ Di wilayah lawan' : '🛡️ Di wilayah sendiri', bahaya: nyelonong(me) && ! kurung(me), skor: A.st?.x.skor }),
         terima: (d) => d.galon.forEach((g, i) => { benda[i] ??= (() => { const m = buatGalon(); m.rotation.order = 'YXZ'; A.scene.add(m); return { m, x: g[1], z: g[2], y: 0.28 }; })(); benda[i].d = g; }),
         dipindah: (o) => A.sembur(14, o.x, 0.6, o.z, { kec: 2.4, naik: 2, besar: 0.35 }),
@@ -269,6 +275,10 @@ function galon(A) {
             const kita = p?.tim === me.tim;
             if (k.j === 'curi') { A.popup('Dapat galon!', T[p.tim].w, p); A.hook.pesan(p === me ? 'Bawa pulang galonnya! 🥴' : kita ? `${p.nama} bawa galon, kawal!` : `${p.nama} nyuri galon kita!`, kita ? 'bagus' : 'jelek'); }
             if (k.j === 'tangkap') { A.sembur(24, o.x, 0.8, o.z, { warna: ['#FFD666', P, '#FF9D92'], kec: 3.6, naik: 3 }); A.popup('KETANGKAP!', '#E8483F', p, 2.5); p.raih = 1; if (o === me) { A.guncang(0.45); A.getar([80, 40, 140]); A.hook.pesan(`Ketangkap ${p.nama}! Tunggu dibebasin teman 🔒`, 'jelek'); } else A.hook.pesan(`${p.nama} nangkep ${o.nama}! 🔒`, kita ? 'bagus' : 'info'); }
+            if (k.j === 'rebut') {
+                A.sembur(26, o.x, 1.5, o.z, { warna: ['#8FDCF5', '#BFEFFF', P], kec: 3.4, naik: 3.6, berat: 8, umur: 0.9, besar: 0.17 }); A.popup('DIREBUT!', T[p.tim].w, p, 2.6); p.raih = 1; p.oleng = 1;
+                if (o === me) { A.guncang(0.35); A.getar([60, 40, 100]); A.hook.pesan(`Galonmu direbut ${p.nama}! Kejar! 😱`, 'jelek'); } else if (p === me) A.hook.pesan('Kerebut! Cepat bawa pulang! 🏃', 'bagus'); else A.hook.pesan(kita ? `${p.nama} ngerebut galon dari ${o.nama}, kawal!` : `${p.nama} ngerebut galon dari ${o.nama}!`, kita ? 'bagus' : 'jelek');
+            }
             if (k.j === 'luput') { p.raih = 1; A.popup('Luput', '#8A8FA3', p); }
             if (k.j === 'bebas') { A.sembur(20, p.x, 1, p.z, { warna: PESTA, kec: 3, naik: 4, berat: 8, pipih: true, besar: 0.17 }); A.hook.pesan(o ? `${o.nama} bebasin ${p.nama}! 🔓` : `${p.nama} bebas 🔓`, kita ? 'bagus' : 'info'); }
             if (k.j === 'balik') A.hook.pesan(k.t === me.tim ? 'Galon kita balik ke rak 👍' : 'Galon lawan balik ke rak', 'info');
@@ -281,20 +291,18 @@ function galon(A) {
             if (kurung(o)) { o.muka.material.color.set('#C5C7D6'); o.g.position.y += Math.abs(Math.sin(A.t * 5 + o.id)) * 0.06; } else o.muka.material.color.set('#FFFFFF');
         },
         bingkai: (dt) => {
-            const dapat = { 1: 0, 2: 0 };
             benda.forEach((b, i) => {
-                const [tim, gx, gz, pemegang, masuk, jatuh] = b.d, f = 1 - Math.exp(-dt * 16);
+                const [, gx, gz, pemegang, jatuh] = b.d, f = 1 - Math.exp(-dt * 16);
                 let tx = gx, tz = gz, ty = 0.28, rz = 0;
                 if (pemegang && orang[pemegang]) { const o = orang[pemegang]; const s = o.oleng * Math.sin(A.t * 5) * 0.28; tx = o.kepala.x - s * 0.9; tz = o.kepala.z - 0.3; ty = o.kepala.y + 0.3; rz = s * 1.6; if (Math.random() < dt * 6) A.sembur(1, tx, ty + 0.6, tz, { warna: ['#8FDCF5', '#BFEFFF'], kec: 1, naik: 1.6, berat: 7, umur: 0.6, besar: 0.12 }); }
-                else if (masuk) { const t = 3 - tim, k = dapat[t]++; [tx, tz] = [t === 1 ? 1.35 : L - 1.35, cfg.rak[1] - 1 + k]; ty = 0.02; }
                 else if (jatuh) { ty = 0.27; rz = Math.PI / 2; }
                 b.x += (tx - b.x) * f; b.z += (tz - b.z) * f; b.y += (ty - b.y) * f; b.r = campur(b.r ?? 0, rz, f);
                 b.m.position.set(b.x, b.y + (jatuh ? Math.abs(Math.sin(A.t * 6)) * 0.06 : 0), b.z); b.m.rotation.set(0, i, b.r); b.m.scale.setScalar(membal((A.t - 0.4 - i * 0.08) / 0.5));
             });
-            const q = ! bawa(me) && ! kurung(me) && ! nyelonong(me) ? target() : null; sorot.visible = Boolean(q) && q.j < 6;
+            const q = ! bawa(me) && ! kurung(me) ? target() : null; sorot.visible = Boolean(q) && q.j < 6;
             if (q) { sorot.position.set(q.o.x, 0.06, q.o.z); sorot.material.color.set(q.j < 1.7 ? '#3DDC6A' : '#FFE14D'); sorot.scale.setScalar(1 + Math.sin(A.t * 9) * 0.1); }
         },
-        peta: (g, s) => { g.fillStyle = T[1].m; g.fillRect(0, 0, L / 2 * s, D * s); g.fillStyle = T[2].m; g.fillRect(L / 2 * s, 0, L / 2 * s, D * s); [1, 2].forEach((t) => { const [x, z] = sisi(cfg.kurungan, t); g.fillStyle = '#8A8FA3'; g.fillRect((x - 1.5) * s, (z - 1.5) * s, 3 * s, 3 * s); }); benda.forEach((b) => { if (! b.d[4]) { g.fillStyle = '#0B84C6'; g.fillRect(b.x * s - 5, b.z * s - 5, 10, 10); } }); },
+        peta: (g, s) => { g.fillStyle = T[1].m; g.fillRect(0, 0, L / 2 * s, D * s); g.fillStyle = T[2].m; g.fillRect(L / 2 * s, 0, L / 2 * s, D * s); [1, 2].forEach((t) => { const [x, z] = sisi(cfg.kurungan, t); g.fillStyle = '#8A8FA3'; g.fillRect((x - 1.5) * s, (z - 1.5) * s, 3 * s, 3 * s); }); benda.forEach((b) => { g.fillStyle = '#0B84C6'; g.fillRect(b.x * s - 4, b.z * s - 4, 8, 8); }); },
     };
 }
 

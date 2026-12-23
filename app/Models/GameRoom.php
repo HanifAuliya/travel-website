@@ -97,9 +97,9 @@ class GameRoom extends Model
             'Kursi selalu kurang satu. Yang nggak kebagian gugur, sampai sisa satu juara.',
         ]],
         'galon' => ['Rebut bendera, tapi benderanya galon', '3D, tim lawan tim', '±5 menit', [
-            'Dua tim, masing-masing punya 3 galon. Curi galon lawan dan bawa pulang ke rakmu.',
+            'Dua tim, masing-masing punya 3 galon. Curi galon lawan dan bawa pulang ke rakmu. Yang lagi dibawa nggak bisa ditangkap, tapi bisa direbut!',
             'Bawa galon jalannya lambat dan oleng, jadi harus dikawal teman.',
-            'Ketangkap di wilayah lawan = dikurung sampai dibebasin timmu. Tim yang duluan dapat 3 galon menang.',
+            'Ketangkap di wilayah lawan tanpa bawa galon = dikurung sampai dibebasin timmu. Galon lawan habis = menang; kalau waktunya habis, galon terbanyak yang menang.',
         ]],
         'bos' => ['Lampu merah lampu hijau di kantor', '3D, adu nyali & refleks', '±4 menit sekali main', [
             'Tahan tombol buat santai: main HP, ngemil, atau tidur. Makin nekat & makin lama, poinnya makin besar. Lepas tombol = pura-pura kerja, poinnya aman.',

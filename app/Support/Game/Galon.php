@@ -5,7 +5,10 @@ namespace App\Support\Game;
 use App\Models\GameRoom;
 use Illuminate\Support\Collection;
 
-/** Rebut Galon: curi galon di markas lawan, bawa pulang. Ketangkap di wilayah lawan = dikurung sampai dibebasin teman. */
+/**
+ * Rebut Galon: curi galon di markas lawan, bawa pulang. Yang lagi bawa galon nggak bisa ditangkap, tapi galonnya bisa direbut;
+ * galon yang sudah di rak bisa dicuri balik. Nyelonong tanpa galon & ketangkap = dikurung sampai dibebasin teman. Menang = galon lawan habis; waktu habis = galon terbanyak.
+ */
 class Galon extends Arena
 {
     public const KUNCI = 'galon';
@@ -27,6 +30,9 @@ class Galon extends Arena
     public const ZONA = 2.4;
 
     public const TANGKAP = 1.7;
+
+    /** Habis ngerebut: sekian detik nggak bisa direbut balik */
+    public const KEBAL = 1.6;
 
     public const LAMA_KURUNG = 25;
 
@@ -50,7 +56,16 @@ class Galon extends Arena
 
     private static function rak(int $tim, int $ke): array
     {
-        return self::sisi([self::RAK[0], self::RAK[1] + ($ke - 1) * 1.0], $tim);
+        // 0–2 baris depan, 3–5 baris belakang (hasil curian)
+        return self::sisi([self::RAK[0] - 1.05 * intdiv($ke, 3), self::RAK[1] + ($ke % 3 - 1) * 1.0], $tim);
+    }
+
+    /** Jumlah galon tiap tim (yang lagi dibawa / jatuh masih punya pemilik terakhirnya) */
+    private static function skor(array $s): array
+    {
+        $tim = array_count_values(array_column($s['galon'], 'tim'));
+
+        return [1 => $tim[1] ?? 0, 2 => $tim[2] ?? 0];
     }
 
     public function mulai(GameRoom $room, Collection $pemain): ?string
@@ -64,12 +79,12 @@ class Galon extends Arena
         $galon = [];
         foreach ([1, 2] as $t) {
             for ($i = 0; $i < self::JUMLAH; $i++) {
-                $galon[] = ['tim' => $t, 'ke' => $i, ...self::rak($t, $i), 'bawa' => null, 'jatuh' => null, 'dapat' => false];
+                $galon[] = ['tim' => $t, 'ke' => $i, ...self::rak($t, $i), 'bawa' => null, 'jatuh' => null];
             }
         }
         $this->buka($room, $awal, [
-            'tim' => $tim, 'galon' => $galon, 'kurung' => [], 'skor' => [1 => 0, 2 => 0],
-            'catatan' => array_fill_keys(array_keys($tim), ['curi' => 0, 'tangkap' => 0, 'bebas' => 0]),
+            'tim' => $tim, 'galon' => $galon, 'kurung' => [], 'kebal' => [],
+            'catatan' => array_fill_keys(array_keys($tim), ['curi' => 0, 'rebut' => 0, 'tangkap' => 0, 'bebas' => 0]),
         ], ['tim' => $tim]);
 
         return null;
@@ -84,6 +99,10 @@ class Galon extends Arena
     protected static function langkah(array &$s, float $kini, ?int $id = null, ?string $aksi = null): void
     {
         foreach ($s['galon'] as &$g) {
+            if ($g['bawa'] && $kini - $s['p'][$g['bawa']]['lihat'] > 10) { // pembawanya ngilang (HP mati / keluar)
+                $q = $s['p'][$g['bawa']];
+                $g = [...$g, 'x' => $q['x'], 'z' => $q['z'], 'bawa' => null, 'jatuh' => $kini];
+            }
             if ($g['jatuh'] && $kini - $g['jatuh'] > self::BALIK) {
                 $g = [...$g, ...self::rak($g['tim'], $g['ke']), 'jatuh' => null];
                 self::catat($s, ['j' => 'balik', 't' => $g['tim']]);
@@ -105,18 +124,21 @@ class Galon extends Arena
         if ($aksi === 'ngebut' && $bawa === false) {
             self::pakai($s, $id, 'ngebut', $kini, self::NGEBUT + self::JEDA_NGEBUT);
         }
-        // Nangkep: lawan yang nyelonong ke wilayah kita, atau yang bawa galon kita
-        if ($aksi === 'tangkap' && $bawa === false && ! self::nyelonong($p, $tim) && self::pakai($s, $id, 'tangkap', $kini, 1.2)) {
+        // Lawan bawa galon: rebut galonnya (di mana pun). Nggak bawa & nyelonong ke wilayah kita: tangkap
+        if ($aksi === 'tangkap' && $bawa === false && self::pakai($s, $id, 'tangkap', $kini, 1.2)) {
             $rak = self::sisi(self::RAK, $tim);
-            $kena = collect($s['p'])->filter(fn ($q, $k) => $s['tim'][$k] === $lawan && ! isset($s['kurung'][$k]) && self::nyelonong($q, $lawan)
-                && self::jarak($p, $q) < self::TANGKAP && self::jarak($q, $rak) > self::ZONA)->sortBy(fn ($q) => self::jarak($p, $q))->keys()->first();
-            if ($kena) {
-                foreach ($s['galon'] as &$g) {
-                    if ($g['bawa'] === $kena) {
-                        $g = [...$g, 'x' => $s['p'][$kena]['x'], 'z' => $s['p'][$kena]['z'], 'bawa' => null, 'jatuh' => $kini];
-                    }
-                }
-                unset($g);
+            $dekat = collect($s['p'])->filter(fn ($q, $k) => $s['tim'][$k] === $lawan && ! isset($s['kurung'][$k])
+                && self::jarak($p, $q) < self::TANGKAP && self::jarak($q, $rak) > self::ZONA)->sortBy(fn ($q) => self::jarak($p, $q));
+            $pembawa = array_column($s['galon'], 'bawa');
+            $kena = self::nyelonong($p, $tim) ? null : $dekat->keys()->first(fn ($k) => self::nyelonong($s['p'][$k], $lawan) && ! in_array($k, $pembawa, true));
+            $korban = $dekat->keys()->first(fn ($k) => in_array($k, $pembawa, true) && $kini >= ($s['kebal'][$k] ?? 0));
+            if ($korban) {
+                $bawa = array_search($korban, $pembawa, true);
+                $s['galon'][$bawa]['bawa'] = $id;
+                $s['kebal'][$id] = $kini + self::KEBAL;
+                $s['catatan'][$id]['rebut'] = ($s['catatan'][$id]['rebut'] ?? 0) + 1;
+                self::catat($s, ['j' => 'rebut', 'p' => $id, 'k' => $korban]);
+            } elseif ($kena) {
                 $q = self::sisi(self::KURUNGAN, $tim);
                 self::pindah($s, $kena, $q['x'], $q['z'], $kini);
                 $s['kurung'][$kena] = $kini + self::LAMA_KURUNG;
@@ -136,16 +158,19 @@ class Galon extends Arena
             }
         }
         foreach ($s['galon'] as $i => &$g) {
-            if ($g['dapat']) {
-                continue;
-            }
             if ($g['bawa'] === $id) {
                 [$g['x'], $g['z']] = [$p['x'], $p['z']];
                 if (self::jarak($p, self::sisi(self::RAK, $tim)) < 2.8) {
-                    $g = [...$g, 'bawa' => null, 'dapat' => true];
-                    $s['skor'][$tim]++;
-                    $s['catatan'][$id]['curi']++;
-                    self::catat($s, ['j' => 'dapat', 'p' => $id, 'k' => $i]);
+                    if ($g['tim'] === $tim) { // galon sendiri yang berhasil direbut balik
+                        $g = [...$g, ...self::rak($tim, $g['ke']), 'bawa' => null];
+                        self::catat($s, ['j' => 'balik', 't' => $tim, 'p' => $id]);
+                    } else {
+                        $isi = array_column(array_filter($s['galon'], fn ($q) => $q['tim'] === $tim), 'ke');
+                        $ke = min(array_diff(range(0, 2 * self::JUMLAH - 1), $isi));
+                        $g = [...$g, ...self::rak($tim, $ke), 'tim' => $tim, 'ke' => $ke, 'bawa' => null];
+                        $s['catatan'][$id]['curi']++;
+                        self::catat($s, ['j' => 'dapat', 'p' => $id, 'k' => $i]);
+                    }
                 }
             } elseif (! $g['bawa'] && self::jarak($p, $g) < 1.2) {
                 if ($g['tim'] === $tim && $g['jatuh'] && $kini - $g['jatuh'] > 1) { // galon sendiri yang jatuh: balikin (sedetik dulu, biar sempat direbut)
@@ -159,7 +184,7 @@ class Galon extends Arena
             }
         }
         unset($g);
-        if (max($s['skor']) >= self::JUMLAH) {
+        if (min(self::skor($s)) === 0) {
             $s['tamat'] = $kini;
         }
     }
@@ -178,17 +203,18 @@ class Galon extends Arena
     protected static function tampil(array $s, float $kini, int $id): array
     {
         return [
-            ['skor' => $s['skor'], 'galon' => array_map(fn ($g) => [$g['tim'], round($g['x'], 2), round($g['z'], 2), $g['bawa'] ?? 0, $g['dapat'] ? 1 : 0, $g['jatuh'] ? 1 : 0], $s['galon'])],
-            // [dikurung sampai, bawa galon?]
-            collect($s['p'])->map(fn ($p, $k) => [round($s['kurung'][$k] ?? 0, 3), in_array($k, array_column($s['galon'], 'bawa'), true) ? 1 : 0])->all(),
+            ['skor' => self::skor($s), 'galon' => array_map(fn ($g) => [$g['tim'], round($g['x'], 2), round($g['z'], 2), $g['bawa'] ?? 0, $g['jatuh'] ? 1 : 0], $s['galon'])],
+            // [dikurung sampai, bawa galon?, kebal direbut sampai]
+            collect($s['p'])->map(fn ($p, $k) => [round($s['kurung'][$k] ?? 0, 3), in_array($k, array_column($s['galon'], 'bawa'), true) ? 1 : 0, round($s['kebal'][$k] ?? 0, 3)])->all(),
         ];
     }
 
     protected static function hasil(array $s): array
     {
-        $b = $s['skor'][1] <=> $s['skor'][2];
+        $skor = self::skor($s);
+        $b = $skor[1] <=> $skor[2];
         $juara = $b ? ($b > 0 ? 1 : 2) : null;
 
-        return [$juara ? (string) $juara : 'seri', $juara ? array_keys($s['tim'], $juara, true) : [], ['skor' => $s['skor'], 'catatan' => $s['catatan']]];
+        return [$juara ? (string) $juara : 'seri', $juara ? array_keys($s['tim'], $juara, true) : [], ['skor' => $skor, 'catatan' => $s['catatan']]];
     }
 }

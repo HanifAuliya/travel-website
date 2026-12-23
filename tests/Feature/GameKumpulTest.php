@@ -1961,15 +1961,20 @@ class GameKumpulTest extends TestCase
         $this->travel(2)->seconds();
         $taruh($a, 23, 9);
         $taruh($b, 23.8, 9);
+        // Bawa galon: nggak ditangkap, galonnya yang direbut
+        $k = $kirim($b, 'tangkap');
+        $this->assertSame('rebut', last($k['kejadian'])['j']);
+        $this->assertSame([0, 0, 1], [$k['p'][$a][6][0], $k['p'][$a][6][1], $k['p'][$b][6][1]]);
+        $taruh($b, 27.4, 9);
+        $this->assertSame('balik', last($kirim($b)['kejadian'])['j']);
+        // Nggak bawa galon: ditangkap & dikurung
+        $this->travel(2)->seconds();
+        $taruh($a, 23, 9);
+        $taruh($b, 23.8, 9);
         $k = $kirim($b, 'tangkap');
         $this->assertSame('tangkap', last($k['kejadian'])['j']);
         $this->assertGreaterThan(0, $k['p'][$a][6][0]);
-        $this->assertSame([0, 1], [$k['p'][$a][6][1], collect($k['x']['galon'])->sum(5)]);
         $this->assertEquals([29, 3], [$k['p'][$a][0], $k['p'][$a][1]]);
-        // Galon jatuh balik ke rak kalau disentuh pemiliknya
-        $this->travel(1500)->milliseconds();
-        $taruh($b, 23, 9);
-        $this->assertSame(0, collect($kirim($b)['x']['galon'])->sum(5));
         // Dibebasin teman
         $taruh($a2, 27, 3);
         $k = $kirim($a2);
@@ -1984,13 +1989,64 @@ class GameKumpulTest extends TestCase
         $this->assertSame('tangkap', last($k['kejadian'])['j']);
         $this->travel(26)->seconds();
         $this->assertEquals(0, $kirim($a)['p'][$b][6][0]);
-        // Tiga galon = menang
+        // Lagi bawa galon, sampai di wilayah sendiri pun masih bisa direbut; sebentar kebal, lalu bisa direbut balik
+        $taruh($a2, 14, 17);
+        $taruh($b2, 18, 17);
+        $taruh($a, 29.4, 8);
+        $this->assertSame(1, $kirim($a)['p'][$a][6][1]);
+        $taruh($a, 12.5, 9);
+        $kirim($a);
+        $taruh($b, 13.5, 9);
+        $this->travel(2)->seconds();
+        $k = $kirim($b, 'tangkap');
+        $this->assertSame(['rebut', $b, $a], [last($k['kejadian'])['j'], last($k['kejadian'])['p'], last($k['kejadian'])['k']]);
+        $this->assertSame([0, 1], [$k['p'][$a][6][1], $k['p'][$b][6][1]]);
+        $this->assertSame([1 => 3, 2 => 3], $k['x']['skor']);
+        $taruh($a, 17.2, 9);
+        $taruh($b, 16.5, 9); // di wilayahnya sendiri: nggak bisa ditangkap, cuma direbut
+        $this->assertSame('luput', last($kirim($a, 'tangkap')['kejadian'])['j']);
+        $this->travel(2)->seconds();
+        $this->assertSame('rebut', last($kirim($a, 'tangkap')['kejadian'])['j']);
+        // Direbut lagi & dibawa pulang pemiliknya: balik ke rak, skor tetap
+        $taruh($a, 13, 9);
+        $taruh($b, 13.8, 9);
+        $this->travel(2)->seconds();
+        $this->assertSame('rebut', last($kirim($b, 'tangkap')['kejadian'])['j']);
+        $taruh($b, 27.4, 9);
+        $k = $kirim($b);
+        $this->assertSame(['balik', 0, 3], [last($k['kejadian'])['j'], $k['p'][$b][6][1], $k['x']['skor'][2]]);
+        $taruh($b, 18, 16);
+        // Pembawanya ngilang: galonnya jatuh, disentuh pemiliknya balik ke rak
+        $taruh($a, 29.4, 8);
+        $kirim($a);
+        $taruh($a, 20, 12);
+        $kirim($a);
+        $this->travel(11)->seconds();
+        $k = $kirim($b);
+        $this->assertSame([0, 1], [$k['p'][$a][6][1], collect($k['x']['galon'])->sum(4)]);
+        $this->travel(2)->seconds();
+        $taruh($b, 20, 12);
+        $this->assertSame(0, collect($kirim($b)['x']['galon'])->sum(4));
+        $taruh($b, 18, 16);
+        // Yang sudah masuk rak bisa dicuri balik
+        $taruh($a, 29.4, 8);
+        $kirim($a);
+        $taruh($a, 4.5, 9);
+        $this->assertSame([1 => 4, 2 => 2], $kirim($a)['x']['skor']);
+        $taruh($a, 14, 16);
+        $taruh($b, 1.6, 8);
+        $this->assertSame(1, $kirim($b)['p'][$b][6][1]);
+        $taruh($b, 27.4, 9);
+        $this->assertSame([1 => 3, 2 => 3], $kirim($b)['x']['skor']);
+        $taruh($b, 18, 16);
+        // Galon lawan habis = menang
         for ($i = 0; $i < 3; $i++) {
+            $this->assertFalse($k['tamat']);
             $taruh($a, 29.4, 8 + $i);
             $this->assertSame(1, $kirim($a)['p'][$a][6][1]);
             $taruh($a, 4.5, 9);
             $k = $kirim($a);
-            $this->assertSame($i + 1, $k['x']['skor'][1]);
+            $this->assertSame([1 => 4 + $i, 2 => 2 - $i], $k['x']['skor']);
         }
         $this->assertTrue($k['tamat']);
         $this->travel(4)->seconds();
