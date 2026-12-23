@@ -259,7 +259,7 @@ class GameRoom extends Model
     // ---------------------------------------------------------------- jalannya game
 
     /** Data room yang dibawa ke permainan berikutnya */
-    private const DIBAWA = ['kata_dipakai' => true, 'soal_dipakai' => true, 'umpet' => true, 'bos_sesi' => true, 'kapal_pandang' => true, 'wabah_kali' => true];
+    private const DIBAWA = ['kata_dipakai' => true, 'soal_dipakai' => true, 'umpet' => true, 'bos_sesi' => true, 'kapal_pandang' => true, 'kapal_peta' => true, 'kapal_peta_lalu' => true, 'wabah_kali' => true];
 
     /** Mulai (atau main lagi). Mengembalikan pesan kalau belum bisa mulai. */
     public function mulai(): ?string

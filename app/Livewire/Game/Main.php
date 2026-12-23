@@ -209,6 +209,16 @@ class Main extends Component
         }
     }
 
+    /** Host, Kapal Hantu: peta ronde berikutnya. */
+    public function pilihPetaKapal(string $kunci): void
+    {
+        $room = $this->room();
+        abort_unless($this->sayaHost($room), 403);
+        if ($room->status !== 'main' && $room->jenis === 'kapal') {
+            \App\Support\Game\Kapal::pilihPeta($room, $kunci);
+        }
+    }
+
     /** Host, Kapal Hantu: mata sendiri (3D) atau dari atas. */
     public function pilihPandang(string $pandang): void
     {

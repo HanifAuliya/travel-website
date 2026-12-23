@@ -1,15 +1,21 @@
 {{-- Dunia kapal pinisi (2400×1000) + HUD. Digerakkan resources/js/components/kapal.js --}}
 @php
     $K = \App\Support\Game\Kapal::class;
-    $semua = [...array_map(fn ($r) => array_slice($r, 1), $K::RUANG), ...$K::LORONG];
-    $P = $K::peta();
+    $kunciPeta = $K::kunciPeta($room);
+    $D = \App\Support\Game\KapalPeta::DAFTAR[$kunciPeta]; // ukuran dasar
+    $semua = [...array_map(fn ($r) => array_slice($r, 1), $D['ruang']), ...$D['lorong']];
+    $P = $K::peta($kunciPeta);
+    $IKON = ['kompas' => '🧭', 'peta' => '🗺️', 'masak' => '🍲', 'rempah' => '⚖️', 'tali' => '🪢', 'lentera' => '🏮', 'pompa' => '💧', 'jangkar' => '⚓', 'jaring' => '🕸️', 'lipat' => '👕', 'mesiu' => '💣', 'bidik' => '🎯', 'gembok' => '🔒', 'ikan' => '🎣', 'bendera' => '🚩'];
     $mata = $K::pandang($room) === 'mata';
 @endphp
 <div class="absolute inset-0 overflow-clip select-none touch-none laut-kapal" x-ref="layar">
     {{-- ===== DUNIA ===== --}}
     <div @class(['dunia-kapal absolute left-0 top-0 origin-top-left will-change-transform', 'hidden' => $mata]) x-ref="dunia" style="width: {{ $P['lebar'] }}px; height: {{ $P['tinggi'] }}px">
+        @if ($kunciPeta !== 'pinisi')
+            @include('livewire.game.partials.kapal.dunia')
+        @else
         {{-- Digambar pakai ukuran dasar, lalu diperbesar SKALA --}}
-        <svg viewBox="0 0 {{ $K::LEBAR }} {{ $K::TINGGI }}" width="{{ $P['lebar'] }}" height="{{ $P['tinggi'] }}" class="absolute inset-0" aria-hidden="true">
+        <svg viewBox="0 0 {{ $D['lebar'] }} {{ $D['tinggi'] }}" width="{{ $P['lebar'] }}" height="{{ $P['tinggi'] }}" class="absolute inset-0" aria-hidden="true">
             <defs>
                 <pattern id="kp-papan" width="120" height="40" patternUnits="userSpaceOnUse">
                     <rect width="120" height="40" fill="#C08A55"/>
@@ -41,15 +47,15 @@
             @foreach ($semua as [$x, $y, $w, $h])
                 <rect x="{{ $x - 6 }}" y="{{ $y - 6 }}" width="{{ $w + 12 }}" height="{{ $h + 12 }}" rx="16" fill="#4A2C14"/>
             @endforeach
-            @foreach ($K::LORONG as [$x, $y, $w, $h])
+            @foreach ($D['lorong'] as [$x, $y, $w, $h])
                 <rect x="{{ $x }}" y="{{ $y }}" width="{{ $w }}" height="{{ $h }}" rx="12" fill="url(#kp-papan-gelap)"/>
             @endforeach
             @php $lantai = ['kemudi' => 'url(#kp-papan-gelap)', 'dapur' => 'url(#kp-ubin)', 'gudang' => 'url(#kp-papan-gelap)', 'geladak' => 'url(#kp-papan)', 'kapten' => 'url(#kp-karpet)', 'palka' => '#5A3A22', 'haluan' => 'url(#kp-papan)', 'awak' => 'url(#kp-papan-gelap)', 'meriam' => '#4A4A4A']; @endphp
-            @foreach ($K::RUANG as $kunci => [$nama, $x, $y, $w, $h])
+            @foreach ($D['ruang'] as $kunci => [$nama, $x, $y, $w, $h])
                 <rect x="{{ $x }}" y="{{ $y }}" width="{{ $w }}" height="{{ $h }}" rx="14" fill="{{ $lantai[$kunci] }}"/>
                 <rect x="{{ $x }}" y="{{ $y }}" width="{{ $w }}" height="{{ $h }}" rx="14" fill="none" stroke="#000" stroke-opacity=".18" stroke-width="10"/>
             @endforeach
-            @foreach ($K::LORONG as [$x, $y, $w, $h])
+            @foreach ($D['lorong'] as [$x, $y, $w, $h])
                 <rect x="{{ $x + 6 }}" y="{{ $y + 6 }}" width="{{ $w - 12 }}" height="{{ $h - 12 }}" rx="10" fill="url(#kp-papan-gelap)"/>
             @endforeach
 
@@ -75,7 +81,7 @@
             @endforeach
             <g transform="translate(720 840)"><rect x="-4" y="-30" width="8" height="40" fill="#6B4423" stroke="#1E1E1E" stroke-width="2"/><path d="M-44 -28 H44" stroke="#1E1E1E" stroke-width="5"/><path d="M-56 -10 Q-44 4 -32 -10 Z M32 -10 Q44 4 56 -10 Z" fill="#E8B04A" stroke="#1E1E1E" stroke-width="2.5"/><path d="M-44 -28 L-50 -10 M-44 -28 L-38 -10 M44 -28 L38 -10 M44 -28 L50 -10" stroke="#1E1E1E" stroke-width="1.5"/></g>
             {{-- Geladak Utama: tiang layar + gong rapat di tengah, gulungan tali --}}
-            <g transform="translate({{ $K::MEJA[0] }} {{ $K::MEJA[1] }})">
+            <g transform="translate({{ $D['meja'][0] }} {{ $D['meja'][1] }})">
                 <circle r="78" fill="url(#kp-cahaya)"/>
                 <circle r="56" fill="#7A4A25" stroke="#1E1E1E" stroke-width="4"/><circle r="46" fill="#A9743F" stroke="#5C3519" stroke-width="3"/>
                 <circle r="26" fill="#E8B04A" stroke="#1E1E1E" stroke-width="4"/><circle r="14" fill="#C99227" stroke="#8A6116" stroke-width="2"/><circle r="5" fill="#FFE7A3"/>
@@ -110,7 +116,7 @@
             <g transform="translate(1400 790)"><rect x="-18" y="-14" width="36" height="28" rx="4" fill="#8E5E33" stroke="#1E1E1E" stroke-width="3"/><text y="6" text-anchor="middle" font-size="14" font-weight="900" fill="#FFF8EC">💥</text></g>
 
             {{-- Lorong rahasia (penutup kisi) --}}
-            @foreach ($K::LUBANG as [$x, $y])
+            @foreach ($D['lubang'] as [$x, $y])
                 <g transform="translate({{ $x }} {{ $y }})"><rect x="-24" y="-18" width="48" height="36" rx="5" fill="#2B1709" stroke="#1E1E1E" stroke-width="3"/>@for ($i = -1; $i <= 1; $i++)<path d="M{{ $i * 12 }} -14 V14" stroke="#6B4423" stroke-width="4"/>@endfor</g>
             @endforeach
 
@@ -119,10 +125,15 @@
             @foreach ([[1850, 860], [860, 860]] as [$x, $y])<g transform="translate({{ $x }} {{ $y }})"><rect x="-26" y="-14" width="52" height="28" rx="4" fill="#A9743F" stroke="#1E1E1E" stroke-width="3"/><circle cx="-12" r="4" fill="#1E1E1E"/><circle cx="12" r="4" fill="#1E1E1E"/></g>@endforeach
 
             {{-- Nama ruangan --}}
-            @foreach ($K::RUANG as $kunci => [$nama, $x, $y, $w, $h])
+            @foreach ($D['ruang'] as $kunci => [$nama, $x, $y, $w, $h])
                 <text x="{{ $x + $w / 2 }}" y="{{ $y + 36 }}" text-anchor="middle" class="nama-ruang-kapal" fill="#FFF8EC" stroke="#1E1E1E" stroke-width="5" paint-order="stroke">{{ $nama }}</text>
             @endforeach
+            {{-- Misi tambahan --}}
+            @foreach (['bendera', 'gembok', 'ikan', 'bidik'] as $k)
+                <g transform="translate({{ $D['tugas'][$k][2] }} {{ $D['tugas'][$k][3] }})"><circle r="24" fill="#F6EBD3" stroke="#1E1E1E" stroke-width="3"/><text y="10" text-anchor="middle" font-size="28">{{ $IKON[$k] }}</text></g>
+            @endforeach
         </svg>
+        @endif
         <div class="absolute inset-0" x-ref="titik"></div>
         <div class="absolute inset-0" x-ref="mayat"></div>
         <div class="absolute inset-0" x-ref="orang"></div>
@@ -156,7 +167,7 @@
 
     {{-- ===== HUD ===== --}}
     <div class="absolute left-2 top-2 z-10 {{ $mata ? 'max-w-[11rem] sm:max-w-[13rem]' : 'max-w-[13rem]' }} rounded-2xl bg-black/55 backdrop-blur-sm text-white px-3 py-2 text-[11px] font-bold leading-snug" x-show="! peta">
-        <div class="font-display font-extrabold text-xs mb-1" x-text="! hidup ? '👻 Kamu hantu' : (penyusup ? '🗡️ Tugas palsu (pura-pura aja)' : '📋 Tugasmu')"></div>
+        <div class="font-display font-extrabold text-xs mb-1" x-text="! hidup ? '👻 Kamu hantu' : (penyusup ? '🗡️ Misi palsu (pura-pura aja)' : '📋 Misimu (' + daftarTugas.filter((t) => t.beres).length + '/' + daftarTugas.length + ')')"></div>
         @if ($mata && $sayaPenyusup && ($temanku = collect($data['penyusup'])->reject(fn ($i) => $i === $saya->id))->isNotEmpty())
             <p class="text-[#FF8A8A]">Temen penyusup: {{ $temanku->map($namaDari)->join(', ') }}</p>
         @endif
@@ -165,19 +176,35 @@
             <div :class="t.beres ? 'text-[#7EE0A6] line-through opacity-80' : ''"><span x-text="t.ruang"></span>: <span x-text="t.nama"></span></div>
         </template>
         <template x-if="sabotase">
-            <div class="mt-1.5 rounded-lg bg-[#E5484D] px-2 py-1 text-white kedip-bahaya" x-text="sabotase.jenis === 'gelap' ? '🕯️ Lentera padam! Perbaiki di panel Gudang' : '🌊 Kapal bocor! Tambal di Palka & Gudang · ' + sisaBocor + ' dtk'"></div>
+            <div class="mt-1.5 rounded-lg bg-[#E5484D] px-2 py-1 text-white kedip-bahaya" x-text="sabotase.jenis === 'gelap' ? '🕯️ Lentera padam! Perbaiki di {{ $P['tempat']['gelap'] }}' : '🌊 Air bocor! Tambal di {{ $P['tempat']['bocor'] }} · ' + sisaBocor + ' dtk'"></div>
         </template>
     </div>
 
     <button type="button" class="absolute right-2 top-2 z-10 w-11 h-11 rounded-xl bg-black/55 text-white text-xl grid place-items-center border-2 border-white/30" @click="peta = ! peta" title="Peta (M)">🗺️</button>
+    <button type="button" class="absolute right-[3.75rem] top-2 z-10 h-11 px-3 rounded-xl bg-[#F5B700] text-charcoal-900 text-sm font-extrabold border-2 border-white/60" @click="panduan = true; bukaKunci()" title="Cara main & tombol (H)">❓<span class="hidden sm:inline"> Cara main</span></button>
+
+    {{-- Panduan: muncul sendiri waktu pertama kali main di HP/komputer ini --}}
+    <div x-show="panduan && fase === 'jalan'" x-transition.opacity class="absolute inset-0 z-[45] overflow-y-auto bg-black/70 p-3 sm:p-5 touch-auto" @click.self="tutupPanduan()">
+        <div class="mx-auto max-w-3xl rounded-3xl bg-[#FFF8EC] border-4 border-charcoal-900 p-4 sm:p-5">
+            <div class="flex items-center justify-between gap-3 mb-3">
+                <h2 class="font-display font-extrabold text-lg sm:text-xl leading-tight">❓ Cara main & tombol</h2>
+                <button type="button" class="shrink-0 whitespace-nowrap px-4 py-2 rounded-xl bg-[#30A46C] text-white font-extrabold border-2 border-charcoal-900 shadow-[2px_2px_0_#1E1E1E]" @click="tutupPanduan()">Siap, main! ▶</button>
+            </div>
+            @include('livewire.game.partials.kapal.panduan')
+        </div>
+    </div>
 
     {{-- Peta kecil --}}
     <div x-show="peta" x-transition.opacity class="absolute inset-0 z-20 grid place-items-center bg-black/60 p-4" @click.self="peta = false">
         <div class="relative w-full max-w-3xl">
             <svg viewBox="0 0 {{ $P['lebar'] }} {{ $P['tinggi'] }}" class="w-full"><g transform="scale({{ $K::SKALA }})">
+                @if ($kunciPeta === 'pinisi')
                 <path d="M70 250 C70 140 160 70 300 60 L1950 60 C2150 60 2300 250 2385 500 C2300 750 2150 940 1950 940 L300 940 C160 930 70 860 70 750 Z" fill="#5C3519" stroke="#FFF8EC" stroke-width="8"/>
+                @else
+                <rect width="{{ $D['lebar'] }}" height="{{ $D['tinggi'] }}" rx="70" fill="{{ $D['latar'] }}" stroke="#FFF8EC" stroke-width="8"/>
+                @endif
                 @foreach ($semua as [$x, $y, $w, $h])<rect x="{{ $x }}" y="{{ $y }}" width="{{ $w }}" height="{{ $h }}" rx="12" fill="#C08A55"/>@endforeach
-                @foreach ($K::RUANG as [$nama, $x, $y, $w, $h])<text x="{{ $x + $w / 2 }}" y="{{ $y + $h / 2 }}" text-anchor="middle" font-size="44" font-weight="800" fill="#2B1709">{{ $nama }}</text>@endforeach
+                @foreach ($D['ruang'] as [$nama, $x, $y, $w, $h])<text x="{{ $x + $w / 2 }}" y="{{ $y + $h / 2 }}" text-anchor="middle" font-size="44" font-weight="800" fill="#2B1709">{{ $nama }}</text>@endforeach
                 </g><g x-html="penandaPeta()"></g>
             </svg>
             <p class="text-center text-white font-bold text-sm mt-2">Kuning = tugasmu · Merah = perbaiki sabotase · klik di luar buat nutup</p>
@@ -212,21 +239,21 @@
     <div class="absolute right-3 bottom-3 z-10 flex flex-wrap-reverse justify-end gap-2 max-w-[60%]">
         <template x-if="penyusup && hidup">
             <button type="button" class="tombol-kapal bg-[#5B1A1F]" @click="menuSabotase = ! menuSabotase" :disabled="jedaSabotase > 0 || !! sabotase">
-                <span class="text-2xl">💥</span><span>Sabotase</span><span x-show="jedaSabotase > 0" class="jeda-kapal" x-text="jedaSabotase"></span>
+                <kbd class="hidden lg:grid absolute -top-2 -left-2 min-w-[1.4rem] h-[1.4rem] px-1 place-items-center rounded-md bg-white text-charcoal-900 text-[10px] font-extrabold border-2 border-charcoal-900">X</kbd><span class="text-2xl">💥</span><span>Sabotase</span><span x-show="jedaSabotase > 0" class="jeda-kapal" x-text="jedaSabotase"></span>
             </button>
         </template>
         <template x-if="penyusup && hidup && lubangDekat !== null">
-            <button type="button" class="tombol-kapal bg-[#2B1709]" @click="lewatLubang()"><span class="text-2xl" x-text="pilihLubang ? '⬆️' : '🕳️'"></span><span x-text="pilihLubang ? 'Keluar' : 'Lorong'"></span></button>
+            <button type="button" class="tombol-kapal bg-[#2B1709]" @click="lewatLubang()"><kbd class="hidden lg:grid absolute -top-2 -left-2 min-w-[1.4rem] h-[1.4rem] px-1 place-items-center rounded-md bg-white text-charcoal-900 text-[10px] font-extrabold border-2 border-charcoal-900">F</kbd><span class="text-2xl" x-text="pilihLubang ? '⬆️' : '🕳️'"></span><span x-text="pilihLubang ? 'Keluar' : 'Lorong'"></span></button>
         </template>
         <template x-if="penyusup && hidup">
             <button type="button" class="tombol-kapal bg-[#B32D33]" @click="bunuh()" :disabled="! targetBunuh || jedaBunuh > 0">
-                <span class="text-2xl">🗡️</span><span>Singkirkan</span><span x-show="jedaBunuh > 0" class="jeda-kapal" x-text="jedaBunuh"></span>
+                <kbd class="hidden lg:grid absolute -top-2 -left-2 min-w-[1.4rem] h-[1.4rem] px-1 place-items-center rounded-md bg-white text-charcoal-900 text-[10px] font-extrabold border-2 border-charcoal-900">Q</kbd><span class="text-2xl">🗡️</span><span>Singkirkan</span><span x-show="jedaBunuh > 0" class="jeda-kapal" x-text="jedaBunuh"></span>
             </button>
         </template>
         <template x-if="hidup">
-            <button type="button" class="tombol-kapal bg-[#C2410C]" @click="lapor()" :disabled="! mayatDekat"><span class="text-2xl">📢</span><span>Lapor</span></button>
+            <button type="button" class="tombol-kapal bg-[#C2410C]" @click="lapor()" :disabled="! mayatDekat"><kbd class="hidden lg:grid absolute -top-2 -left-2 min-w-[1.4rem] h-[1.4rem] px-1 place-items-center rounded-md bg-white text-charcoal-900 text-[10px] font-extrabold border-2 border-charcoal-900">R</kbd><span class="text-2xl">📢</span><span>Lapor</span></button>
         </template>
-        <button type="button" x-show="hidup" class="tombol-kapal bg-[#1E5C8A]" @click="pakai()" :disabled="! bisaPakai"><span class="text-2xl" x-text="ikonPakai"></span><span x-text="labelPakai"></span></button>
+        <button type="button" x-show="hidup" class="tombol-kapal bg-[#1E5C8A]" @click="pakai()" :disabled="! bisaPakai"><kbd class="hidden lg:grid absolute -top-2 -left-2 min-w-[1.4rem] h-[1.4rem] px-1 place-items-center rounded-md bg-white text-charcoal-900 text-[10px] font-extrabold border-2 border-charcoal-900">Spasi</kbd><span class="text-2xl" x-text="ikonPakai"></span><span x-text="labelPakai"></span></button>
     </div>
     {{-- Di dalam lorong rahasia: pilih keluar di mana --}}
     <div x-show="pilihLubang" x-transition.opacity class="absolute inset-x-0 top-3 mx-auto z-20 w-[min(22rem,90%)] rounded-2xl bg-[#1A0E05]/95 border-2 border-white/20 p-3 text-white">
@@ -240,8 +267,8 @@
     </div>
 
     <div x-show="menuSabotase" x-transition class="absolute right-3 bottom-28 z-20 rounded-2xl bg-[#2A0508]/95 border-2 border-white/20 p-2 space-y-2 text-white">
-        <button type="button" class="block w-full text-left rounded-xl bg-white/10 hover:bg-white/20 px-3 py-2 text-sm font-extrabold" @click="sabot('gelap')">🕯️ Padamkan lentera <span class="block text-[11px] font-semibold text-white/70">pandangan awak menyempit</span></button>
-        <button type="button" class="block w-full text-left rounded-xl bg-white/10 hover:bg-white/20 px-3 py-2 text-sm font-extrabold" @click="sabot('bocor')">🌊 Bocorkan lambung <span class="block text-[11px] font-semibold text-white/70">45 detik nggak ditambal → penyusup menang</span></button>
+        <button type="button" class="block w-full text-left rounded-xl bg-white/10 hover:bg-white/20 px-3 py-2 text-sm font-extrabold" @click="sabot('gelap')"><span class="hidden lg:inline">1 ·</span> 🕯️ Padamkan lentera <span class="block text-[11px] font-semibold text-white/70">pandangan awak menyempit</span></button>
+        <button type="button" class="block w-full text-left rounded-xl bg-white/10 hover:bg-white/20 px-3 py-2 text-sm font-extrabold" @click="sabot('bocor')"><span class="hidden lg:inline">2 ·</span> 🌊 Bocorkan air <span class="block text-[11px] font-semibold text-white/70">45 detik nggak ditambal → penyusup menang</span></button>
     </div>
 
     {{-- ===== MINI GAME ===== --}}
@@ -251,6 +278,7 @@
             <div class="font-display font-extrabold text-lg text-center" x-text="mini?.judul"></div>
             <p class="text-xs font-bold text-stone-600 text-center mb-3" x-text="mini?.petunjuk"></p>
             <div x-ref="arenaMini" class="relative"></div>
+            <p class="mt-3 text-center text-xs font-bold text-stone-600 hidden lg:block" x-show="mini?.spasi">⌨️ Bisa juga pakai <b>Spasi</b></p>
             <div x-show="mini?.beres" class="absolute inset-0 grid place-items-center rounded-3xl bg-[#30A46C]/90 text-white font-display font-extrabold text-3xl beres-kapal">✔ Beres!</div>
         </div>
     </div>

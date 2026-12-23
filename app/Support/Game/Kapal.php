@@ -16,89 +16,59 @@ use Illuminate\Support\Str;
  */
 class Kapal extends Aturan
 {
-    public const LEBAR = 2400;
-
-    public const TINGGI = 1000;
-
     public const JARI = 26;
-
-    /** Ruangan: kunci => [nama, x, y, w, h] */
-    public const RUANG = [
-        'kemudi' => ['Ruang Kemudi', 120, 330, 360, 340],
-        'dapur' => ['Dapur', 560, 110, 330, 270],
-        'gudang' => ['Gudang Rempah', 560, 620, 330, 270],
-        'geladak' => ['Geladak Utama', 960, 290, 520, 420],
-        'kapten' => ['Kamar Kapten', 1560, 110, 330, 270],
-        'palka' => ['Palka', 1560, 620, 330, 270],
-        'haluan' => ['Haluan', 1960, 330, 330, 340],
-        'awak' => ['Kamar Awak', 1000, 100, 440, 150],
-        'meriam' => ['Ruang Meriam', 1000, 750, 440, 150],
-    ];
-
-    /** Lorong penghubung (sengaja masuk ±60 ke ruangan biar pas belok nggak nyangkut) */
-    public const LORONG = [
-        [360, 170, 110, 220], [360, 170, 260, 110], [360, 610, 110, 220], [360, 720, 260, 110],
-        [830, 280, 190, 100], [830, 620, 190, 100], [1420, 280, 200, 100], [1420, 620, 200, 100],
-        [1830, 280, 190, 130], [1830, 590, 190, 130], [420, 445, 600, 110], [1420, 445, 600, 110],
-        [1170, 190, 100, 160], [1170, 650, 100, 160], [830, 150, 230, 100], [1380, 150, 240, 100], [830, 770, 230, 100], [1380, 770, 240, 100],
-    ];
-
-    /** Tugas: kunci => [nama, ruang, x, y] (mini game-nya di resources/js/components/kapal.js) */
-    public const TUGAS = [
-        'kompas' => ['Setel kompas', 'kemudi', 200, 420],
-        'peta' => ['Tandai peta pelayaran', 'kemudi', 380, 620],
-        'masak' => ['Aduk gulai', 'dapur', 720, 170],
-        'rempah' => ['Timbang rempah', 'gudang', 720, 840],
-        'tali' => ['Ikat tali layar', 'geladak', 1020, 340],
-        'lentera' => ['Nyalakan lentera', 'kapten', 1720, 170],
-        'pompa' => ['Pompa air palka', 'palka', 1720, 840],
-        'jangkar' => ['Tarik jangkar', 'haluan', 2200, 500],
-        'jaring' => ['Rapikan jaring', 'haluan', 2050, 620],
-        'lipat' => ['Lipat baju awak', 'awak', 1100, 170],
-        'mesiu' => ['Isi mesiu meriam', 'meriam', 1340, 840],
-    ];
 
     public const TUGAS_PER_AWAK = 5;
 
-    /** Titik perbaikan sabotase: kunci => [nama, jenis sabotase, x, y] */
-    public const PERBAIKI = [
-        'saklar' => ['Panel lentera', 'gelap', 600, 660],
-        'tambal-a' => ['Tambal bocor (Palka)', 'bocor', 1850, 860],
-        'tambal-b' => ['Tambal bocor (Gudang)', 'bocor', 860, 860],
-    ];
-
-    /** Lorong rahasia penyusup: semua nyambung, masuk dari mana aja bisa pilih keluar di mana. [x, y, ruang] */
-    public const LUBANG = [
-        [160, 370, 'kemudi'], [860, 145, 'dapur'], [600, 860, 'gudang'], [1400, 130, 'awak'], [1040, 870, 'meriam'],
-        [1600, 145, 'kapten'], [1860, 650, 'palka'], [2255, 640, 'haluan'],
-    ];
-
-    /** Semua koordinat di atas digambar dengan ukuran dasar, lalu kapalnya diperbesar segini (tokoh tetap). */
+    /** Semua koordinat di KapalPeta digambar dengan ukuran dasar, lalu kapalnya diperbesar segini (tokoh tetap). */
     public const SKALA = 1.3;
 
-    private static ?array $peta = null;
+    private static array $peta = [];
 
-    /** Peta dalam ukuran sebenarnya (sudah dikali SKALA): dipakai aturan, endpoint gerak & JS. */
-    public static function peta(): array
+    /** Peta dalam ukuran sebenarnya (sudah dikali SKALA): dipakai aturan & JS. */
+    public static function peta(string $kunci = 'pinisi'): array
     {
-        if (self::$peta) {
-            return self::$peta;
+        $kunci = isset(KapalPeta::DAFTAR[$kunci]) ? $kunci : 'pinisi';
+        if (isset(self::$peta[$kunci])) {
+            return self::$peta[$kunci];
         }
+        $d = KapalPeta::DAFTAR[$kunci];
         $k = self::SKALA;
         $kali = fn (array $a, int $mulai, int $n) => array_replace($a, array_combine(range($mulai, $mulai + $n - 1), array_map(fn ($v) => (int) round($v * $k), array_slice($a, $mulai, $n))));
+        $tempat = fn (string $jenis) => collect($d['perbaiki'])->where(1, $jenis)->map(fn ($p) => $d['ruang'][$p[4]][0])->join(' & ');
 
-        return self::$peta = [
-            'lebar' => (int) round(self::LEBAR * $k), 'tinggi' => (int) round(self::TINGGI * $k),
-            'ruang' => array_map(fn ($r) => $kali($r, 1, 4), self::RUANG),
-            'lorong' => array_map(fn ($r) => $kali($r, 0, 4), self::LORONG),
-            'tugas' => array_map(fn ($t) => $kali($t, 2, 2), self::TUGAS),
-            'perbaiki' => array_map(fn ($t) => $kali($t, 2, 2), self::PERBAIKI),
-            'lubang' => array_map(fn ($l) => $kali($l, 0, 2), self::LUBANG),
-            'meja' => $kali(self::MEJA, 0, 2),
+        return self::$peta[$kunci] = [
+            'kunci' => $kunci, 'lebar' => (int) round($d['lebar'] * $k), 'tinggi' => (int) round($d['tinggi'] * $k),
+            'ruang' => array_map(fn ($r) => $kali($r, 1, 4), $d['ruang']),
+            'lorong' => array_map(fn ($r) => $kali($r, 0, 4), $d['lorong']),
+            'tugas' => array_map(fn ($t) => $kali($t, 2, 2), $d['tugas']),
+            'perbaiki' => array_map(fn ($t) => $kali($t, 2, 2), $d['perbaiki']),
+            'lubang' => array_map(fn ($l) => $kali($l, 0, 2), $d['lubang']),
+            'meja' => $kali($d['meja'], 0, 2), 'warna' => $d['warna'], 'terbuka' => $d['terbuka'],
+            'tempat' => ['gelap' => $tempat('gelap'), 'bocor' => $tempat('bocor')],
         ];
     }
 
-    public const MEJA = [1220, 500];
+    /** Peta yang lagi dimainkan di room ini. */
+    public static function kunciPeta(GameRoom $room): string
+    {
+        return isset(KapalPeta::DAFTAR[$k = (string) $room->isi('peta', 'pinisi')]) ? $k : 'pinisi';
+    }
+
+    /** Pilihan host di lobi: kunci peta, atau 'acak'. */
+    public static function pilihanPeta(GameRoom $room): string
+    {
+        $k = (string) $room->isi('kapal_peta', 'pinisi');
+
+        return $k === 'acak' || isset(KapalPeta::DAFTAR[$k]) ? $k : 'pinisi';
+    }
+
+    public static function pilihPeta(GameRoom $room, string $kunci): void
+    {
+        if ($kunci === 'acak' || isset(KapalPeta::DAFTAR[$kunci])) {
+            $room->update(['data' => array_merge($room->data ?? [], ['kapal_peta' => $kunci])]);
+        }
+    }
 
     public const JARAK_BUNUH = 115;
 
@@ -140,10 +110,10 @@ class Kapal extends Aturan
     }
 
     /** Titik boleh diinjak? (di dalam ruangan / lorong, dikurangi jari-jari badan) */
-    public static function bisaDiinjak(float $x, float $y): bool
+    public static function bisaDiinjak(float $x, float $y, string $kunci = 'pinisi'): bool
     {
         $r = self::JARI;
-        $peta = self::peta();
+        $peta = self::peta($kunci);
         foreach ([...array_map(fn ($a) => array_slice($a, 1), $peta['ruang']), ...$peta['lorong']] as [$a, $b, $w, $h]) {
             if ($x >= $a + $r && $x <= $a + $w - $r && $y >= $b + $r && $y <= $b + $h - $r) {
                 return true;
@@ -192,7 +162,7 @@ class Kapal extends Aturan
         $n = max(1, count($ids));
         foreach (array_values($ids) as $i => $id) {
             $sudut = 2 * M_PI * $i / $n - M_PI / 2;
-            $meja = self::peta()['meja'];
+            $meja = self::peta(self::kunciPeta($room))['meja'];
             self::simpanPosisi($room->id, $id, ['x' => round($meja[0] + cos($sudut) * 160), 'y' => round($meja[1] + sin($sudut) * 160), 'h' => round(atan2(cos($sudut), sin($sudut)), 2) /* madep meja */, 'a' => 1, 'g' => 0, 'v' => 0, 'p' => self::cap()]);
         }
         self::gudang()->put("kapal:ids:{$room->id}", array_values($room->isi('urutan', $ids)), now()->addHours(6));
@@ -236,9 +206,11 @@ class Kapal extends Aturan
         $ids = $pemain->pluck('id')->shuffle()->values()->all();
         $jumlahPenyusup = count($ids) >= 7 ? 2 : 1;
         $penyusup = array_slice($ids, 0, $jumlahPenyusup);
+        $pilih = self::pilihanPeta($room);
+        $peta = $pilih === 'acak' ? array_rand(array_diff_key(KapalPeta::DAFTAR, [(string) $room->isi('kapal_peta_lalu') => 1])) : $pilih;
         $tugas = [];
         foreach ($ids as $id) {
-            $tugas[$id] = array_fill_keys(collect(array_keys(self::TUGAS))->shuffle()->take(self::TUGAS_PER_AWAK)->all(), false);
+            $tugas[$id] = array_fill_keys(collect(array_keys(KapalPeta::DAFTAR[$peta]['tugas']))->shuffle()->take(self::TUGAS_PER_AWAK)->all(), false);
         }
         $warna = [];
         foreach ($pemain->pluck('id')->values() as $i => $id) {
@@ -248,7 +220,7 @@ class Kapal extends Aturan
             $p->update(['peran' => in_array($p->id, $penyusup, true) ? 'penyusup' : 'awak']);
         }
         $room->fase('jalan', [
-            'urutan' => $pemain->pluck('id')->values()->all(), 'warna' => $warna, 'penyusup' => $penyusup, 'tugas' => $tugas,
+            'peta' => $peta, 'kapal_peta_lalu' => $peta, 'urutan' => $pemain->pluck('id')->values()->all(), 'warna' => $warna, 'penyusup' => $penyusup, 'tugas' => $tugas,
             'mayat' => [], 'mati' => [], 'darurat' => [], 'sabotase' => null, 'kumpul' => 1, 'rapat' => null, 'usir' => null, 'kejadian' => null, 'seq' => 0,
             'jeda_bunuh' => array_fill_keys($penyusup, now()->addSeconds(15)->toIso8601String()),
             'jeda_sabotase' => now()->addSeconds(20)->toIso8601String(), 'mulai_at' => now()->toIso8601String(),
@@ -306,7 +278,7 @@ class Kapal extends Aturan
         $kunci = (string) ($isi['kunci'] ?? '');
 
         if ($aksi === 'tugas' && ! $penyusup && $pemain->hidup && isset($data['tugas'][$id][$kunci]) && ! $data['tugas'][$id][$kunci]
-            && self::dekat($room, $id, array_slice(self::peta()['tugas'][$kunci], 2), self::JARAK_PAKAI + 40)) {
+            && self::dekat($room, $id, array_slice(self::peta(self::kunciPeta($room))['tugas'][$kunci], 2), self::JARAK_PAKAI + 40)) {
             $data['tugas'][$id][$kunci] = true;
             $room->forceFill(['data' => $data])->save();
             $this->cekMenang($room);
@@ -322,7 +294,7 @@ class Kapal extends Aturan
                 }
             }
         } elseif ($aksi === 'darurat' && $pemain->hidup && empty($data['sabotase']['batas'])
-            && ($data['darurat'][$id] ?? 0) < self::DARURAT_PER_ORANG && self::dekat($room, $id, self::peta()['meja'], self::JARAK_PAKAI + 40)) {
+            && ($data['darurat'][$id] ?? 0) < self::DARURAT_PER_ORANG && self::dekat($room, $id, self::peta(self::kunciPeta($room))['meja'], self::JARAK_PAKAI + 40)) {
             $data['darurat'][$id] = ($data['darurat'][$id] ?? 0) + 1;
             $room->forceFill(['data' => $data])->save();
             $this->mulaiRapat($room, $id, null);
@@ -331,10 +303,10 @@ class Kapal extends Aturan
             $data['sabotase'] = ['jenis' => $kunci, 'beres' => [], 'batas' => $kunci === 'bocor' ? now()->addSeconds(self::WAKTU_BOCOR)->toIso8601String() : null];
             $this->catat($data, ['jenis' => 'sabotase', 'sabotase' => $kunci]);
             $room->forceFill(['data' => $data])->save();
-        } elseif ($aksi === 'perbaiki' && $pemain->hidup && ($s = $data['sabotase']) && isset(self::PERBAIKI[$kunci])
-            && self::PERBAIKI[$kunci][1] === $s['jenis'] && self::dekat($room, $id, array_slice(self::peta()['perbaiki'][$kunci], 2), self::JARAK_PAKAI + 40)) {
+        } elseif ($aksi === 'perbaiki' && $pemain->hidup && ($s = $data['sabotase']) && isset(($daftar = self::peta(self::kunciPeta($room))['perbaiki'])[$kunci])
+            && $daftar[$kunci][1] === $s['jenis'] && self::dekat($room, $id, array_slice(self::peta(self::kunciPeta($room))['perbaiki'][$kunci], 2), self::JARAK_PAKAI + 40)) {
             $s['beres'] = array_values(array_unique([...$s['beres'], $kunci]));
-            $perlu = collect(self::PERBAIKI)->filter(fn ($p) => $p[1] === $s['jenis'])->count();
+            $perlu = collect($daftar)->filter(fn ($p) => $p[1] === $s['jenis'])->count();
             if (count($s['beres']) >= $perlu) {
                 $data['sabotase'] = null;
                 $data['jeda_sabotase'] = now()->addSeconds(self::JEDA_SABOTASE)->toIso8601String();

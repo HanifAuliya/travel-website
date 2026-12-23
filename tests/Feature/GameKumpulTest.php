@@ -2945,4 +2945,91 @@ class GameKumpulTest extends TestCase
         $room->fresh()->update(['status' => 'selesai']);
         $this->assertNull($O::kunci($o[0]->fresh()));
     }
+
+    /** Semua peta Kapal Hantu: ruangan nyambung, semua titik bisa diinjak & dijangkau, dan tiap misi ada mini game-nya. */
+    public function test_kapal_hantu_semua_peta_bisa_dimainkan(): void
+    {
+        $K = \App\Support\Game\Kapal::class;
+        $js = file_get_contents(resource_path('js/components/kapal.js')) . file_get_contents(resource_path('js/components/kapal3d.js'));
+        $this->assertCount(4, \App\Support\Game\KapalPeta::DAFTAR);
+        foreach (\App\Support\Game\KapalPeta::DAFTAR as $kunci => $d) {
+            $p = $K::peta($kunci);
+            $langkah = 13;
+            $sel = fn ($x, $y) => [(int) round($x / $langkah), (int) round($y / $langkah)];
+            [$a, $b] = $sel($p['meja'][0], $p['meja'][1]);
+            $lihat = ["$a,$b" => true];
+            $antri = [[$a, $b]];
+            while ($antri) {
+                [$i, $j] = array_pop($antri);
+                foreach ([[1, 0], [-1, 0], [0, 1], [0, -1]] as [$m, $n]) {
+                    $k = ($i + $m) . ',' . ($j + $n);
+                    if (! isset($lihat[$k]) && $K::bisaDiinjak(($i + $m) * $langkah, ($j + $n) * $langkah, $kunci)) {
+                        $lihat[$k] = true;
+                        $antri[] = [$i + $m, $j + $n];
+                    }
+                }
+            }
+            $titik = [...array_map(fn ($t) => [$t[2], $t[3], $t[0]], array_values($p['tugas'])), ...array_map(fn ($t) => [$t[2], $t[3], $t[0]], array_values($p['perbaiki'])), ...array_map(fn ($l) => [$l[0], $l[1], 'lubang ' . $l[2]], $p['lubang'])];
+            foreach ($titik as [$x, $y, $nama]) {
+                $this->assertTrue($K::bisaDiinjak($x, $y, $kunci), "$kunci: $nama di dalam tembok");
+                [$i, $j] = $sel($x, $y);
+                $this->assertTrue(collect([[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]])->contains(fn ($g) => isset($lihat[($i + $g[0]) . ',' . ($j + $g[1])])), "$kunci: $nama nggak kejangkau");
+            }
+            foreach ($d['ruang'] as $r => [$nama, $x, $y, $w, $h]) {
+                [$i, $j] = $sel(($x + $w / 2) * $K::SKALA, ($y + $h / 2) * $K::SKALA);
+                $this->assertTrue(isset($lihat["$i,$j"]), "$kunci: ruangan $nama terputus");
+                $this->assertArrayHasKey($r, $d['warna']);
+            }
+            foreach ([...array_map(fn ($t) => $t[1], $d['tugas']), ...array_map(fn ($t) => $t[4], $d['perbaiki']), ...array_map(fn ($l) => $l[2], $d['lubang'])] as $r) {
+                $this->assertArrayHasKey($r, $d['ruang']);
+            }
+            foreach (array_keys($d['tugas']) as $t) {
+                $this->assertStringContainsString("    $t(arena, selesai)", $js, "misi $t belum ada mini game-nya");
+                $this->assertStringContainsString("    $t: (r) =>", $js, "misi $t belum ada alat 3D-nya");
+            }
+        }
+    }
+
+    public function test_kapal_hantu_host_pilih_peta(): void
+    {
+        $K = \App\Support\Game\Kapal::class;
+        [$room, $o] = $this->room('kapal', 5);
+        $sebagai = function ($p) use ($room) {
+            session(["game.pemain.{$room->id}" => $p->id]);
+
+            return Livewire::test(Main::class, ['room' => $room->fresh()]);
+        };
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('Pilih peta')->assertSee('Benteng Karang')->assertSee('Cara main', false);
+        $sebagai($o[0])->call('pilihPetaKapal', 'ngawur')->assertOk();
+        $this->assertSame('pinisi', $K::pilihanPeta($room->fresh()));
+        $sebagai($o[1])->call('pilihPetaKapal', 'gua')->assertForbidden();
+
+        foreach (['benteng', 'dermaga', 'gua'] as $peta) {
+            foreach (['mata', 'atas'] as $pandang) {
+                $sebagai($o[0])->call('pilihPetaKapal', $peta)->call('pilihPandang', $pandang)->assertOk();
+                $this->assertNull($room->fresh()->mulai());
+                $main = $room->fresh();
+                $this->assertSame($peta, $K::kunciPeta($main));
+                $meja = $K::peta($peta)['meja'];
+                foreach ($K::posisi($room->id, $main->isi('urutan')) as $pos) {
+                    $this->assertEqualsWithDelta(160, hypot($pos['x'] - $meja[0], $pos['y'] - $meja[1]), 2);
+                }
+                $this->assertEmpty(collect($main->isi('tugas'))->flatMap(fn ($t) => array_keys($t))->diff(array_keys($K::peta($peta)['tugas'])));
+                $this->lihatSebagai($main, $o[0])->assertOk()->assertSee($K::peta($peta)['ruang'][array_key_first($K::peta($peta)['ruang'])][0])->assertSee('Siap, main!');
+                $sebagai($o[0])->call('pilihPetaKapal', 'pinisi'); // lagi main: nggak bisa diganti
+                $this->assertSame($peta, $K::pilihanPeta($room->fresh()));
+                $room->fresh()->update(['status' => 'selesai']);
+            }
+        }
+
+        // Acak: nggak pernah peta yang sama dua kali berturut-turut
+        $sebagai($o[0])->call('pilihPetaKapal', 'acak');
+        $lalu = 'gua';
+        for ($i = 0; $i < 8; $i++) {
+            $this->assertNull($room->fresh()->mulai());
+            $this->assertNotSame($lalu, $kini = $K::kunciPeta($room->fresh()));
+            $lalu = $kini;
+            $room->fresh()->update(['status' => 'selesai']);
+        }
+    }
 }

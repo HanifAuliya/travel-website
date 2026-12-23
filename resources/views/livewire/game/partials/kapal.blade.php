@@ -42,7 +42,7 @@
     ];
     $config = $ikut && ! $selesai ? [
         'saya' => $saya->id, 'token' => $K::token($room, $saya->id), 'url' => route('game.kapal.gerak'), 'mulai' => $data['mulai_at'] ?? '',
-        'pandang' => $K::pandang($room), ...$K::peta(), 'jari' => $K::JARI, 'namaRuang' => array_map(fn ($r) => $r[0], $K::RUANG),
+        'pandang' => $K::pandang($room), ...($petaIni = $K::peta($K::kunciPeta($room))), 'jari' => $K::JARI, 'namaRuang' => array_map(fn ($r) => $r[0], $petaIni['ruang']),
         'jarakBunuh' => $K::JARAK_BUNUH, 'jarakPakai' => $K::JARAK_PAKAI,
     ] : null;
     $suaraRapat = $fase === 'rapat' ? $room->suaraFase('rapat') : [];
@@ -190,7 +190,7 @@
                 </div>
             @endif
         </div>
-        <p class="mt-2 text-xs font-semibold text-stone-500 hidden lg:block">Jalan: <b>WASD / panah</b> · Pakai: <b>E</b> · Lapor: <b>R</b> · Singkirkan: <b>Q</b> · Peta: <b>M</b>@if ($K::pandang($room) === 'mata') · <b>Klik layar</b> buat nengok pakai mouse, <b>Esc</b> buat lepas · Klik kiri: aksi @endif</p>
+        <p class="mt-2 text-xs font-semibold text-stone-500 hidden lg:block">Jalan: <b>WASD</b> · Misi: <b>Spasi</b> · Lapor: <b>R</b> · Peta: <b>M</b> · Semua tombol: <b>H</b>@if ($K::pandang($room) === 'mata') · <b>Klik layar</b> buat nengok pakai mouse @endif</p>
     </div>
 
     {{-- Kanan: peran & chat --}}

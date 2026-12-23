@@ -22,8 +22,8 @@ class KapalGerakController extends Controller
         $lama = Kapal::posisi($room, [$id])[$id] ?? null;
         // Kalau server baru mindahin (kumpul / nerkam) dan HP belum tahu, posisi kiriman HP diabaikan
         if ($request->has('x') && (! $lama || ($lama['p'] ?? null) === $request->input('p'))) {
-            $x = max(0, min(Kapal::peta()['lebar'], (float) $request->input('x')));
-            $y = max(0, min(Kapal::peta()['tinggi'], (float) $request->input('y')));
+            $x = max(0, min(4000, (float) $request->input('x')));
+            $y = max(0, min(4000, (float) $request->input('y')));
             Kapal::simpanPosisi($room, $id, ['x' => round($x), 'y' => round($y), 'a' => $request->input('a') < 0 ? -1 : 1,
                 'h' => is_numeric($h = $request->input('h')) ? round(fmod((float) $h, 2 * M_PI), 2) : null,
                 'g' => $request->boolean('g') ? 1 : 0, 'v' => $request->boolean('v') ? 1 : 0, 'p' => $lama['p'] ?? null,

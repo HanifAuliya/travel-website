@@ -123,7 +123,7 @@ export function kapalHantu(cfg) {
         saya: { x: cfg.meja[0], y: cfg.meja[1] }, hidup: true, penyusup: false, daftarTugas: [], titikPerbaiki: [], sabotase: null,
         sisaBocor: 0, jedaBunuh: 0, jedaSabotase: 0, targetBunuh: null, mayatDekat: null, lubangDekat: null,
         pilihLubang: null, bisaPakai: false, labelPakai: 'Pakai', ikonPakai: '✋', warnaSaya: '#fff', fase: 'jalan',
-        fps: cfg.pandang === 'mata', siap3d: false, sudahNengok: false, terkunci: false, ruangKini: '', tujuan: null,
+        fps: cfg.pandang === 'mata', siap3d: false, sudahNengok: false, panduan: false, terkunci: false, ruangKini: '', tujuan: null,
 
         init() {
             this.bacaStatus(true);
@@ -133,6 +133,7 @@ export function kapalHantu(cfg) {
             window.addEventListener('keydown', this.tekan);
             window.addEventListener('keyup', this.lepas);
             if (this.fps) this.pasangMata();
+            try { this.panduan = ! localStorage.getItem('kapal-panduan-2'); } catch { /* mode privat */ }
             let lalu = performance.now();
             const putar = (t) => {
                 S.asli = (t - lalu) / 1000;
@@ -162,7 +163,7 @@ export function kapalHantu(cfg) {
         async pasangMata() {
             const layar = this.$refs.layar;
             const lihat = (dx, dy, peka) => {
-                if (S.status?.fase !== 'jalan' || this.mini) return;
+                if (S.status?.fase !== 'jalan' || this.mini || this.panduan) return;
                 S.me.h = Math.atan2(Math.sin(S.me.h - dx * peka), Math.cos(S.me.h - dx * peka));
                 S.me.t = Math.max(-1, Math.min(0.9, S.me.t - dy * peka * 0.85));
             };
@@ -202,6 +203,10 @@ export function kapalHantu(cfg) {
             S.dunia = buatKapal3D(this.$refs.kanvas3d, cfg, S);
             this.siap3d = true;
         },
+        tutupPanduan() {
+            this.panduan = false;
+            try { localStorage.setItem('kapal-panduan-2', '1'); } catch { /* mode privat */ }
+        },
         bukaKunci() {
             if (document.pointerLockElement) document.exitPointerLock();
         },
@@ -214,7 +219,7 @@ export function kapalHantu(cfg) {
         gambarMata(dt, t) {
             const D = S.dunia, me = S.me;
             if (! D) return;
-            if (document.pointerLockElement && (S.status.fase !== 'jalan' || this.mini || this.peta || this.menuSabotase || this.pilihLubang)) this.bukaKunci();
+            if (document.pointerLockElement && (S.status.fase !== 'jalan' || this.mini || this.peta || this.panduan || this.menuSabotase || this.pilihLubang)) this.bukaKunci();
             D.gambar(dt, S.asli, this);
             D.petaKecil(this.$refs.petaKecil, this);
             if (this.peta) this.saya = { x: Math.round(me.x), y: Math.round(me.y) };
@@ -335,7 +340,7 @@ export function kapalHantu(cfg) {
                     : { judul: '📢 Rapat Darurat!', warna: 'text-[#F5B700]', isi: `${this.nama(k.pemain)} mukul gong rapat`, latar: 'bg-[#0E2A47]/85', tokoh }, 2400);
                 k.jenis === 'lapor' ? suara.alarm() : suara.gong();
             } else if (k.jenis === 'sabotase' && ! st.penyusup) {
-                this.tampilSpanduk({ judul: k.sabotase === 'gelap' ? '🕯️ Lentera Padam!' : '🌊 Kapal Bocor!', warna: 'text-[#FF6B6B]', isi: k.sabotase === 'gelap' ? 'Perbaiki panel lentera di Gudang Rempah' : 'Tambal di Palka & Gudang sebelum tenggelam!', latar: 'bg-black/40' }, 2000);
+                this.tampilSpanduk({ judul: k.sabotase === 'gelap' ? '🕯️ Lentera Padam!' : '🌊 Air Bocor!', warna: 'text-[#FF6B6B]', isi: (k.sabotase === 'gelap' ? 'Perbaiki panel di ' + cfg.tempat.gelap : 'Tambal di ' + cfg.tempat.bocor + ' sebelum 45 detik'), latar: 'bg-black/40' }, 2000);
                 suara.alarm();
             } else if (k.jenis === 'beres') {
                 bunyi(880, 0.2, 'triangle', 0.1);
@@ -412,6 +417,13 @@ export function kapalHantu(cfg) {
                 return;
             }
             const k = e.key.toLowerCase();
+            if (this.mini) { // di dalam misi: Spasi menekan / menahan tombol utamanya, panah buat memilah
+                const b = this.$refs.arenaMini.querySelector(k === ' ' ? '[data-spasi]' : `[data-tuts="${k}"]`);
+                if (k === ' ' || b) e.preventDefault();
+                if (b && ! e.repeat) { if (b.dataset.spasi === 'tahan') b.dispatchEvent(new CustomEvent(turun ? 'tahan' : 'lepas')); else if (turun) b.click(); }
+                if (k === 'escape' && turun) this.tutupMini();
+                if (turun) return;
+            }
             if (this.fps && (k === 'arrowleft' || k === 'arrowright')) { // panah kiri/kanan = menengok
                 S.tombol[k] = turun;
                 e.preventDefault();
@@ -430,7 +442,11 @@ export function kapalHantu(cfg) {
             else if (k === 'r') { this.mayatDekat && this.lapor(); }
             else if (k === 'q') { this.bunuh(); }
             else if (k === 'm') { this.peta = ! this.peta; }
-            else if (k === 'escape') { this.tutupMini(); this.peta = false; this.menuSabotase = false; }
+            else if (k === 'h') { this.panduan ? this.tutupPanduan() : (this.panduan = true, this.bukaKunci()); }
+            else if (k === 'f') { this.penyusup && this.hidup && (S.me.v || this.lubangDekat !== null) && this.lewatLubang(); }
+            else if (k === 'x') { this.penyusup && this.hidup && ! this.jedaSabotase && ! this.sabotase && (this.menuSabotase = ! this.menuSabotase); }
+            else if (this.menuSabotase && (k === '1' || k === '2')) { this.sabot(k === '1' ? 'gelap' : 'bocor'); }
+            else if (k === 'escape') { this.tutupMini(); this.panduan && this.tutupPanduan(); this.peta = false; this.menuSabotase = false; }
         },
         stikMulai(e) {
             S.stik = this.$refs.stik.getBoundingClientRect();
@@ -760,6 +776,7 @@ export function kapalHantu(cfg) {
                 const hasil = pembuat(arena, selesai);
                 this.mini.petunjuk = hasil.petunjuk;
                 this.mini.bersih = hasil.bersih;
+                this.mini.spasi = !! arena.querySelector('[data-spasi]');
             });
         },
     };
@@ -775,7 +792,82 @@ const el = (tag, kelas = '', html = '') => {
 };
 const goyang = (e) => { e.classList.remove('goyang-salah'); void e.offsetWidth; e.classList.add('goyang-salah'); suara.salah(); };
 
+/** Tombol yang ditahan: jari / mouse, atau Spasi (lihat tombol()) */
+const pasangTahan = (b, atur) => {
+    b.dataset.spasi = 'tahan';
+    b.addEventListener('pointerdown', (e) => { atur(true); b.setPointerCapture(e.pointerId); });
+    ['pointerup', 'pointercancel', 'pointerleave', 'lepas'].forEach((n) => b.addEventListener(n, () => atur(false)));
+    b.addEventListener('tahan', () => atur(true));
+};
+/** Bulatan kemajuan: ●●○ */
+const bulatan = (n) => { const d = el('div', 'flex justify-center gap-2 mb-3', Array.from({ length: n }, () => '<span class="w-5 h-5 rounded-full border-2 border-charcoal-900 bg-white transition"></span>').join('')); d.isi = (k) => [...d.children].forEach((s, i) => (s.style.background = i < k ? '#30A46C' : '#fff')); return d; };
+const TOMBOL_MINI = 'rounded-2xl border-4 border-charcoal-900 font-display font-extrabold text-white shadow-[4px_4px_0_#1E1E1E] select-none touch-none active:translate-y-1 active:shadow-none';
+/** Putaran tiap frame sampai dihentikan */
+const putaran = (f) => { let jalan = true, lalu = performance.now(); const p = (t) => { if (! jalan) return; const dt = Math.min(0.05, (t - lalu) / 1000); lalu = t; f(dt, t / 1000); requestAnimationFrame(p); }; requestAnimationFrame(p); return () => (jalan = false); };
+
 const MINI = {
+    /** Sasaran goyang kiri-kanan: tembak waktu pas di tengah, 3 kali */
+    bidik(arena, selesai) {
+        const b0 = bulatan(3); let kena = 0, x = 0, jeda = 0, fase = Math.random() * 6;
+        const d = el('div', 'relative mx-auto w-full max-w-[20rem] h-44 rounded-2xl border-4 border-charcoal-900 overflow-hidden bg-gradient-to-b from-[#9ED2E6] to-[#3E8FB0]');
+        d.innerHTML = `<div class="sasaran absolute left-1/2 top-1/2 text-6xl leading-none" style="margin:-30px 0 0 -30px">🎯</div><svg viewBox="-50 -50 100 100" class="absolute left-1/2 top-1/2 w-24 h-24 -ml-12 -mt-12 pointer-events-none"><g stroke="#E5484D" stroke-width="4" fill="none"><circle r="26"/><path d="M-44 0 H-16 M16 0 H44 M0 -44 V-16 M0 16 V44"/></g></svg><div class="dor absolute inset-0 bg-white opacity-0 transition-opacity duration-300 pointer-events-none"></div>`;
+        const b = el('button', 'mt-3 w-full py-3 bg-[#C2410C] ' + TOMBOL_MINI, '💥 TEMBAK!'); b.type = 'button'; b.dataset.spasi = 'tekan';
+        const s = d.querySelector('.sasaran'), dor = d.querySelector('.dor');
+        b.onclick = () => {
+            if (jeda > 0 || kena >= 3) return;
+            dor.style.opacity = 0.9; setTimeout(() => (dor.style.opacity = 0), 60); jeda = 0.45;
+            if (Math.abs(x) < 27) { b0.isi(++kena); suara.klik(); s.textContent = '💥'; setTimeout(() => (s.textContent = '🎯'), 380); if (kena === 3) selesai(); } else goyang(d);
+        };
+        arena.append(b0, d, b);
+        const henti = putaran((dt) => { jeda -= dt; if (jeda > 0) return; fase += dt * (1.7 + kena * 0.5); x = Math.sin(fase) * 105; s.style.transform = `translate(${x}px, ${Math.sin(fase * 2) * 10}px)`; });
+        return { petunjuk: 'Tembak waktu sasaran pas di tengah bidikan (3×)', bersih: henti };
+    },
+
+    /** Hafalkan sandi di kertas, lalu putar tiga roda */
+    gembok(arena, selesai) {
+        const sandi = Array.from({ length: 3 }, () => Math.floor(Math.random() * 10)), roda = [0, 0, 0]; if (sandi.every((v) => v === 0)) sandi[0] = 7;
+        const kertas = el('button', 'mx-auto block w-56 rounded-xl bg-[#F3E3C3] border-[3px] border-charcoal-900 py-2 font-display font-extrabold text-2xl tracking-[.4em] -rotate-1', ''); kertas.type = 'button';
+        let waktu; const intip = () => { kertas.textContent = sandi.join(' '); clearTimeout(waktu); waktu = setTimeout(() => (kertas.innerHTML = '<span class="text-sm tracking-normal">👀 pencet buat ngintip lagi</span>'), 2200); };
+        kertas.onclick = intip; intip();
+        const d = el('div', 'mt-3 mx-auto w-64 rounded-2xl bg-[#8E5E33] border-4 border-charcoal-900 p-3 flex justify-center gap-3');
+        roda.forEach((_, i) => {
+            const k = el('div', 'text-center'), a = el('div', 'my-1 w-14 h-14 rounded-lg bg-[#FFF8EC] border-[3px] border-charcoal-900 grid place-items-center font-display font-extrabold text-3xl', '0');
+            const p = (n, t) => { const b = el('button', 'w-14 h-10 rounded-lg bg-[#E8B04A] border-[3px] border-charcoal-900 font-extrabold active:translate-y-0.5', t); b.type = 'button'; b.onclick = () => { roda[i] = (roda[i] + n + 10) % 10; a.textContent = roda[i]; a.style.background = '#FFF8EC'; suara.klik(); if (roda.every((v, j) => v === sandi[j])) { [...d.querySelectorAll('.my-1')].forEach((x) => (x.style.background = '#7EE0A6')); selesai(); } }; return b; };
+            k.append(p(1, '▲'), a, p(-1, '▼')); d.append(k);
+        });
+        arena.append(kertas, d);
+        return { petunjuk: 'Hafalkan sandinya, lalu putar rodanya', bersih: () => clearTimeout(waktu) };
+    },
+
+    /** Tahan = kail naik, lepas = turun. Jaga ikan tetap di dalam kotak hijau */
+    ikan(arena, selesai) {
+        let tahan = false, y = 70, v = 0, ik = 60, isi = 15, f = Math.random() * 9;
+        const d = el('div', 'flex items-end justify-center gap-5');
+        d.innerHTML = `<div class="relative w-20 h-52 rounded-2xl border-4 border-charcoal-900 overflow-hidden bg-gradient-to-b from-[#9ED2E6] to-[#1B4F72]"><div class="kail absolute left-1 right-1 h-16 rounded-xl bg-[#30A46C]/70 border-2 border-white"></div><div class="ikannya absolute left-1/2 -ml-5 text-4xl leading-none">🐟</div></div><div class="relative w-6 h-52 rounded-full border-4 border-charcoal-900 overflow-hidden bg-white"><div class="bar absolute inset-x-0 bottom-0 bg-[#F5B700]"></div></div>`;
+        const b = el('button', 'w-28 h-28 !rounded-full bg-[#1E5C8A] ' + TOMBOL_MINI, 'TAHAN<br>🎣'); b.type = 'button'; pasangTahan(b, (n) => (tahan = n)); d.append(b); arena.append(d);
+        const kail = d.querySelector('.kail'), ikan = d.querySelector('.ikannya'), bar = d.querySelector('.bar');
+        const henti = putaran((dt) => {
+            f += dt; v += (tahan ? -430 : 380) * dt; v = Math.max(-190, Math.min(190, v)); y += v * dt; if (y < 0 || y > 136) { y = Math.max(0, Math.min(136, y)); v = 0; }
+            ik = 82 + Math.sin(f * 1.1) * 52 + Math.sin(f * 2.3) * 20; const kena = ik + 18 > y && ik + 18 < y + 64;
+            isi = Math.max(0, Math.min(100, isi + (kena ? 27 : -9) * dt)); kail.style.top = y + 'px'; kail.style.background = kena ? 'rgba(48,164,108,.8)' : 'rgba(229,72,77,.55)'; ikan.style.top = ik + 'px'; bar.style.height = isi + '%';
+            if (isi >= 100) { henti(); suara.klik(); selesai(); }
+        });
+        return { petunjuk: 'Tahan = naik, lepas = turun. Jaga ikan di dalam kotak', bersih: henti };
+    },
+
+    /** Kerek bendera sesuai urutan contoh */
+    bendera(arena, selesai) {
+        const POLA = ['linear-gradient(#E5484D 50%,#fff 50%)', 'linear-gradient(90deg,#3E63DD 50%,#F5B700 50%)', 'linear-gradient(45deg,#30A46C 50%,#fff 50%)', 'linear-gradient(90deg,#fff 33%,#E5484D 33% 66%,#fff 66%)', 'radial-gradient(circle,#F5B700 35%,#1E5C8A 36%)', 'linear-gradient(#1E1E1E 33%,#F5B700 33% 66%,#1E1E1E 66%)'];
+        const urut = kocok([0, 1, 2, 3, 4, 5]).slice(0, 4); let n = 0;
+        const kain = (i) => `<span class="block w-14 h-10 border-[3px] border-charcoal-900 rounded-sm" style="background:${POLA[i]}"></span>`;
+        const atas = el('div', 'flex justify-center gap-2 rounded-xl bg-[#9ED2E6] border-4 border-charcoal-900 p-3', urut.map((i, j) => `<span class="relative transition">${kain(i)}<b class="absolute -top-2 -left-2 w-5 h-5 rounded-full bg-charcoal-900 text-white text-xs grid place-items-center">${j + 1}</b></span>`).join(''));
+        const bawah = el('div', 'mt-4 grid grid-cols-3 gap-3 justify-items-center');
+        const ulang = () => { n = 0; [...atas.children].forEach((x) => (x.style.opacity = 1)); };
+        kocok([0, 1, 2, 3, 4, 5]).forEach((i) => { const b = el('button', 'p-2 rounded-xl bg-white border-2 border-charcoal-900 shadow-[2px_2px_0_#1E1E1E] active:translate-y-0.5', kain(i)); b.type = 'button'; b.onclick = () => { if (i !== urut[n]) { goyang(bawah); ulang(); return; } atas.children[n].style.opacity = 0.25; suara.klik(); if (++n === 4) selesai(); }; bawah.append(b); });
+        arena.append(atas, bawah);
+        return { petunjuk: 'Pencet benderanya sesuai urutan 1 → 4 di atas' };
+    },
+
     kompas(arena, selesai) {
         const target = Math.round(acak(30, 330));
         let sudut = (target + 180) % 360;
@@ -957,8 +1049,7 @@ const MINI = {
         d.innerHTML = `<div class="relative w-24 h-44 rounded-2xl border-4 border-charcoal-900 bg-[#5A3A22] overflow-hidden"><div class="air absolute left-0 right-0 bottom-0 bg-[#3E8FB0] transition-[height] duration-100" style="height:100%"></div><div class="absolute inset-x-0 top-1 text-center text-xs font-extrabold text-white">air palka</div></div>`;
         const b = el('button', 'w-28 h-28 rounded-full bg-[#5F7C8A] border-4 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] font-display font-extrabold text-white select-none touch-none active:translate-y-1 active:shadow-none', 'TAHAN<br>💧');
         b.type = 'button';
-        b.addEventListener('pointerdown', (e) => { tahan = true; b.setPointerCapture(e.pointerId); });
-        ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => b.addEventListener(n, () => (tahan = false)));
+        pasangTahan(b, (v) => (tahan = v));
         d.appendChild(b);
         arena.appendChild(d);
         const air = d.querySelector('.air');
@@ -981,7 +1072,7 @@ const MINI = {
         const d = el('div', 'flex items-center justify-center gap-6');
         d.innerHTML = `<div class="relative w-24 h-48 rounded-2xl bg-gradient-to-b from-[#9ED2E6] to-[#1B4F72] border-4 border-charcoal-900 overflow-hidden"><div class="rantai absolute left-1/2 top-0 w-1.5 -ml-[3px] bg-[#5F7C8A]" style="height:150px"></div><div class="jangkar-mini absolute left-1/2 -ml-5 text-4xl" style="top:150px">⚓</div></div>`;
         const b = el('button', 'w-28 h-28 rounded-full bg-[#6B4423] border-4 border-charcoal-900 text-white font-display font-extrabold shadow-[4px_4px_0_#1E1E1E] select-none active:rotate-45 transition', 'PUTAR<br>KEREKAN');
-        b.type = 'button';
+        b.type = 'button'; b.dataset.spasi = 'tekan';
         b.onclick = () => { naik = Math.min(100, naik + 8); terakhir = performance.now(); bunyi(260 + naik * 3, 0.06, 'square', 0.05); };
         d.appendChild(b);
         arena.appendChild(d);
@@ -998,36 +1089,30 @@ const MINI = {
         return { petunjuk: 'Klik kerekan berkali-kali sampai jangkar naik', bersih: () => (jalan = false) };
     },
 
+    /** Baju datang satu-satu: masukkan ke keranjang yang benar */
     lipat(arena, selesai) {
-        const d = el('div', 'relative mx-auto w-80 h-52 rounded-2xl bg-[#8E5E33] border-4 border-charcoal-900 overflow-hidden');
-        const tumpuk = el('div', 'absolute right-3 bottom-3 w-20 h-16 rounded-lg bg-[#6B4423] border-[3px] border-charcoal-900 grid place-items-end justify-center text-xs font-extrabold text-white pb-1', 'lemari');
-        d.appendChild(tumpuk);
-        let sisa = 6;
-        ['👕', '👖', '🧦', '👕', '🧣', '👖'].forEach((e) => {
-            const b = el('button', 'absolute text-3xl transition-all duration-300 hover:scale-110', e);
-            b.type = 'button'; b.style.left = acak(10, 200) + 'px'; b.style.top = acak(10, 140) + 'px'; b.style.transform = `rotate(${acak(-40, 40)}deg)`;
-            b.onclick = () => {
-                b.disabled = true; suara.klik();
-                b.style.left = '255px'; b.style.top = (150 - (6 - sisa) * 9) + 'px'; b.style.transform = 'rotate(0) scale(.7)';
-                if (--sisa === 0) setTimeout(selesai, 300);
-            };
-            d.appendChild(b);
-        });
-        arena.appendChild(d);
-        return { petunjuk: 'Klik baju yang berserakan buat dilipat ke lemari' };
+        const ATAS = ['👕', '👔', '🧥', '👚'], BAWAH = ['👖', '🩳', '🧦', '👞'], antri = kocok([...ATAS, ...BAWAH]); let n = 0;
+        const b0 = bulatan(8), baju = el('div', 'h-28 grid place-items-center text-7xl !leading-normal transition-all duration-150', antri[0]), d = el('div', 'grid grid-cols-2 gap-3 mt-2');
+        const pilih = (kiri) => {
+            if (n >= 8) return;
+            if (ATAS.includes(antri[n]) !== kiri) { goyang(baju); return; }
+            suara.klik(); b0.isi(++n); baju.style.transform = `translate(${kiri ? -90 : 90}px, 60px) scale(.3)`; baju.style.opacity = 0;
+            if (n === 8) { selesai(); return; }
+            setTimeout(() => { baju.style.transition = 'none'; baju.textContent = antri[n]; baju.style.transform = 'translateY(-20px)'; void baju.offsetWidth; baju.style.transition = ''; baju.style.transform = ''; baju.style.opacity = 1; }, 130);
+        };
+        [['⬅️ Atasan', 'baju, jaket', true, 'arrowleft', '#1E5C8A'], ['Bawahan ➡️', 'celana, kaki', false, 'arrowright', '#C2410C']].forEach(([t, k, kiri, tuts, w]) => { const b = el('button', 'py-4 ' + TOMBOL_MINI, `${t}<span class="block text-xs font-bold opacity-80">${k}</span>`); b.type = 'button'; b.style.background = w; b.dataset.tuts = tuts; b.onclick = () => pilih(kiri); d.append(b); });
+        arena.append(b0, baju, d);
+        return { petunjuk: 'Masukkan ke keranjang yang benar (bisa pakai ← →)' };
     },
 
+    /** Isi meriam dengan urutan yang benar */
     mesiu(arena, selesai) {
-        const r = MINI.pompa(arena, selesai);
-        const air = arena.querySelector('.air');
-        // Bagian kosong (cokelat) nyusut dari atas → mesiu hitam kelihatan naik dari bawah
-        air.classList.remove('bg-[#3E8FB0]');
-        air.style.background = '#5A3A22';
-        air.style.top = '0'; air.style.bottom = 'auto';
-        air.parentElement.style.background = '#2B2B2B';
-        air.parentElement.querySelector('div:last-child').textContent = 'mesiu';
-        arena.querySelector('button').innerHTML = 'TAHAN<br>💣';
-        return { petunjuk: 'Tahan tombol buat ngisi mesiu sampai penuh', bersih: r.bersih };
+        const URUT = [['🧨', 'Mesiu'], ['🧻', 'Kain'], ['⚫', 'Peluru'], ['🧵', 'Sumbu'], ['🔥', 'Api']]; let n = 0;
+        const b0 = bulatan(5), meriam = el('div', 'relative mx-auto w-64 h-24', `<svg viewBox="0 0 260 96" class="w-full h-full"><rect x="40" y="24" width="190" height="44" rx="18" fill="#3A3F4C" stroke="#1E1E1E" stroke-width="4"/><rect x="214" y="18" width="20" height="56" rx="6" fill="#4A5160" stroke="#1E1E1E" stroke-width="4"/><circle cx="34" cy="46" r="12" fill="#4A5160" stroke="#1E1E1E" stroke-width="4"/><circle cx="90" cy="76" r="17" fill="#A9713F" stroke="#1E1E1E" stroke-width="4"/><circle cx="160" cy="76" r="17" fill="#A9713F" stroke="#1E1E1E" stroke-width="4"/></svg><div class="isi absolute left-[24%] top-[28%] flex gap-1 text-2xl"></div>`);
+        const d = el('div', 'grid grid-cols-5 gap-2 mt-3'), catatan = el('div', 'text-center text-xs font-extrabold text-stone-700 mt-2', 'Urutan: ' + URUT.map((u) => u[1]).join(' → '));
+        kocok(URUT).forEach((u) => { const b = el('button', 'rounded-xl bg-white border-2 border-charcoal-900 shadow-[2px_2px_0_#1E1E1E] py-2 text-2xl transition disabled:opacity-25', `${u[0]}<span class="block text-[10px] font-extrabold">${u[1]}</span>`); b.type = 'button'; b.onclick = () => { if (u !== URUT[n]) { goyang(meriam); n = 0; b0.isi(0); meriam.querySelector('.isi').textContent = ''; [...d.children].forEach((x) => (x.disabled = false)); return; } b.disabled = true; suara.klik(); b0.isi(++n); meriam.querySelector('.isi').innerHTML += `<span class="pop-simpul-masuk">${u[0]}</span>`; if (n === 5) selesai(); }; d.append(b); });
+        arena.append(b0, meriam, d, catatan);
+        return { petunjuk: 'Isi meriam dengan urutan yang benar' };
     },
 
     jaring(arena, selesai) {
@@ -1067,8 +1152,7 @@ const MINI = {
             <div class="mt-3 h-3 rounded-full bg-stone-300 overflow-hidden border-2 border-charcoal-900"><div class="bar h-full bg-[#30A46C]" style="width:0%"></div></div>`;
         const b = el('button', 'mt-3 px-6 py-3 rounded-2xl bg-[#C2410C] text-white font-display font-extrabold border-2 border-charcoal-900 shadow-[3px_3px_0_#1E1E1E] select-none touch-none', '🔨 TAHAN buat nambal');
         b.type = 'button';
-        b.addEventListener('pointerdown', (e) => { tahan = true; b.setPointerCapture(e.pointerId); });
-        ['pointerup', 'pointercancel', 'pointerleave'].forEach((n) => b.addEventListener(n, () => (tahan = false)));
+        pasangTahan(b, (v) => (tahan = v));
         d.appendChild(b);
         arena.appendChild(d);
         const bar = d.querySelector('.bar'); const papan = d.querySelector('.papan-tambal');
