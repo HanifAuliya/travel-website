@@ -28,8 +28,11 @@ class KurirPeta
         'rakbuku' => [1.5, 0.45, 1.9, 0], 'ranjangbesar' => [2.2, 1.3, 0.62, 1], 'mejatulis' => [1.5, 0.7, 0.8, 1], 'peti' => [0.95, 0.66, 0.97, 0], 'tong' => [0.72, 0.68, 0.88, 1],
         'karung' => [1, 0.66, 0.85, 0], 'sofa' => [2.1, 0.9, 0.5, 1], 'mejamakan' => [2.2, 1.1, 0.78, 1], 'perapian' => [1.9, 0.6, 1.2, 1], 'jamtua' => [0.6, 0.45, 2.1, 0],
         'lemari' => [1.5, 0.65, 2.05, 0], 'nakas' => [0.6, 0.5, 0.6, 1], 'alas' => [0.8, 0.8, 0.9, 1], 'etalase' => [1.8, 0.7, 0.95, 1], 'pilar' => [0.62, 0.62, 2.4, 0],
-        'ranjang' => [2.2, 0.95, 0.58, 1], 'lemariobat' => [1.2, 0.5, 1.8, 0], 'bangku' => [1.8, 0.6, 0.5, 1], 'troli' => [0.9, 0.55, 0.82, 1], 'rakgudang' => [1.8, 0.6, 1.9, 0],
+        'ranjang' => [2.2, 0.95, 0.58, 1], 'lemariobat' => [1.2, 0.5, 1.8, 0], 'bangku' => [1.8, 0.6, 0.5, 1], 'troli' => [0.9, 0.55, 0.82, 1], 'rakgudang' => [1.8, 0.6, 1.9, 0], 'mejapanjang' => [2, 0.8, 0.8, 1],
     ];
+
+    /** Yang bawahnya berongga: kurir yang lagi mengecil bisa masuk & nggak kelihatan hantu */
+    public const KOLONG = ['mejamakan', 'mejatulis', 'mejapanjang', 'ranjang', 'ranjangbesar'];
 
     /** jenis => [nama, isi: [perabot, sisi U/S/B/T atau X (tengah), geser di sepanjang tembok]] */
     public const RUANG = [
@@ -38,13 +41,13 @@ class KurirPeta
         'makan' => ['Ruang Makan', [['mejamakan', 'X', 0], ['lemari', 'U', -2.7], ['etalase', 'S', 2.6], ['nakas', 'T', -3.1], ['tong', 'B', 3.3], ['jamtua', 'T', 0]]],
         'tidur' => ['Kamar Tidur', [['ranjangbesar', 'B', 0], ['ranjangbesar', 'U', 2.5], ['nakas', 'B', -3.2], ['lemari', 'T', 2.7], ['mejatulis', 'S', -2.6], ['peti', 'U', -3]]],
         'perpus' => ['Perpustakaan', [['rakbuku', 'U', -2.6], ['rakbuku', 'U', 2.6], ['rakbuku', 'S', -2.6], ['rakbuku', 'S', 2.6], ['mejatulis', 'X', 0], ['nakas', 'T', 3.1], ['rakbuku', 'B', 0]]],
-        'gudang' => ['Gudang', [['rakgudang', 'U', 2.5], ['rakgudang', 'S', -2.5], ['peti', 'B', -2.8], ['tong', 'B', 3], ['karung', 'T', -2.8], ['tong', 'T', 3], ['peti', 'U', -2.9]]],
-        'pameran' => ['Ruang Pameran', [['alas', 'X', 0], ['etalase', 'U', -2.5], ['etalase', 'S', 2.5], ['alas', 'B', 2.8], ['alas', 'T', -2.8], ['bangku', 'U', 2.6], ['pilar', 'S', -3.2]]],
-        'patung' => ['Galeri Patung', [['pilar', 'U', -3.2], ['pilar', 'U', 3.2], ['pilar', 'S', -3.2], ['pilar', 'S', 3.2], ['alas', 'B', 0], ['alas', 'T', 0], ['alas', 'U', -1.9], ['bangku', 'X', 0]]],
+        'gudang' => ['Gudang', [['rakgudang', 'U', 2.5], ['rakgudang', 'S', -2.5], ['peti', 'B', -2.8], ['tong', 'B', 3], ['karung', 'T', -2.8], ['tong', 'T', 3], ['peti', 'U', -2.9], ['mejapanjang', 'X', 0]]],
+        'pameran' => ['Ruang Pameran', [['alas', 'X', 0], ['etalase', 'U', -2.5], ['etalase', 'S', 2.5], ['alas', 'B', 2.8], ['alas', 'T', -2.8], ['bangku', 'U', 2.6], ['pilar', 'S', -3.2], ['mejapanjang', 'B', -2.6]]],
+        'patung' => ['Galeri Patung', [['pilar', 'U', -3.2], ['pilar', 'U', 3.2], ['pilar', 'S', -3.2], ['pilar', 'S', 3.2], ['alas', 'B', 0], ['alas', 'T', 0], ['alas', 'U', -1.9], ['bangku', 'X', 0], ['mejapanjang', 'B', 2.7]]],
         'kerja' => ['Ruang Kerja', [['mejatulis', 'U', -2.6], ['mejatulis', 'S', 2.6], ['lemari', 'T', 2.6], ['rakbuku', 'B', -2.7], ['nakas', 'U', 3], ['mejatulis', 'X', 0]]],
         'bangsal' => ['Bangsal', [['ranjang', 'B', -2.5], ['ranjang', 'B', 2.5], ['ranjang', 'T', -2.5], ['ranjang', 'T', 2.5], ['troli', 'X', 0], ['nakas', 'U', -1.9], ['nakas', 'S', 1.9]]],
         'periksa' => ['Ruang Periksa', [['ranjang', 'X', 0], ['lemariobat', 'U', -2.6], ['lemariobat', 'S', 2.6], ['troli', 'T', 2.6], ['mejatulis', 'B', -2.6], ['nakas', 'U', 2.9]]],
-        'tunggu' => ['Ruang Tunggu', [['bangku', 'U', -2.6], ['bangku', 'U', 2.6], ['bangku', 'S', -2.6], ['etalase', 'B', 0], ['nakas', 'T', -3], ['bangku', 'X', 0]]],
+        'tunggu' => ['Ruang Tunggu', [['bangku', 'U', -2.6], ['bangku', 'U', 2.6], ['bangku', 'S', -2.6], ['etalase', 'B', 0], ['nakas', 'T', -3], ['bangku', 'X', 0], ['mejapanjang', 'T', 2.5]]],
     ];
 
     /** kunci => [nama, emoji, jari-jari, tinggi, berat, rapuh, nilai min, maks, malam khusus (0 = semua)] */

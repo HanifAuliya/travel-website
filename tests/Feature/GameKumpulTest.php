@@ -2533,6 +2533,7 @@ class GameKumpulTest extends TestCase
                     $p = $P::buat($malam, $n);
                     $this->assertCount(count($p['sel']), $P::jarak($p['sel'], $p['pintu'], '2,0')); // semua ruangan nyambung
                     $this->assertCount($P::MALAM[$malam][5], $p['setor']);
+                    $this->assertGreaterThanOrEqual(2, count(array_filter($p['perabot'], fn ($q) => in_array($q[0], $P::KOLONG, true))), 'Tempat ngumpet kurang');
                     $this->assertGreaterThan(array_sum(array_column($p['setor'], 'butuh')) * 1.5, array_sum(array_column($p['barang'], 'n0')));
                     $kena = fn ($x, $z, $r) => array_filter([...$p['tembok'], ...array_map(fn ($q) => array_slice($q, 1, 4), $p['perabot'])], fn ($k) => $x + $r > $k[0] && $x - $r < $k[2] && $z + $r > $k[1] && $z - $r < $k[3]);
                     foreach ($p['barang'] as $b) {
@@ -2563,6 +2564,50 @@ class GameKumpulTest extends TestCase
         $this->assertTrue($P::tembus(['0,0x' => 1.2], 0, 0, 8, 0.5));
         $this->assertFalse($P::tembus(['0,0x' => 1.2], 0, 3, 8, 3));
         $this->assertFalse($P::tembus([], 0, 0, 8, 0));
+    }
+
+    public function test_kurir_mengecil_ngumpet_di_kolong(): void
+    {
+        $K = \App\Support\Game\Kurir::class;
+        [$room, $o] = $this->room('kurir', 2);
+        $this->assertNull($room->mulai());
+        $room = $room->fresh();
+        [$a, $b] = $o;
+        $kirim = fn ($p, array $isi = []) => $this->postJson('/game/kurir/gerak', ['t' => $K::token($room->fresh(), $p->id), ...$isi])->assertOk()->json('k');
+        // Meja di tengah ruangan pertama (kotak 2,-1 berpusat di 16,-8), hantunya 4 m dari situ
+        $siap = function (string $j, float $jarak, string $m = 'ronda', int $k = 0) use ($K, $room, $a) {
+            $s = $K::keadaan($room->id);
+            $s['kolong'] = [[15, -8.5, 17, -7.5]];
+            $s['mulai'] = $s['t'] - 60;
+            $s['suara'] = [];
+            $s['o'][$a->id] = [...$s['o'][$a->id], 'hp' => 100, 'kebal' => 0, 'mati' => 0, 'u' => 0, 'x' => 16, 'z' => -8, 'g' => 0];
+            $s['h'] = [['j' => $j, 'x' => 16 - $jarak, 'z' => -8, 'a' => -M_PI / 2, 'm' => $m, 'k' => $k, 'tx' => 16, 'tz' => -8, 'sampai' => $s['t'] + 6, 'jeda' => $s['t'] + 0.5, 'bawa' => -1, 'lihat' => 0]];
+            $K::simpan($room->id, $s);
+        };
+        $lama = function (int $g, int $kali = 10) use ($kirim, $a, $b) {
+            for ($i = 0; $i < $kali; $i++) {
+                $k = $kirim($a, ['x' => 16, 'z' => -8, 'g' => $g]);
+                $kirim($b, ['x' => 16, 'z' => 0]);
+                $this->travel(300)->milliseconds();
+            }
+
+            return $k['o'][$a->id];
+        };
+        foreach (['lentera', 'manekin'] as $j) {
+            $siap($j, 3.5);
+            $this->assertLessThan(100, $lama(0)[7], "$j harusnya nyerang yang berdiri");
+            $siap($j, 3.5);
+            $q = $lama(3);
+            $this->assertSame([100, 1], [$q[7], $q[14]], "$j harusnya nggak lihat yang di kolong");
+        }
+        // Dikejar tepat di belakang: hantunya lihat kita masuk, jadi percuma
+        $siap('lentera', 2, 'kejar', $a->id);
+        $this->assertSame(2, $kirim($a, ['x' => 16, 'z' => -8, 'g' => 3])['o'][$a->id][14]);
+        $this->assertLessThan(100, $lama(3)[7]);
+        // Mengecil di luar kolong, atau berdiri di dalamnya, bukan ngumpet
+        $siap('kuping', 6);
+        $this->assertSame(0, $kirim($a, ['x' => 13, 'z' => -8, 'g' => 3])['o'][$a->id][14]);
+        $this->assertSame(0, $kirim($a, ['x' => 16, 'z' => -8, 'g' => 0])['o'][$a->id][14]);
     }
 
     public function test_kurir_alur_lengkap(): void

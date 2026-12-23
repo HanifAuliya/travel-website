@@ -1,5 +1,5 @@
 // Kurir Angker: kontrol (mouse terkunci / sentuh), HUD, peta kecil, pesan. Dunianya di kurir3d.js.
-const HANTU_MUNCUL = { kuping: 'Si Kuping dengar kamu! Jongkok, jangan bersuara', manekin: 'Manekin mendekat! Balik badan, tatap dia', lentera: 'Tuan Lentera lihat kamu! Sembunyi di balik tembok' };
+const HANTU_MUNCUL = { kuping: 'Si Kuping dengar kamu! Mengecil (C), jangan bersuara', manekin: 'Manekin mendekat! Balik badan, tatap dia', lentera: 'Tuan Lentera lihat kamu! Kabur ke balik tembok atau kolong meja' };
 
 export default (cfg) => {
     let D = null, tUi, tPesan, tekan = {}, tahanSejak = 0, balikKunci = false, copot = [];
@@ -7,7 +7,7 @@ export default (cfg) => {
     return {
         muat: true, gagal: false, terkunci: false, sentuh: window.matchMedia('(pointer: coarse)').matches, panduan: false, petaBesar: false, putus: false, luka: 0,
         bidik: null, pegang: false, dorong: false, dekat: null, hp: 100, maks: 100, garam: 1, mati: false, tenaga: 100, lelah: false, suara: 0, bahaya: 0, dikejar: null, ruang: '',
-        sisa: 0, isi: 0, butuh: 0, ke: 0, pulang: 0, uang: 0, tamat: null, teman: [], pesan: '', nada: 'info', senter: true, lari: false, jongkok: false, stik: { x: 0, y: 0 },
+        sisa: 0, isi: 0, butuh: 0, ke: 0, pulang: 0, uang: 0, tamat: null, teman: [], pesan: '', nada: 'info', senter: true, lari: false, jongkok: false, kolong: 0, stik: { x: 0, y: 0 },
 
         async init() {
             this.panduan = ! localStorage.getItem('kurir-cara');
@@ -50,12 +50,12 @@ export default (cfg) => {
             const jalan = { w: 'w', arrowup: 'w', s: 's', arrowdown: 's', a: 'a', arrowleft: 'a', d: 'd', arrowright: 'd', shift: 'lari' }[k];
             if (jalan) { if (k.startsWith('arrow')) e.preventDefault(); tekan[jalan] = turun; this.arah(); if (turun && ! e.repeat && ! this.terkunci && jalan !== 'lari') this.kunciMouse(); return; }
             if (k === ' ') e.preventDefault(); if (! turun || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
-            ({ ' ': () => D?.pegang(), e: () => D?.kerja(), t: () => D?.lempar(), c: () => this.gantiJongkok(), f: () => this.gantiSenter(), g: () => this.pakaiGaram(), m: () => (this.petaBesar = ! this.petaBesar), h: () => (this.panduan = true) })[k]?.();
+            ({ ' ': () => D?.pegang(), e: () => this.kerja(), t: () => D?.lempar(), c: () => this.gantiJongkok(), f: () => this.gantiSenter(), g: () => this.pakaiGaram(), m: () => (this.petaBesar = ! this.petaBesar), h: () => (this.panduan = true) })[k]?.();
         },
-        arah() { S.input.x = (tekan.d ? 1 : 0) - (tekan.a ? 1 : 0); S.input.y = (tekan.s ? 1 : 0) - (tekan.w ? 1 : 0); S.input.lari = !! tekan.lari || this.lari; if (S.input.lari && this.jongkok) this.gantiJongkok(); },
-        gantiJongkok() { this.jongkok = S.input.jongkok = ! S.input.jongkok; if (this.jongkok) { this.lari = false; S.input.lari = !! tekan.lari; } }, gantiLari() { this.lari = ! this.lari; if (this.lari && this.jongkok) this.gantiJongkok(); S.input.lari = this.lari; }, gantiSenter() { this.senter = S.senter = ! S.senter; },
+        arah() { S.input.x = (tekan.d ? 1 : 0) - (tekan.a ? 1 : 0); S.input.y = (tekan.s ? 1 : 0) - (tekan.w ? 1 : 0); S.input.lari = !! tekan.lari || this.lari; if (S.input.lari && this.jongkok) { this.gantiJongkok(); if (this.jongkok) this.lari = S.input.lari = false; } },
+        gantiJongkok() { if (this.jongkok && D && ! D.bisaBesar()) return this.beri('Duk! Kepalamu mentok. Keluar dulu dari kolong', 'info', 1800); if (! this.jongkok && this.dorong) D?.kerja(); this.jongkok = S.input.jongkok = ! S.input.jongkok; if (this.jongkok) { this.lari = false; S.input.lari = !! tekan.lari; } }, gantiLari() { this.lari = ! this.lari; if (this.lari && this.jongkok) { this.gantiJongkok(); if (this.jongkok) this.lari = false; } S.input.lari = this.lari; }, gantiSenter() { this.senter = S.senter = ! S.senter; },
         pakaiGaram() { if (this.garam > 0) D?.garam(); else this.beri('Garammu habis, beli lagi di toko', 'info'); },
-        aksiPegang() { D?.pegang(); }, aksiLempar() { D?.lempar(); }, aksiKerja() { D?.kerja(); },
+        aksiPegang() { D?.pegang(); }, aksiLempar() { D?.lempar(); }, aksiKerja() { this.kerja(); }, kerja() { if (this.jongkok && typeof this.dekat === 'number') { this.gantiJongkok(); if (this.jongkok) return; } D?.kerja(); },
         stikMulai(e) { this.idStik = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); this.stikGerak(e); },
         stikGerak(e) { if (e.pointerId !== this.idStik) return; const r = this.$refs.stik.getBoundingClientRect(), x = (e.clientX - r.left - r.width / 2) / 42, y = (e.clientY - r.top - r.height / 2) / 42, j = Math.max(1, Math.hypot(x, y)); this.stik = { x: x / j, y: y / j }; S.input.x = Math.abs(this.stik.x) < 0.12 ? 0 : this.stik.x; S.input.y = Math.abs(this.stik.y) < 0.12 ? 0 : this.stik.y; },
         stikLepas() { this.idStik = null; this.stik = { x: 0, y: 0 }; S.input.x = S.input.y = 0; },

@@ -1021,6 +1021,7 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
 .bahaya-kurir { position: absolute; inset: 0; pointer-events: none; transition: opacity .3s; box-shadow: inset 0 0 130px 40px rgb(90 10 30 / .85); animation: detakKurir 1.1s ease-in-out infinite; }
 .bahaya-kurir.kejar { box-shadow: inset 0 0 150px 50px rgb(229 40 50 / .85); animation-duration: .5s; }
 @keyframes detakKurir { 50% { transform: scale(1.08); } }
+.kolong-kurir { background: radial-gradient(ellipse at 50% 60%, transparent 42%, rgba(8, 6, 14, .82) 100%), linear-gradient(rgba(8, 6, 14, .75), transparent 24%); }
 .luka-kurir { position: absolute; inset: 0; pointer-events: none; background: rgb(229 40 50 / .5); }
 .tombol-kurir { display: flex; flex-direction: column; align-items: center; justify-content: center; width: 3.4rem; height: 3.4rem; border-radius: 1rem; border: 2px solid #1E1E1E; font: 800 1.25rem/1 sans-serif; color: #fff; box-shadow: 0 3px 0 #1E1E1E; touch-action: none; }
 .tombol-kurir.besar { width: 4.6rem; height: 4.6rem; font-size: 1.7rem; }

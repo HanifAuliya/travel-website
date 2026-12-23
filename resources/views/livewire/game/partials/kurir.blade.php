@@ -15,7 +15,7 @@
         $denah = $U::denah($room->id);
         $config = [
             'saya' => $saya->id, 'token' => $U::token($room, $saya->id), 'url' => route('game.kurir.gerak'), 'malam' => $malam, 'nama' => $namaMalam, 'K' => $PETA::K, 'tinggi' => $PETA::TINGGI, 'zona' => $U::ZONA,
-            'sel' => $s['sel'], 'pintu' => (object) $s['pintu'], 'tembok' => $denah['tembok'], 'perabot' => $denah['perabot'], 'setor' => array_map(fn ($z) => ['x' => $z['x'], 'z' => $z['z'], 'butuh' => $z['butuh']], $s['setor']),
+            'sel' => $s['sel'], 'pintu' => (object) $s['pintu'], 'tembok' => $denah['tembok'], 'perabot' => $denah['perabot'], 'kolong' => $PETA::KOLONG, 'setor' => array_map(fn ($z) => ['x' => $z['x'], 'z' => $z['z'], 'butuh' => $z['butuh']], $s['setor']),
             'barang' => array_column($s['barang'], 'j'), 'jenis' => $PETA::BARANG, 'ruang' => array_map(fn ($r) => $r[0], $PETA::RUANG), 'hantu' => array_column($s['h'], 'j'), 'namaHantu' => array_map(fn ($h) => $h[0], $U::HANTU),
             'beli' => (object) array_map(fn ($b) => (object) $b, $data['beli']), 'awal' => $U::untukHp($s),
             'orang' => (object) collect($s['o'])->keys()->mapWithKeys(fn ($id) => [$id => ($p = $orang($id)) ? ['nama' => $id === $saya->id ? 'Kamu' : $p->nama, 'keluar' => (bool) $p->keluar, 'foto' => $tokoh($p)['foto'], 'emoji' => $tokoh($p)['emoji']] : ['nama' => '?', 'keluar' => true, 'foto' => null, 'emoji' => '🙂']])->all(),
@@ -27,9 +27,10 @@
         ['🛒', 'Gerobak bikin barang aman. Taruh barang di atasnya, lalu dorong bareng-bareng ke kotak setor.'],
         ['🟩', 'Target cukup? Pencet tombol di kotak setor, lalu semua yang masih hidup lari ke mobil. Mobil itu tempat aman.'],
         ['⛑️', 'Teman tumbang ninggalin helm. Bawa helmnya ke kotak setor atau mobil, dia bangkit lagi.'],
+        ['🐭', 'Pencet C (di HP tombol 🐭) buat mengecil: langkahmu senyap dan bisa ngumpet di kolong meja atau ranjang. Tapi masuklah sebelum hantunya dekat, kalau dia lihat kamu masuk, percuma!'],
         ['🧂', 'Garam bikin hantu di dekatmu pingsan. Barang yang dilempar kena hantu juga bisa!'],
     ];
-    $kunci = [['WASD', 'jalan'], ['Mouse', 'menengok'], ['Klik / Spasi', 'pegang & lepas'], ['Roda mouse', 'jauh / dekatkan barang'], ['Klik kanan / T', 'lempar'], ['E', 'gerobak & tombol setor'], ['Shift', 'lari (berisik!)'], ['C', 'jongkok (senyap)'], ['F', 'senter'], ['G', 'garam'], ['M', 'perbesar peta'], ['H', 'panduan ini']];
+    $kunci = [['WASD', 'jalan'], ['Mouse', 'menengok'], ['Klik / Spasi', 'pegang & lepas'], ['Roda mouse', 'jauh / dekatkan barang'], ['Klik kanan / T', 'lempar'], ['E', 'gerobak & tombol setor'], ['Shift', 'lari (berisik!)'], ['C', 'mengecil / balik besar'], ['F', 'senter'], ['G', 'garam'], ['M', 'perbesar peta'], ['H', 'panduan ini']];
 @endphp
 
 <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5 lg:items-start">
@@ -95,6 +96,7 @@
         <div wire:ignore wire:key="kurir-dunia-{{ $data['mulai_at'] }}" class="absolute inset-0 select-none" x-data="kurirAngker(@js($config))">
             <div class="absolute inset-0"><canvas x-ref="kanvas" class="block w-full h-full touch-none" aria-label="Bangunan angker 3D"></canvas></div>
             <div class="bahaya-kurir" :style="`opacity:${bahaya}`" :class="dikejar && 'kejar'"></div>
+            <div x-show="kolong && ! mati" x-cloak x-transition.opacity class="kolong-kurir absolute inset-0 pointer-events-none"></div>
             <div class="luka-kurir" :style="`opacity:${luka}`"></div>
             <div x-show="mati" x-cloak class="absolute inset-0 pointer-events-none bg-[#3B6FA8]/25"></div>
 
@@ -124,6 +126,7 @@
             </div>
 
             <div class="absolute top-[22%] inset-x-3 text-center pointer-events-none"><template x-if="pesan"><div class="pesan-umpet inline-block rounded-2xl border-2 border-charcoal-900 px-4 py-2 font-display font-extrabold text-sm sm:text-lg text-charcoal-900" :class="{ 'bg-[#8CE99A]': nada === 'bagus', 'bg-[#FF9D92]': nada === 'jelek', 'bg-white': nada === 'info' }" x-text="pesan"></div></template></div>
+            <div x-show="kolong && ! mati" x-cloak x-transition.opacity class="absolute inset-0 pointer-events-none grid justify-items-center items-start pt-24 sm:pt-20"><span class="rounded-full border-2 border-charcoal-900 px-4 py-1.5 font-display font-extrabold text-sm sm:text-base text-charcoal-900" :class="kolong === 2 ? 'bg-[#FF9D92] kedip-bahaya' : 'bg-[#8CE99A]'" x-text="kolong === 2 ? '😱 Ketahuan! Dia lihat kamu masuk' : '🫣 Aman di kolong'"></span></div>
             <div x-show="mati" x-cloak class="absolute bottom-24 inset-x-0 text-center pointer-events-none font-display font-extrabold">👻 Kamu jadi arwah, bebas keliling. Tunggu teman bawa helmmu ⛑️</div>
             <div x-show="putus" x-cloak class="absolute top-1/2 inset-x-0 text-center pointer-events-none"><span class="rounded-xl bg-[#E5484D] px-4 py-2 font-extrabold">Koneksi putus, nyambung lagi…</span></div>
             <div x-show="tamat" x-cloak x-transition.opacity.duration.700ms class="absolute inset-0 grid place-items-center text-center bg-[#14121C]/85"><div class="spanduk-kapal"><div class="text-7xl" x-text="tamat === 'beres' ? '🚚' : '👻'"></div><p class="font-display text-3xl font-extrabold" x-text="{ beres: 'Malam ini beres!', tumbang: 'Semua tumbang…', waktu: 'Waktu habis…', berhenti: 'Diakhiri' }[tamat]"></p></div></div>
@@ -136,7 +139,7 @@
             </div>
             <div x-show="! sentuh && ! mati" class="absolute bottom-3 right-3 flex flex-wrap justify-end gap-1.5 text-xs font-extrabold pointer-events-none max-w-[55%]">
                 <span x-show="dekat !== null || dorong" class="rounded-lg bg-[#FFD86B] text-charcoal-900 px-2 py-1" x-text="dorong ? 'E · lepas gerobak' : dekat === 'setor' ? 'E · SETOR!' : 'E · dorong gerobak'"></span>
-                <span class="rounded-lg bg-[#14121C]/75 px-2 py-1" :class="garam < 1 && 'opacity-50'" x-text="`G · 🧂 ${garam}`"></span><span class="rounded-lg bg-[#14121C]/75 px-2 py-1" x-text="senter ? 'F · 🔦 nyala' : 'F · 🔦 mati'"></span><span class="rounded-lg px-2 py-1" :class="jongkok ? 'bg-[#7CFFA8] text-charcoal-900' : 'bg-[#14121C]/75'">C · jongkok</span>
+                <span class="rounded-lg bg-[#14121C]/75 px-2 py-1" :class="garam < 1 && 'opacity-50'" x-text="`G · 🧂 ${garam}`"></span><span class="rounded-lg bg-[#14121C]/75 px-2 py-1" x-text="senter ? 'F · 🔦 nyala' : 'F · 🔦 mati'"></span><span class="rounded-lg px-2 py-1" :class="jongkok ? 'bg-[#7CFFA8] text-charcoal-900' : 'bg-[#14121C]/75'" x-text="jongkok ? 'C · 🐭 mini' : 'C · mengecil'"></span>
             </div>
             <div x-show="! sentuh && ! terkunci && ! panduan && ! muat && ! tamat" x-cloak class="absolute bottom-14 inset-x-0 text-center pointer-events-none"><span class="rounded-xl bg-white text-charcoal-900 px-3 py-1.5 text-sm font-extrabold">Klik layar atau jalan buat mulai</span></div>
 
@@ -147,7 +150,7 @@
                     <button type="button" @pointerdown.prevent="gantiSenter()" class="tombol-kurir" :class="senter ? 'bg-[#B8860B]' : 'bg-[#4A4560]'" aria-label="Senter">🔦</button>
                     <button type="button" @pointerdown.prevent="pakaiGaram()" class="tombol-kurir bg-[#4A4560]" :class="garam < 1 && 'opacity-50'" aria-label="Garam">🧂<small x-text="garam"></small></button>
                     <button type="button" x-show="(dekat !== null || dorong) && ! pegang" @pointerdown.prevent="aksiKerja()" class="tombol-kurir bg-[#30A46C]" aria-label="Kerjakan"><span x-text="dorong ? '✋' : dekat === 'setor' ? '🟩' : '🛒'"></span><small x-text="dorong ? 'Lepas' : dekat === 'setor' ? 'Setor' : 'Dorong'"></small></button><span x-show="dekat === null && ! dorong && ! pegang"></span>
-                    <button type="button" @pointerdown.prevent="gantiJongkok()" class="tombol-kurir" :class="jongkok ? 'bg-[#30A46C]' : 'bg-[#4A4560]'">🤫<small>Jongkok</small></button>
+                    <button type="button" @pointerdown.prevent="gantiJongkok()" class="tombol-kurir" :class="jongkok ? 'bg-[#30A46C]' : 'bg-[#4A4560]'"><span x-text="jongkok ? '🧍' : '🐭'"></span><small x-text="jongkok ? 'Besar' : 'Mengecil'"></small></button>
                     <button type="button" @pointerdown.prevent="gantiLari()" class="tombol-kurir" :class="lari ? 'bg-[#E07A3F]' : 'bg-[#4A4560]'">🏃<small>Lari</small></button>
                     <button type="button" @pointerdown.prevent="aksiPegang()" :disabled="! bidik && ! pegang" class="tombol-kurir besar bg-[#7A5AF8] disabled:opacity-50"><span x-text="pegang ? '🖐️' : '✊'"></span><small x-text="pegang ? 'Lepas' : 'Pegang'"></small></button>
                     <button type="button" x-show="pegang" @pointerdown.prevent="aksiLempar()" class="tombol-kurir bg-[#E5484D] col-start-3 row-start-1">💨<small>Lempar</small></button>
@@ -165,7 +168,7 @@
                     <ul class="mt-1 grid sm:grid-cols-2 gap-x-5 gap-y-1.5 text-sm font-semibold">@foreach (array_unique($config['hantu']) as $h)<li class="flex gap-2"><span class="text-xl leading-none">{{ $U::HANTU[$h][1] }}</span><span><b>{{ $U::HANTU[$h][0] }}:</b> {{ $U::HANTU[$h][2] }}</span></li>@endforeach</ul>
                     <h3 class="mt-3 font-display font-extrabold">Tombol</h3>
                     <div x-show="! sentuh" class="mt-1 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs font-bold">@foreach ($kunci as [$t, $g])<div class="flex items-center gap-1.5"><kbd class="shrink-0 rounded-md border-2 border-charcoal-900 bg-white px-1.5 py-0.5 font-extrabold">{{ $t }}</kbd><span>{{ $g }}</span></div>@endforeach</div>
-                    <p x-show="sentuh" class="mt-1 text-sm font-semibold">Stik kiri buat jalan, geser layar buat menengok. ✊ pegang / lepas, 💨 lempar, 🛒 dorong gerobak, 🤫 jongkok, 🏃 lari, 🔦 senter, 🧂 garam.</p>
+                    <p x-show="sentuh" class="mt-1 text-sm font-semibold">Stik kiri buat jalan, geser layar buat menengok. ✊ pegang / lepas, 💨 lempar, 🛒 dorong gerobak, 🐭 mengecil (bisa masuk kolong), 🏃 lari, 🔦 senter, 🧂 garam.</p>
                     <button type="button" @click="tutupPanduan()" class="mt-4 w-full py-3 rounded-2xl bg-[#7A5AF8] text-white font-display font-extrabold text-lg border-2 border-charcoal-900 shadow-[0_5px_0_#1E1E1E]">Masuk rumahnya!</button>
                 </div></div>
             </div>

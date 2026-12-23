@@ -25,10 +25,10 @@ class Kurir extends Aturan
 
     /** jenis => [nama, emoji, cara menghadapi, kecepatan ronda, mengejar, sakit] */
     public const HANTU = [
-        'kuping' => ['Si Kuping', '👂', 'Buta, tapi dengar semuanya. Jongkok = nggak kedengaran.', 1.3, 4.3, 35],
-        'manekin' => ['Manekin', '🧍', 'Cuma bergerak kalau nggak ada yang lihat. Tatap terus sambil mundur.', 0, 4.0, 45],
+        'kuping' => ['Si Kuping', '👂', 'Buta, tapi dengar semuanya. Mengecil = langkahmu nggak kedengaran.', 1.3, 4.3, 35],
+        'manekin' => ['Manekin', '🧍', 'Cuma bergerak kalau nggak ada yang lihat. Tatap terus sambil mundur, atau ngumpet di kolong.', 0, 4.0, 45],
         'tuyul' => ['Tuyul', '👶', 'Nyolong barang, termasuk dari gerobak. Dekati, dia kaget dan barangnya jatuh.', 1.8, 3.4, 0],
-        'lentera' => ['Tuan Lentera', '🏮', 'Matanya tajam, apalagi kalau sentermu nyala. Putus pandangannya di balik tembok.', 1.5, 4.1, 50],
+        'lentera' => ['Tuan Lentera', '🏮', 'Matanya tajam, apalagi kalau sentermu nyala. Kabur ke balik tembok, atau ngumpet di kolong sebelum dia dekat.', 1.5, 4.1, 50],
     ];
 
     /** kunci => [nama, emoji, keterangan, harga, maksimal beli per orang] */
@@ -39,6 +39,9 @@ class Kurir extends Aturan
         'jangkau' => ['Tali Panjang', '🪢', 'Pegang barang dari lebih jauh', 30, 2],
         'garam' => ['Garam Ekstra', '🧂', '+1 garam tiap malam', 25, 3],
     ];
+
+    /** Hantu yang mengejar sedekat ini lihat kita masuk kolong */
+    public const KETAHUAN = 3.0;
 
     private const LANGKAH = 0.1;
 
@@ -122,7 +125,7 @@ class Kurir extends Aturan
         foreach ($ids as $i => $id) {
             $beli = $room->isi('beli')[$id] ?? [];
             $maks = self::NYAWA + 25 * ($beli['nyawa'] ?? 0);
-            $orang[$id] = ['x' => 16 + ($i % 4 - 1.5) * 1.1, 'z' => -0.6 + intdiv($i, 4) * 1.1, 'a' => 0, 'p' => 0, 'g' => 0, 's' => 1, 'w' => 0, 'lihat' => $kini, 'hp' => $maks, 'maks' => $maks,
+            $orang[$id] = ['x' => 16 + ($i % 4 - 1.5) * 1.1, 'z' => -0.6 + intdiv($i, 4) * 1.1, 'a' => 0, 'p' => 0, 'g' => 0, 'u' => 0, 's' => 1, 'w' => 0, 'lihat' => $kini, 'hp' => $maks, 'maks' => $maks,
                 'mati' => 0, 'pg' => -1, 't' => [0, 0, 0], 'dr' => -1, 'garam' => 1 + ($beli['garam'] ?? 0), 'kebal' => 0, 'ribut' => 0, 'dengar' => 0];
         }
         $gerobak = [['x' => 13.4, 'z' => -1.2, 'a' => 0, 'p' => 0]];
@@ -131,6 +134,7 @@ class Kurir extends Aturan
         }
         $mulaiAt = now()->toIso8601String() . "-$malam-" . random_int(100, 999);
         self::gudang()->put("kurir:denah:{$room->id}", ['tembok' => $p['tembok'], 'perabot' => $p['perabot']], now()->addHours(3));
+        $p['kolong'] = array_values(array_map(fn ($q) => array_slice($q, 1, 4), array_filter($p['perabot'], fn ($q) => in_array($q[0], Peta::KOLONG, true))));
         unset($p['tembok'], $p['perabot']);
         self::simpan($room->id, [
             'main' => $mulaiAt, 'malam' => $malam, 'mulai' => $kini, 't' => $kini, 'habis' => $kini + Peta::MALAM[$malam][3], ...$p, 'g' => $gerobak, 'o' => $orang, 'h' => self::hantu($malam, count($ids), $p),
@@ -298,6 +302,7 @@ class Kurir extends Aturan
                 foreach (['x', 'z', 'a', 'p', 'g', 's', 'w'] as $k) {
                     $o[$k] = $in[$k];
                 }
+                self::ngumpet($s, $id);
             }
             // Pegangan & gerobak dikirim sebagai keadaan, bukan perintah: satu laporan hilang nggak bikin nyangkut
             $i = $in['pg'] ?? -1;
@@ -366,6 +371,18 @@ class Kurir extends Aturan
                 }
             }
         });
+    }
+
+    /** Mengecil di kolong perabot: 0 = nggak, 1 = aman, 2 = percuma, ada hantu yang lihat dia masuk */
+    private static function ngumpet(array &$s, int $id): void
+    {
+        $o = &$s['o'][$id];
+        $masuk = $o['g'] === 3 && array_filter($s['kolong'] ?? [], fn ($k) => $o['x'] > $k[0] && $o['x'] < $k[2] && $o['z'] > $k[1] && $o['z'] < $k[3]);
+        if (! $masuk) {
+            $o['u'] = 0;
+        } elseif (! ($o['u'] ?? 0)) {
+            $o['u'] = array_filter($s['h'], fn ($h) => $h['m'] === 'kejar' && $h['k'] === $id && hypot($h['x'] - $o['x'], $h['z'] - $o['z']) < self::KETAHUAN && Peta::tembus($s['pintu'], $h['x'], $h['z'], $o['x'], $o['z'])) ? 2 : 1;
+        }
     }
 
     private static function pingsan(array &$s, array &$h, float $lama): void
@@ -566,6 +583,7 @@ class Kurir extends Aturan
             $h['m'] = 'ronda';
             $h['tx'] = null;
         }
+        $aman = fn ($o) => ($o['u'] ?? 0) === 1;
         $lihat = fn ($o) => Peta::tembus($s['pintu'], $h['x'], $h['z'], $o['x'], $o['z']);
         $jarak = fn ($o) => hypot($o['x'] - $h['x'], $o['z'] - $h['z']);
         $incaran = array_filter($hidup, fn ($o, $id) => ! $s['o'][$id]['mati'] && Peta::kotak($o['x'], $o['z']) !== [2, 0], ARRAY_FILTER_USE_BOTH);
@@ -634,7 +652,7 @@ class Kurir extends Aturan
                     return;
                 }
             }
-            $dekat = array_filter($incaran, fn ($o) => $jarak($o) < 13 && ($lihat($o) || $jarak($o) < 7));
+            $dekat = array_filter($incaran, fn ($o) => ! $aman($o) && $jarak($o) < 13 && ($lihat($o) || $jarak($o) < 7));
             uasort($dekat, fn ($a, $b) => $jarak($a) <=> $jarak($b));
             $id = array_key_first($dekat);
             if (! $id || $t < $h['jeda']) {
@@ -651,11 +669,11 @@ class Kurir extends Aturan
                 [$h['m'], $h['tx'], $h['tz'], $h['sampai']] = ['kejar', $dengar[0][0], $dengar[0][1], $t + 6];
             }
         } else { // Tuan Lentera
-            $terlihat = $t < $h['jeda'] ? [] : array_filter($incaran, function ($o) use ($h, $jarak, $lihat) {
+            $terlihat = $t < $h['jeda'] ? [] : array_filter($incaran, function ($o) use ($h, $jarak, $lihat, $aman) {
                 $jauh = ($o['s'] ? 12 : 7) * ($o['g'] === 3 ? 0.6 : 1);
                 $sudut = atan2(-($o['x'] - $h['x']), -($o['z'] - $h['z'])) - $h['a'];
 
-                return $jarak($o) < $jauh && ($jarak($o) < 2 || cos($sudut) > ($h['m'] === 'kejar' ? 0 : 0.42)) && $lihat($o);
+                return ! $aman($o) && $jarak($o) < $jauh && ($jarak($o) < 2 || cos($sudut) > ($h['m'] === 'kejar' ? 0 : 0.42)) && $lihat($o);
             });
             if ($terlihat) {
                 uasort($terlihat, fn ($a, $b) => $jarak($a) <=> $jarak($b));
@@ -667,7 +685,7 @@ class Kurir extends Aturan
         if ($h['m'] === 'kejar') {
             foreach ($incaran as $id => $o) {
                 $kena = $h['j'] === 'kuping' ? ($jarak($o) < 1.2 && ($o['g'] === 1 || $o['g'] === 2 || $jarak($o) < 0.6)) : $jarak($o) < 1.2;
-                if ($kena && $t > $h['jeda'] && $t > $s['o'][$id]['kebal'] && $lihat($o)) {
+                if ($kena && ! $aman($o) && $t > $h['jeda'] && $t > $s['o'][$id]['kebal'] && $lihat($o)) {
                     self::pukul($s, $id, $i, $sakit);
                     $h['jeda'] = $t + 3;
                     if ($h['j'] === 'manekin') { // hilang, muncul lagi di ruangan jauh
@@ -729,7 +747,7 @@ class Kurir extends Aturan
         $q = fn ($v) => round($v, 2);
 
         return [
-            'o' => (object) array_map(fn ($o) => [$q($o['x']), $q($o['z']), $o['a'], $o['p'], $o['g'], $o['s'], round($o['w'], 3), $o['hp'], $o['maks'], $o['mati'], $o['pg'], $o['t'], $o['dr'], $o['garam']], $s['o']),
+            'o' => (object) array_map(fn ($o) => [$q($o['x']), $q($o['z']), $o['a'], $o['p'], $o['g'], $o['s'], round($o['w'], 3), $o['hp'], $o['maks'], $o['mati'], $o['pg'], $o['t'], $o['dr'], $o['garam'], $o['u'] ?? 0], $s['o']),
             'b' => array_map(fn ($b) => isset($b['hilang']) ? 0 : [$q($b['x']), $q($b['y']), $q($b['z']), $b['a'], $b['n'], $b['p'], $b['g'], $b['j'] === 'helm' ? $b['o'] : 0], $s['barang']),
             'g' => array_map(fn ($g) => [$q($g['x']), $q($g['z']), $g['a'], $g['p']], $s['g']),
             'h' => array_map(fn ($h) => [$q($h['x']), $q($h['z']), $q($h['a']), $h['m'], $h['m'] === 'kejar' ? $h['k'] : 0], $s['h']),
