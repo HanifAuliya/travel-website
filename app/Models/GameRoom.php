@@ -12,6 +12,7 @@ use App\Support\Game\Kapal;
 use App\Support\Game\Angka;
 use App\Support\Game\Bos;
 use App\Support\Game\Galon;
+use App\Support\Game\Gugur;
 use App\Support\Game\Kursi;
 use App\Support\Game\Wabah;
 use App\Support\Game\Minoritas;
@@ -96,6 +97,11 @@ class GameRoom extends Model
             'Kursinya beroda: tendang menjauh sebelum temanmu sempat duduk.',
             'Kursi selalu kurang satu. Yang nggak kebagian gugur, sampai sisa satu juara.',
         ]],
+        'gugur' => ['Lima babak, yang kalah langsung gugur', '3D, seru buat ramai-ramai', '±5 menit', [
+            'Lari pas kucing raksasa tidur & diam pas dia melek, nyeberang jembatan biskuit rapuh, cari lantai warna yang benar, kabur dari lantai runtuh, lalu dorong-dorongan di final.',
+            'Kalah di satu babak = gugur dan jadi penonton di tribun. Masih bisa sorak buat ngeramein!',
+            'Terus sampai sisa satu juara. Kalau tinggal berdua, langsung final.',
+        ]],
         'galon' => ['Rebut bendera, tapi benderanya galon', '3D, tim lawan tim', '±5 menit', [
             'Dua tim, masing-masing punya 3 galon. Curi galon lawan dan bawa pulang ke rakmu. Yang lagi dibawa nggak bisa ditangkap, tapi bisa direbut!',
             'Bawa galon jalannya lambat dan oleng, jadi harus dikawal teman.',
@@ -155,6 +161,7 @@ class GameRoom extends Model
         'angka' => ['Angka 0,8', '🎯', 2, 'Adu baca pikiran! Semua diam-diam pilih angka 0–100. Target = rata-rata × 0,8. Yang paling dekat selamat, sisanya kehilangan nyawa. Sampai −10 tersingkir, dan tiap ada yang tumbang muncul aturan baru.', Angka::class],
         'wabah' => ['Wabah Bersin', '🤧', 3, 'Satu orang pilek, yang lain kabur! Kena bersin = ikut pilek dan ikut ngejar. Ngebut, ngumpet di balik lemari, cari masker. Sehat terakhir menang.', Wabah::class],
         'kursi' => ['Rebutan Kursi', '🪑', 2, 'Muter bareng keliling kursi, lalu begitu lampu merah nyala: rebutan duduk! Kursinya beroda, jadi bisa ditendang menjauh sebelum temanmu duduk.', Kursi::class],
+        'gugur' => ['Babak Gugur', '🏆', 2, 'Lima babak menegangkan di pulau melayang! Diam pas kucing raksasa melek, pilih biskuit yang nggak rapuh, dan jangan sampai jatuh. Yang kalah gugur jadi penonton, sampai sisa satu juara.', Gugur::class],
         'galon' => ['Rebut Galon', '💧', 2, 'Dua tim saling curi galon! Bawanya berat dan oleng, jadi harus dikawal. Ketangkap di wilayah lawan? Dikurung sampai dibebasin temanmu.', Galon::class],
         'bos' => ['Jangan Ketahuan Bos', '😴', 2, 'Pura-pura kerja, padahal main HP, ngemil, atau tidur di kantor 3D! Kumpulin poin santai, tapi begitu bos menoleh semua harus kelihatan kerja. Yang telat kena marah.', Bos::class],
         'pindahan' => ['Pindahan Rumah', '🛋️', 2, 'Dua tim adu pindahan di rumah 3D! Gotong sofa, kasur, sampai piano bareng-bareng lewat pintu sempit dan tangga. Nggak kompak? Nyangkut, atau jatuh.', Pindahan::class],
@@ -212,7 +219,7 @@ class GameRoom extends Model
     public const TIM = ['galon', 'pindahan', 'dapur', 'sandi', 'gaya'];
 
     /** Game yang dikasih label BARU & dipajang paling atas di halaman pilihan (yang terbaru duluan). */
-    public const BARU = ['wabah', 'kursi', 'galon', 'bos', 'pindahan', 'dapur', 'umpet'];
+    public const BARU = ['gugur', 'wabah', 'kursi', 'galon', 'bos', 'pindahan', 'dapur', 'umpet'];
 
     /**
      * Game santai (bukan layar penuh): kolom chat di samping, di HP di bawah gamenya. Game lain (GAME_PAPAN) naruh
@@ -221,7 +228,7 @@ class GameRoom extends Model
     public const KOLOM_CHAT = ['penyusup', 'desa', 'gaya', 'truthdare', 'habisin'];
 
     /** Game papan: di layar lebar halamannya lebih lebar & chat jadi panel di samping papan */
-    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon'];
+    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon', 'gugur'];
 
     public static function buat(string $jenis, bool $online = false): self
     {

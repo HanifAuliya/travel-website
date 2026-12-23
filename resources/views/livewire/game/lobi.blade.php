@@ -14,6 +14,7 @@
         'minoritas' => ['bg-[#FF5C8A] text-white', 'text-white/80'],
         'wabah' => ['bg-[#7BC950] text-charcoal-900', 'text-charcoal-900/80'],
         'kursi' => ['bg-[#5B4A9E] text-white', 'text-white/85'],
+        'gugur' => ['bg-[#E8483F] text-white', 'text-white/90'],
         'galon' => ['bg-[#1C6FB8] text-white', 'text-white/90'],
         'bos' => ['bg-[#FFD12E] text-charcoal-900', 'text-charcoal-900/80'],
         'pindahan' => ['bg-[#7A5AF8] text-white', 'text-white/90'],

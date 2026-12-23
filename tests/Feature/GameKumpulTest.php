@@ -1944,6 +1944,180 @@ class GameKumpulTest extends TestCase
         $this->lihatSebagai($room, \App\Models\GamePemain::find($ids[0]))->assertOk()->assertSee('juaranya!')->assertSee('Tukang tendang kursi');
     }
 
+    public function test_babak_gugur_alur_lengkap(): void
+    {
+        [$room, $ids, $kirim, $taruh, $ubah, $U] = $this->arena('gugur', 6);
+        [$a, $b, $c, $d, $e, $f] = $ids;
+        $jam = fn () => now()->getPreciseTimestamp(3) / 1000;
+        // Semua HP tetap lapor sambil waktunya jalan
+        $maju = function (float $detik) use (&$ids, $kirim) {
+            for (; $detik > 0; $detik -= 5) {
+                $this->travel((int) (min(5, $detik) * 1000))->milliseconds();
+                foreach ($ids as $id) {
+                    $k = $kirim($id);
+                }
+            }
+
+            return $k;
+        };
+
+        // Babak 1: kartu aturan dulu, lalu kucingnya tidur
+        $k = $kirim($a);
+        $this->assertSame(['jeda', 'kucing', 1, 6], [$k['x']['mode'], $k['x']['jenis'], $k['x']['babak'], $k['x']['hidup']]);
+        $k = $maju(7.1);
+        $this->assertSame(['main', 'hijau', 0], [$k['x']['mode'], $k['x']['isi']['lampu'], $k['x']['isi']['t']]); // kapan nolehnya nggak bocor
+        $taruh($a, 13, 20);
+        $this->assertSame(1, $kirim($a)['p'][$a][6][0]);
+        $ubah(function (&$s) use ($jam) { $s['isi']['t'] = $jam(); });
+        $this->assertSame('noleh', $kirim($a)['x']['isi']['lampu']);
+        $this->travel(950)->milliseconds();
+        $this->assertSame('merah', $kirim($a)['x']['isi']['lampu']);
+        $ubah(function (&$s) use ($jam) { $s['isi']['t'] = $jam() + 60; });
+        $taruh($a, 13, 19); // masih ngerem: dimaafkan
+        $kirim($a, null, ['x' => 13, 'z' => 19, 'w' => $jam(), 'tp' => 2]);
+        $this->travel(500)->milliseconds();
+        foreach ([[19, 1], [18.9, 1], [18.5, 3]] as [$z, $status]) {
+            $ubah(function (&$s) use ($a, $z, $jam) { $s['p'][$a] = [...$s['p'][$a], 'z' => $z, 'w' => $jam()]; });
+            $this->assertSame($status, $kirim($a)['p'][$a][6][0], "z $z");
+        }
+        // Yang gugur pindah ke tribun & jadi penonton: masih bisa sorak, nggak bisa main
+        $this->travel(1600)->milliseconds();
+        $k = $kirim($a, 'joget');
+        $this->assertSame([0, 'joget'], [$k['p'][$a][6][0], last($k['kejadian'])['j']]);
+        $this->assertEquals($U::tribun(0), array_slice($k['p'][$a], 0, 2));
+        foreach ([$b, $c, $d, $e, $f] as $id) {
+            $ubah(function (&$s) use ($id, $jam) { $s['isi'] = [...$s['isi'], 'lampu' => 'hijau', 't' => $jam() + 60]; $s['p'][$id] = [...$s['p'][$id], 'z' => 4, 'w' => $jam()]; });
+            $k = $kirim($id);
+        }
+        $this->assertSame(['usai', 5], [$k['x']['mode'], $k['x']['hidup']]);
+
+        // Babak 2: biskuit rapuh nggak bocor; salah sekali balik ke awal, dua kali gugur
+        $k = $maju(4.1);
+        $this->assertSame(['jeda', 'jembatan'], [$k['x']['mode'], $k['x']['jenis']]);
+        $this->assertArrayNotHasKey('rapuh', $k['x']['isi']);
+        $maju(7.1);
+        $ubah(function (&$s) { $s['isi']['rapuh'] = array_fill(0, 7, 0); });
+        $taruh($b, 14, 21);
+        $this->assertSame([1, 2], $kirim($b)['p'][$b][6]);
+        $taruh($b, 12, 18.5);
+        $k = $kirim($b);
+        $this->assertSame([[2, 1], [1 => 0]], [$k['p'][$b][6], (array) $k['x']['isi']['pecah']]);
+        $this->travel(1400)->milliseconds();
+        $k = $kirim($b);
+        $this->assertSame([1, 26], [$k['p'][$b][6][0], (int) $k['p'][$b][1]]);
+        $taruh($b, 12, 18.5);
+        $k = $kirim($b);
+        $this->assertSame([2, 4], [$k['p'][$b][6][0], $k['x']['hidup']]);
+        foreach ([$c, $d, $e, $f] as $id) {
+            $taruh($id, 14, 5);
+            $k = $kirim($id);
+        }
+        $this->assertSame(['usai', 4], [$k['x']['mode'], $k['x']['hidup']]);
+
+        // Babak 3: semua jatuh barengan = diulang; satu yang salah warna = gugur, babaknya selesai
+        $this->assertSame('warna', $maju(4.1)['x']['jenis']);
+        $k = $maju(7.1);
+        $this->assertGreaterThanOrEqual(0, $k['x']['isi']['target']);
+        $this->assertStringContainsString((string) $k['x']['isi']['target'], $k['x']['isi']['pola']);
+        $lantai = function (array $jatuh, array $hidup) use ($ubah, $kirim, $jam) {
+            $ubah(function (&$s) use ($jam) { $s['isi'] = [...$s['isi'], 'pola' => str_repeat('0', 7) . str_repeat('1', 42), 'target' => 0, 'sub' => 'cari', 't' => $jam()]; });
+            $kirim($hidup[0]);
+            $this->travel(300)->milliseconds();
+            foreach ($hidup as $id) {
+                $ubah(function (&$s) use ($id, $jatuh, $jam) { $s['p'][$id] = [...$s['p'][$id], 'x' => 10, 'z' => in_array($id, $jatuh, true) ? 15 : 8.5, 'w' => $jam()]; });
+                $kirim($id);
+            }
+            $this->travel(1700)->milliseconds();
+
+            return $kirim($hidup[0]);
+        };
+        $k = $lantai([$c, $d, $e, $f], [$c, $d, $e, $f]);
+        $this->assertSame([4, 'ulang', 'main'], [$k['x']['hidup'], last($k['kejadian'])['j'], $k['x']['mode']]);
+        $this->travel(100)->milliseconds();
+        $this->assertSame(1, $kirim($c)['p'][$c][6][0]);
+        // Didorong lalu jatuh: yang dorong dapat catatan
+        $taruh($c, 10, 15);
+        $taruh($d, 11, 15);
+        $k = $kirim($d, 'dorong');
+        $this->assertSame(['dorong', $d, $c, -1], [last($k['kejadian'])['j'], last($k['kejadian'])['p'], last($k['kejadian'])['k'], last($k['kejadian'])['x']]);
+        $k = $lantai([$c], [$c, $d, $e, $f]);
+        $this->assertSame([3, 'usai'], [$k['x']['hidup'], $k['x']['mode']]);
+        $this->assertSame(1, $U::keadaan($room->id)['catatan'][$d]['jatuhin']);
+
+        // Babak 4: ubin yang diinjak ambruk; tinggal berdua = langsung final
+        $this->assertSame('runtuh', $maju(4.1)['x']['jenis']);
+        $maju(7.1);
+        $this->travel(1100)->milliseconds();
+        $taruh($e, 12, 15);
+        $this->assertCount(1, $kirim($e)['x']['isi']['ubin']);
+        $this->travel(500)->milliseconds();
+        $ubah(function (&$s) use ($e, $jam) { $s['p'][$e]['w'] = $jam(); });
+        $this->assertSame(1, $kirim($e)['p'][$e][6][0]);
+        $this->travel(700)->milliseconds();
+        $ubah(function (&$s) use ($e, $jam) { $s['p'][$e]['w'] = $jam(); });
+        $k = $kirim($e);
+        $this->assertSame([2, 'usai'], [$k['p'][$e][6][0], $k['x']['mode']]);
+
+        // Final: keluar ring = gugur, sisa satu juara
+        $this->assertSame(['ring', 5], [$maju(4.1)['x']['jenis'], $kirim($d)['x']['babak']]);
+        $maju(7.1);
+        $taruh($d, 13, 15);
+        $this->assertFalse($kirim($d)['tamat']);
+        $taruh($f, 20, 15);
+        $this->assertTrue($kirim($f)['tamat']);
+        $this->travel(4)->seconds();
+        $room = $room->fresh();
+        $room->aturan()->periksa($room);
+        $room = $room->fresh();
+        $this->assertSame([$d], $room->isi('pemenang_ids'));
+        $this->assertSame([$d, $f, $e, $c, $b, $a], $room->isi('hasil')['urutan']);
+        $this->lihatSebagai($room, \App\Models\GamePemain::find($a))->assertOk()->assertSee('juaranya!')->assertSee('gugur di Kucing Melek')->assertSee('Paling tega');
+    }
+
+    public function test_babak_gugur_waktu_habis_dan_hp_mati(): void
+    {
+        [$room, $ids, $kirim, $taruh, $ubah, $U] = $this->arena('gugur', 3);
+        [$a, $b, $c] = $ids;
+        $this->travel(7100)->milliseconds();
+        foreach ($ids as $id) {
+            $kirim($id);
+        }
+        // Nggak ada yang sampai garis: yang paling dekat selamat, jadi langsung juara
+        $taruh($b, 13, 9);
+        $ubah(function (&$s) { $s['sampai'] = now()->getPreciseTimestamp(3) / 1000; });
+        $this->assertTrue($kirim($a)['tamat']);
+        $this->assertSame([$b], $U::keadaan($room->id)['hidup']);
+
+        // HP yang mati dianggap gugur
+        [$room, $ids, $kirim, , , $U] = $this->arena('gugur', 3);
+        $this->travel(7100)->milliseconds();
+        foreach ($ids as $id) {
+            $kirim($id);
+        }
+        for ($i = 0; $i < 5; $i++) {
+            $this->travel(3)->seconds();
+            $kirim($ids[0]);
+            $kirim($ids[1]);
+        }
+        $this->assertNotContains($ids[2], $U::keadaan($room->id)['hidup']);
+
+        // Titik mulai & tribun ada di tempat yang benar, buat 2 sampai 8 orang
+        foreach (range(2, 8) as $n) {
+            for ($i = 0; $i < $n; $i++) {
+                [$x, $z] = $U::tempat('jembatan', $i, $n);
+                $this->assertTrue($x > 8.4 && $x < 17.6 && $z > 22);
+                [$x] = $U::tempat('kucing', $i, $n);
+                $this->assertTrue($x > 4.6 && $x < 21.4);
+                foreach (['warna', 'runtuh', 'ring'] as $jenis) {
+                    [$x, $z] = $U::tempat($jenis, $i, $n);
+                    $this->assertLessThan($U::jari(0) - 1, hypot($x - 13, $z - 15));
+                }
+                [$x] = $U::tribun($i);
+                $this->assertTrue($x < 4 || $x > 22);
+            }
+        }
+    }
+
     public function test_rebut_galon_alur_lengkap(): void
     {
         [$room, $ids, $kirim, $taruh, $ubah, $U] = $this->arena('galon', 4);

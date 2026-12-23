@@ -30,6 +30,7 @@ class Obrolan extends Component
         'ulartangga' => ['😂', '🔥', '😱', 'Ayo 6! 🎲', 'Dipatok ular 🐍', 'Naik tangga 🪜', 'GG 🏆'],
         'wabah' => ['😂', '😱', '🤧', 'Jangan deket-deket!', 'Sini aku bersinin', 'Maskerku habis 😷', 'GG 🏆'],
         'kursi' => ['😂', '😱', '🪑', 'Kursiku ditendang!', 'Itu punyaku woy', 'Kecele kuning 🟡', 'GG 🏆'],
+        'gugur' => ['😂', '😱', 'DIAM! 🙀', 'Kamu duluan aja 🍪', 'Siapa yang dorong?!', 'Semangat! 📣', 'GG 🏆'],
         'galon' => ['😂', '😱', 'Kawal aku! 🫂', 'Bebasin aku 🔓', 'Jaga galon! 💧', 'Serbu!', 'GG 🏆'],
         'bos' => ['😂', '😴', '😱', 'Awas bos! 👀', 'Aman, santai…', 'Dia tidur tuh, Pak! 👉', 'GG 🏆'],
         'pindahan' => ['😂', '😱', 'Kiri! ⬅️', 'Kanan! ➡️', 'Muter dulu 🔄', 'Awas tangga!', 'GG 🏆'],

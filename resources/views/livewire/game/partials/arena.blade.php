@@ -1,4 +1,4 @@
-{{-- Wabah Bersin, Rebutan Kursi & Rebut Galon — dunia 3D di resources/js/components/arena*.js (wire:ignore selama satu permainan); hasil & chat dirender di sini --}}
+{{-- Wabah Bersin, Rebutan Kursi, Rebut Galon & Babak Gugur — dunia 3D di resources/js/components/arena*.js (wire:ignore selama satu permainan); hasil & chat dirender di sini --}}
 @php
     $U = \App\Models\GameRoom::JENIS[$room->jenis][4];
     $game = $room->jenis;
@@ -29,6 +29,8 @@
         ] + match ($game) {
             'wabah' => ['masker' => $U::MASKER, 'jarak' => $U::JARAK, 'ngebut' => $U::NGEBUT],
             'kursi' => ['tengah' => $U::TENGAH, 'luar' => $U::LUAR, 'lintas' => $U::LINTAS, 'putar' => $U::PUTAR, 'urutan' => $ids],
+            'gugur' => ['babak' => $U::BABAK, 'jumlah' => count($ids), 'tengah' => $U::TENGAH, 'garis' => $U::GARIS, 'baris' => $U::BARIS, 'jembatan' => $U::JEMBATAN, 'lantaiKotak' => $U::LANTAI,
+                'petakWarna' => $U::PETAK_WARNA, 'bolong' => $U::LAMA_BOLONG, 'petakRuntuh' => $U::PETAK_RUNTUH, 'retak' => $U::RETAK, 'dorong' => $U::DORONG],
             'galon' => ['rak' => $U::RAK, 'kurungan' => $U::KURUNGAN, 'zona' => $U::ZONA, 'ngebut' => $U::NGEBUT],
         };
     }
@@ -47,6 +49,15 @@
             ['🦵', 'Kursinya beroda! Tendang kursi kosong biar meluncur menjauh dari temanmu.'],
             ['🏆', 'Yang nggak kebagian gugur. Lanjut terus sampai sisa satu juara.'],
         ],
+        'gugur' => [
+            ['🐱', 'Kucing Melek: lari ke garis akhir selagi kucingnya tidur (hijau). Begitu dia noleh (merah), lepas stikmu dan DIAM. Yang gerak terpental!'],
+            ['🍪', 'Jembatan Biskuit: tiap baris ada satu biskuit rapuh. Salah injak sekali ulang dari awal, dua kali gugur. Lihat biskuit yang sudah pecah!'],
+            ['🎨', 'Lantai Warna: lari ke warna yang disebut sebelum lantai lainnya jatuh. Makin lama makin cepat.'],
+            ['🧱', 'Lantai Runtuh: ubin yang kamu injak ambruk sebentar lagi. Jalan terus!'],
+            ['🥊', 'Final Dorong: ringnya makin kecil. Dekati lawan, pencet Dorong. Bisa juga dipakai di Lantai Warna & Lantai Runtuh.'],
+            ['🍿', 'Kalah = gugur dan nonton dari tribun. Tetap bisa Sorak dan chat.'],
+            ['🏆', 'Sisa satu orang = juara. Kalau tinggal berdua, langsung final.'],
+        ],
         'galon' => [
             ['💧', 'Tiap tim punya 3 galon. Lari ke rak lawan, sentuh galonnya, lalu bawa pulang ke rakmu. Galon di rakmu juga bisa dicuri balik, jadi tetap dijaga!'],
             ['😈', 'Yang bawa galon nggak bisa ditangkap, tapi bisa direbut: dekati, pencet Rebut! Galonnya langsung pindah ke tanganmu. Habis ngerebut, sebentar kamu nggak bisa direbut balik.'],
@@ -56,10 +67,11 @@
             ['🏆', 'Bikin galon lawan HABIS = langsung menang. Kalau 5 menit habis duluan, tim yang galonnya paling banyak menang.'],
         ],
     ][$game];
-    $kontrol = ['wabah' => 'Spasi buat bersin / ngebut', 'kursi' => 'Spasi buat duduk, Shift buat nendang', 'galon' => 'Spasi buat nangkep / ngerebut, Shift buat ngebut'][$game];
-    [$latar, $ajakan] = ['wabah' => ['bg-[#4E8F2E]', 'Siap, jaga jarak!'], 'kursi' => ['bg-[#5B4A9E]', 'Siap rebutan!'], 'galon' => ['bg-[#1C6FB8]', 'Siap nyolong galon!']][$game];
+    $kontrol = ['wabah' => 'Spasi buat bersin / ngebut', 'kursi' => 'Spasi buat duduk, Shift buat nendang', 'galon' => 'Spasi buat nangkep / ngerebut, Shift buat ngebut', 'gugur' => 'Spasi buat dorong, Shift buat joget'][$game];
+    [$latar, $ajakan] = ['wabah' => ['bg-[#4E8F2E]', 'Siap, jaga jarak!'], 'kursi' => ['bg-[#5B4A9E]', 'Siap rebutan!'], 'galon' => ['bg-[#1C6FB8]', 'Siap nyolong galon!'], 'gugur' => ['bg-[#C23A32]', 'Siap, jangan gugur!']][$game];
     $siap = match ($game) {
         'wabah' => $sayaPilek ? ['Kamu yang pilek! 🤧', 'Kejar mereka dan bersinin semuanya'] : ['Kamu sehat 😊', ($orang($data['pilek'] ?? 0)?->nama ?? 'Seseorang') . ' lagi pilek. Jauh-jauh!'],
+        'gugur' => ['Siap-siap, 5 babak! 🏆', 'Yang kalah gugur jadi penonton'],
         'kursi' => ['Siap-siap muter 🪑', 'Tunggu lampu MERAH, baru rebutan'],
         'galon' => ['Kamu Tim ' . ($U::TIM[$sayaTim] ?? '') . ' 💧', 'Curi galon lawan, jaga galon sendiri'],
     };
@@ -113,12 +125,14 @@
             };
             $ket = match ($game) {
                 'galon' => 'Galon: Merah ' . ($hasil['skor'][1] ?? 0) . ' – ' . ($hasil['skor'][2] ?? 0) . ' Biru',
+                'gugur' => 'Bertahan dari ' . count($ids) . ' orang, ' . ($hasil['babak'] ?? 1) . ' babak',
                 'kursi' => ($hasil['babak'] ?? 0) . ' babak rebutan',
                 default => ($orang($hasil['awal'] ?? 0)?->nama ?? '?') . ' yang pertama pilek',
             };
             $daftar = [
                 'wabah' => [['tular', '🤧', 'Paling banyak nularin', ' orang'], ['tahan', '🏃', 'Paling lama sehat', ' dtk'], ['masker', '😷', 'Kolektor masker', '×'], ['bersin', '💦', 'Paling sering bersin', '×']],
                 'kursi' => [['tendang', '🦵', 'Tukang tendang kursi', '×'], ['duduk', '🪑', 'Paling sering dapat kursi', '×']],
+                'gugur' => [['jatuhin', '😈', 'Paling tega', ' orang dijatuhin'], ['dorong', '🫸', 'Tukang dorong', '×'], ['basah', '🍪', 'Langganan biskuit rapuh', '×'], ['joget', '🕺', 'Paling banyak gaya', '×']],
                 'galon' => [['curi', '💧', 'Maling galon terbaik', ' galon'], ['rebut', '😈', 'Tukang rebut', '× ngerebut'], ['tangkap', '🫴', 'Penjaga paling galak', ' tangkapan'], ['bebas', '🔓', 'Pahlawan pembebas', '×']],
             ][$game];
             $gelar = collect($daftar)->map(function ($g) use ($catatan, $orang) {
@@ -140,14 +154,14 @@
                     </div>
                     <h2 class="font-display text-3xl sm:text-4xl font-extrabold">{{ $judul }}</h2>
                     <p class="mt-1 text-sm font-bold">{{ $ket }}</p>
-                    @if ($game === 'kursi')
+                    @if (in_array($game, ['kursi', 'gugur'], true))
                         <ol class="mt-4 space-y-1.5 text-left">
                             @foreach (collect($hasil['urutan'] ?? [])->map($orang)->filter() as $p)
                                 <li class="flex items-center gap-3 rounded-xl bg-white text-charcoal-900 border-2 border-charcoal-900 px-3 py-1.5">
                                     <span class="font-display font-extrabold w-5">{{ $loop->iteration }}</span>
                                     @include('livewire.skd.partials.avatar', ['k' => $tokoh($p), 'ukuran' => 'w-8 h-8 text-base'])
                                     <span class="flex-1 font-bold">{{ $p->nama }}</span>
-                                    <span class="text-xs font-bold text-stone-600">dapat {{ $catatan[$p->id]['duduk'] ?? 0 }} kursi</span>
+                                    <span class="text-xs font-bold text-stone-600">{{ $game === 'kursi' ? 'dapat ' . ($catatan[$p->id]['duduk'] ?? 0) . ' kursi' : (($b = $catatan[$p->id]['gugur'] ?? null) ? 'gugur di ' . (array_column($U::BABAK, 0)[$b - 1] ?? '?') : 'bertahan 🏆') }}</span>
                                 </li>
                             @endforeach
                         </ol>
@@ -181,13 +195,15 @@
                     @if ($game === 'galon')
                         <div class="px-2.5 sm:px-3 py-1.5" style="background: {{ $warnaTim[1] }}" aria-label="Galon Tim Merah">💧<span x-text="info.skor?.[1] ?? 0"></span></div>
                     @endif
-                    @if ($game !== 'kursi')
+                    @if ($game === 'gugur')
+                        <div class="px-2.5 sm:px-3 py-1.5 bg-charcoal-900" x-text="info.waktu ?? '–'" aria-label="Sisa waktu babak"></div>
+                    @elseif ($game !== 'kursi')
                         <div class="px-2.5 sm:px-3 py-1.5" :class="sisa <= 20 && fase === 'main' ? 'bg-[#FFD666] text-charcoal-900' : 'bg-charcoal-900'" x-text="`${Math.floor(sisa / 60)}:${String(sisa % 60).padStart(2, '0')}`" aria-label="Sisa waktu"></div>
                     @endif
                     @if ($game === 'galon')
                         <div class="px-2.5 sm:px-3 py-1.5" style="background: {{ $warnaTim[2] }}" aria-label="Galon Tim Biru">💧<span x-text="info.skor?.[2] ?? 0"></span></div>
                     @else
-                        <div class="px-2.5 sm:px-3 py-1.5 bg-[#1F7F78]" aria-label="{{ $game === 'kursi' ? 'Kursi kosong' : 'Masih sehat' }}" x-text="info.angka"></div>
+                        <div class="px-2.5 sm:px-3 py-1.5 bg-[#1F7F78]" aria-label="{{ ['kursi' => 'Kursi kosong', 'gugur' => 'Masih bertahan'][$game] ?? 'Masih sehat' }}" x-text="info.angka"></div>
                     @endif
                 </div>
             </div>
@@ -195,6 +211,24 @@
             <div class="absolute top-28 sm:top-16 inset-x-3 {{ $game === 'kursi' ? '' : 'pl-28 sm:pl-0' }} text-center pointer-events-none">
                 <template x-if="pesan"><div class="pesan-umpet inline-block rounded-2xl border-2 border-charcoal-900 px-3 sm:px-4 py-2 font-display font-extrabold text-sm sm:text-lg text-charcoal-900" :class="{ 'bg-[#8CE99A]': nada === 'bagus', 'bg-[#FF9D92]': nada === 'jelek', 'bg-white': nada === 'info' }" x-text="pesan"></div></template>
             </div>
+
+            @if ($game === 'gugur')
+                <template x-if="fase === 'main' && info.kartu">
+                    <div class="absolute inset-x-0 top-[22%] text-center pointer-events-none px-4">
+                        <div class="pesan-umpet inline-block max-w-md rounded-3xl bg-white text-charcoal-900 border-2 border-charcoal-900 shadow-[5px_5px_0_#1E1E1E] px-6 py-4">
+                            <p class="inline-block rounded-lg bg-[#C23A32] text-white px-3 py-0.5 text-xs font-extrabold tracking-wide" x-text="info.kartu.no"></p>
+                            <p class="mt-1 font-display font-extrabold text-2xl sm:text-3xl"><span x-text="info.kartu.ikon"></span> <span x-text="info.kartu.nama"></span></p>
+                            <p class="mt-1 text-sm font-bold" x-text="info.kartu.ket"></p>
+                            <p class="mt-1 font-display font-extrabold text-4xl tabular-nums" x-text="info.kartu.sisa"></p>
+                        </div>
+                    </div>
+                </template>
+                <template x-if="fase === 'main' && info.target">
+                    <div class="absolute inset-x-0 bottom-36 sm:bottom-6 text-center pointer-events-none">
+                        <span class="inline-block rounded-2xl border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] px-5 py-2 font-display font-extrabold text-2xl sm:text-3xl text-charcoal-900" :style="`background: ${info.target.warna}`" x-text="info.target.nama + (info.target.sisa ? ' ' + info.target.sisa : '!')"></span>
+                    </div>
+                </template>
+            @endif
 
             <div x-show="fase === 'siap'" x-transition.opacity.duration.400ms class="absolute inset-x-0 top-1/3 text-center pointer-events-none">
                 <div class="inline-block mx-4 rounded-3xl text-white border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] px-6 py-4 {{ $sayaTim ? '' : $latar }}" @if ($sayaTim) style="background: {{ $warnaTim[$sayaTim] }}" @endif>

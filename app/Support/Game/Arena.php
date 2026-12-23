@@ -8,7 +8,7 @@ use Illuminate\Contracts\Cache\Repository;
 use Illuminate\Support\Carbon;
 
 /**
- * Dasar game lari-larian 3D (Wabah Bersin, Rebutan Kursi, Rebut Galon).
+ * Dasar game lari-larian 3D (Wabah Bersin, Rebutan Kursi, Rebut Galon, Babak Gugur).
  *
  * Fase: siap → main → selesai. HP lapor posisi sendiri; yang menentukan kena / dapat / tertangkap server.
  * Keadaan main di cache, dimajukan malas tiap ada laporan. Tampilannya resources/js/components/arena*.js.

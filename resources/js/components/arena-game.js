@@ -1,6 +1,7 @@
 // Yang khas dari tiap game lari-larian. A = alat dari arena3d.js (scene, orang, sembur, popup, aksi, ...).
 import * as THREE from 'three';
 import { PESTA, campur, jepit, membal, selisihSudut } from './arena3d';
+import { gugur } from './arena-gugur';
 
 const H = '#2B2D3A', P = '#FFFDF7';
 const tembokLuar = (A, warna, garis) => A.scene.add(A.rakit((r) => {
@@ -306,4 +307,4 @@ function galon(A) {
     };
 }
 
-export const GAME = { wabah, kursi, galon };
+export const GAME = { wabah, kursi, galon, gugur };
