@@ -21,7 +21,7 @@ class Gugur extends Arena
     /** kode => [nama, ikon, aturan singkat, batas waktu (detik)] */
     public const BABAK = [
         'kucing' => ['Kucing Melek', '🐱', 'Lari ke garis akhir selagi kucingnya tidur. Begitu dia melek: DIAM! Yang gerak terpental.', 50],
-        'jembatan' => ['Jembatan Biskuit', '🍪', 'Tiap baris ada satu biskuit rapuh. Salah injak sekali: ulang dari awal. Dua kali: gugur!', 60],
+        'jembatan' => ['Jembatan Biskuit', '🍪', 'Tiap baris ada satu biskuit rapuh. Kalau retak, cepat mundur atau pindah! Yang bertanda hijau pasti aman. Harus sampai ujung!', 75],
         'warna' => ['Lantai Warna', '🎨', 'Lari ke warna yang disebut sebelum lantai lainnya jatuh. Boleh dorong teman!', 90],
         'runtuh' => ['Lantai Runtuh', '🧱', 'Ubin yang diinjak langsung ambruk. Jangan berhenti jalan!', 60],
         'ring' => ['Final Dorong', '🥊', 'Ringnya makin kecil. Dorong semua orang sampai sisa kamu!', 110],
@@ -33,6 +33,9 @@ class Gugur extends Arena
 
     public const LAMA_USAI = 4;
 
+    /** Waktu tambahan kalau belum ada yang sampai garis akhir */
+    public const TAMBAH = 25;
+
     /** Kucing: garis akhir, ancang-ancang noleh, kelonggaran habis melek, batas goyang */
     public const GARIS = 4.5;
 
@@ -43,7 +46,15 @@ class Gugur extends Arena
     public const GOYANG = 0.22;
 
     /** Jembatan: baris, z mulai, panjang tiap baris */
-    public const BARIS = 7;
+    public const BARIS = 6;
+
+    public const NYAWA = 3;
+
+    /** Biskuit rapuh retak dulu segini lama sebelum ambruk: masih sempat mundur */
+    public const RETAK_BISKUIT = 1.2;
+
+    /** Garis finisnya di seberang, bukan di biskuit terakhir */
+    public const UJUNG = 1.4;
 
     public const JEMBATAN = [22, 2.2];
 
@@ -68,7 +79,7 @@ class Gugur extends Arena
         $awal = $ids->mapWithKeys(fn ($id, $i) => [$id => [...self::tempat('kucing', $i, $ids->count()), M_PI]])->all();
         $this->buka($room, $awal, [
             'ke' => -1, 'jenis' => 'kucing', 'mode' => 'awal', 'sejak' => 0, 'sampai' => 0, 'isi' => [],
-            'hidup' => $ids->all(), 'gugur' => [], 'status' => array_fill_keys($ids->all(), 1), 'nyawa' => array_fill_keys($ids->all(), 2), 'antre' => [], 'oleh' => [],
+            'hidup' => $ids->all(), 'gugur' => [], 'status' => array_fill_keys($ids->all(), 1), 'nyawa' => array_fill_keys($ids->all(), self::NYAWA), 'antre' => [], 'oleh' => [],
             'catatan' => array_fill_keys($ids->all(), ['dorong' => 0, 'jatuhin' => 0, 'basah' => 0, 'joget' => 0, 'gugur' => null]),
         ], []);
 
@@ -115,11 +126,11 @@ class Gugur extends Arena
         foreach ($s['hidup'] as $i => $k) {
             self::pindah($s, $k, ...[...self::tempat($s['jenis'], $i, count($s['hidup'])), $kini]);
             $s['status'][$k] = 1;
-            $s['nyawa'][$k] = 2;
+            $s['nyawa'][$k] = self::NYAWA;
         }
         $s['isi'] = match ($s['jenis']) {
             'kucing' => ['lampu' => 'hijau', 't' => 0, 'jangkar' => []],
-            'jembatan' => ['rapuh' => array_map(fn () => random_int(0, 1), range(1, self::BARIS)), 'pecah' => []],
+            'jembatan' => ['rapuh' => array_map(fn () => random_int(0, 1), range(1, self::BARIS)), 'pecah' => [], 'aman' => [], 'retak' => []],
             'warna' => ['putaran' => 0, 'sub' => 'cari', 't' => 0, 'target' => 0, 'pola' => '', 'jatuh' => [], 'awal' => count($s['hidup'])],
             'runtuh' => ['ubin' => [], 'awal' => count($s['hidup'])],
             default => [],
@@ -212,8 +223,18 @@ class Gugur extends Arena
             $s['catatan'][$oleh]['jatuhin']++;
         }
         self::catat($s, ['j' => 'gugur', 'p' => $id, 'd' => $oleh]);
-        if (count($s['hidup']) === 1) {
-            $s['tamat'] = $kini;
+        self::cekJuara($s, $kini);
+    }
+
+    /** Sisa satu orang = juara. Di babak yang ada garis akhirnya, dia tetap harus sampai dulu. */
+    private static function cekJuara(array &$s, float $kini): void
+    {
+        $n = count($s['hidup']);
+        if ($s['tamat'] || $n > 1 || ($n === 1 && in_array($s['jenis'], ['kucing', 'jembatan'], true) && $s['status'][$s['hidup'][0]] !== 4)) {
+            return;
+        }
+        $s['tamat'] = $kini;
+        if ($n) {
             self::catat($s, ['j' => 'juara', 'p' => $s['hidup'][0]]);
         }
     }
@@ -229,20 +250,26 @@ class Gugur extends Arena
         self::catat($s, ['j' => 'usai']);
     }
 
-    /** Babak lari ke garis akhir: selesai kalau semua sampai, atau waktunya habis (yang belum sampai gugur). */
+    /** Babak lari ke garis akhir: selesai kalau semua sampai, atau waktunya habis (yang belum sampai gugur). Belum ada yang sampai = waktunya ditambah. */
     private static function cekGaris(array &$s, float $kini, ?int $id, float $garis): void
     {
         if ($id && $s['status'][$id] === 1 && $s['p'][$id]['z'] <= $garis) {
             $s['status'][$id] = 4;
             self::catat($s, ['j' => 'sampai', 'p' => $id]);
+            self::cekJuara($s, $kini);
+        }
+        if ($s['tamat']) {
+            return;
         }
         $belum = array_values(array_filter($s['hidup'], fn ($k) => $s['status'][$k] !== 4));
         if ($belum && $kini < $s['sampai']) {
             return;
         }
-        if (count($belum) === count($s['hidup'])) { // nggak ada yang sampai: yang paling dekat garis selamat
-            usort($belum, fn ($a, $b) => $s['p'][$a]['z'] <=> $s['p'][$b]['z']);
-            array_shift($belum);
+        if (count($belum) === count($s['hidup'])) {
+            $s['sampai'] = $kini + self::TAMBAH;
+            self::catat($s, ['j' => 'tambah']);
+
+            return;
         }
         foreach ($belum as $k) {
             self::gugurkan($s, $k, $kini, 3);
@@ -287,26 +314,40 @@ class Gugur extends Arena
     {
         [$mulai, $panjang] = self::JEMBATAN;
         $akhir = $mulai - self::BARIS * $panjang;
+        foreach ($s['isi']['retak'] as $b => $t) {
+            if ($kini >= $t) {
+                $s['isi']['pecah'][$b] = $s['isi']['rapuh'][$b];
+            }
+        }
         if ($id) {
             $p = $s['p'][$id];
             $baris = (int) floor(($mulai - $p['z']) / $panjang);
             $kolom = $p['x'] < self::TENGAH[0] ? 0 : 1;
-            if ($p['z'] < $mulai && $p['z'] > $akhir && $s['isi']['rapuh'][$baris] === $kolom) {
-                $s['isi']['pecah'][$baris] = $kolom;
+            $diJembatan = $p['z'] < $mulai && $p['z'] > $akhir;
+            if ($diJembatan && $s['isi']['rapuh'][$baris] !== $kolom) {
+                $s['isi']['aman'][$baris] = $kolom; // sudah terbukti aman: ditandai buat semua orang
+            }
+            $rapuh = $diJembatan && $s['isi']['rapuh'][$baris] === $kolom;
+            if ($rapuh && ! isset($s['isi']['retak'][$baris])) {
+                $s['isi']['retak'][$baris] = $kini + self::RETAK_BISKUIT;
+                self::catat($s, ['j' => 'retak', 'p' => $id]);
+            } elseif ($rapuh && $p['w'] >= $s['isi']['retak'][$baris]) { // masih berdiri di situ waktu ambruk
                 self::catat($s, ['j' => 'pecah', 'p' => $id]);
                 $s['catatan'][$id]['basah']++;
-                if (--$s['nyawa'][$id] < 1) {
+                $s['nyawa'][$id]--;
+                if ($s['nyawa'][$id] < 1 && count($s['hidup']) > 1) {
                     self::gugurkan($s, $id, $kini, 2);
                     if ($s['tamat']) {
                         return;
                     }
                 } else {
+                    $s['nyawa'][$id] = max(1, $s['nyawa'][$id]); // tinggal sendirian: boleh coba terus sampai ujung
                     $s['status'][$id] = 2;
                     $s['antre'][$id] = [$kini + 1.3, ...self::tempat('jembatan', (int) array_search($id, $s['hidup'], true), count($s['hidup'])), 1];
                 }
             }
         }
-        self::cekGaris($s, $kini, $id, $akhir - 0.3);
+        self::cekGaris($s, $kini, $id, $akhir - self::UJUNG);
     }
 
     private static function acakWarna(array &$s, float $kini): void
@@ -410,7 +451,7 @@ class Gugur extends Arena
         // Yang rahasia nggak dikirim: kapan kucingnya noleh & biskuit mana yang rapuh
         $isi = match ($s['jenis']) {
             'kucing' => ['lampu' => $i['lampu'] ?? 'hijau', 't' => ($i['lampu'] ?? '') === 'noleh' ? round($i['t'], 3) : 0],
-            'jembatan' => ['pecah' => (object) $i['pecah']],
+            'jembatan' => ['pecah' => (object) $i['pecah'], 'aman' => (object) $i['aman'], 'retak' => (object) array_map(fn ($t, $b) => [$i['rapuh'][$b], round($t, 2)], $i['retak'], array_keys($i['retak'])), 'baris' => array_keys($i['retak'])],
             'warna' => ['target' => $s['mode'] === 'main' ? $i['target'] : -1, 'pola' => $i['pola'], 'sub' => $i['sub'], 't' => round($i['t'], 3), 'putaran' => $i['putaran']],
             'runtuh' => ['ubin' => array_map(fn ($n, $u) => [$n, round($u[0], 2), round($u[1], 2)], array_keys($i['ubin']), $i['ubin'])],
             default => [],

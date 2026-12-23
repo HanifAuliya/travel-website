@@ -29,7 +29,7 @@
         ] + match ($game) {
             'wabah' => ['masker' => $U::MASKER, 'jarak' => $U::JARAK, 'ngebut' => $U::NGEBUT],
             'kursi' => ['tengah' => $U::TENGAH, 'luar' => $U::LUAR, 'lintas' => $U::LINTAS, 'putar' => $U::PUTAR, 'urutan' => $ids],
-            'gugur' => ['babak' => $U::BABAK, 'jumlah' => count($ids), 'tengah' => $U::TENGAH, 'garis' => $U::GARIS, 'baris' => $U::BARIS, 'jembatan' => $U::JEMBATAN, 'lantaiKotak' => $U::LANTAI,
+            'gugur' => ['babak' => $U::BABAK, 'jumlah' => count($ids), 'tengah' => $U::TENGAH, 'garis' => $U::GARIS, 'baris' => $U::BARIS, 'ujung' => $U::UJUNG, 'noleh' => $U::NOLEH, 'jembatan' => $U::JEMBATAN, 'lantaiKotak' => $U::LANTAI,
                 'petakWarna' => $U::PETAK_WARNA, 'bolong' => $U::LAMA_BOLONG, 'petakRuntuh' => $U::PETAK_RUNTUH, 'retak' => $U::RETAK, 'dorong' => $U::DORONG],
             'galon' => ['rak' => $U::RAK, 'kurungan' => $U::KURUNGAN, 'zona' => $U::ZONA, 'ngebut' => $U::NGEBUT],
         };
@@ -51,7 +51,7 @@
         ],
         'gugur' => [
             ['🐱', 'Kucing Melek: lari ke garis akhir selagi kucingnya tidur (hijau). Begitu dia noleh (merah), lepas stikmu dan DIAM. Yang gerak terpental!'],
-            ['🍪', 'Jembatan Biskuit: tiap baris ada satu biskuit rapuh. Salah injak sekali ulang dari awal, dua kali gugur. Lihat biskuit yang sudah pecah!'],
+            ['🍪', 'Jembatan Biskuit: tiap baris ada satu biskuit rapuh. Kalau retak, cepat mundur atau pindah. Telat berarti jatuh dan ulang dari awal, nyawamu 3. Biskuit yang terbukti aman ditandai hijau, dan harus sampai garis akhir di seberang.'],
             ['🎨', 'Lantai Warna: lari ke warna yang disebut sebelum lantai lainnya jatuh. Makin lama makin cepat.'],
             ['🧱', 'Lantai Runtuh: ubin yang kamu injak ambruk sebentar lagi. Jalan terus!'],
             ['🥊', 'Final Dorong: ringnya makin kecil. Dekati lawan, pencet Dorong. Bisa juga dipakai di Lantai Warna & Lantai Runtuh.'],

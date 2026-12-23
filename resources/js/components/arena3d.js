@@ -15,10 +15,11 @@ export function buatDunia(kanvas, cfg, hook) {
     const [L, D] = cfg.ukuran, induk = kanvas.parentElement;
     const tenang = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const renderer = new THREE.WebGLRenderer({ canvas: kanvas, antialias: true, powerPreference: 'high-performance' });
-    let rasio = Math.min(window.devicePixelRatio || 1, 1.75);
+    let rasio = Math.min(window.devicePixelRatio || 1, window.matchMedia('(pointer: coarse)').matches ? 1.5 : 1.75);
     renderer.setPixelRatio(rasio);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = true; // bayangan digambar selang-seling biar enteng
     renderer.toneMapping = THREE.NeutralToneMapping;
     renderer.toneMappingExposure = 1.05;
     const scene = new THREE.Scene();
@@ -66,6 +67,15 @@ export function buatDunia(kanvas, cfg, hook) {
         g.fillStyle = '#FFFFFF'; g.fillText(teks, 192, 50, 330);
     };
     A.tulisan = (teks, warna, lebar = 1.6) => kartu(384, 96, A.pil(teks, warna), lebar);
+    // Tulisan & emoji yang sering muncul: gambarnya disimpan, jadi nggak bikin tekstur baru tiap kali
+    const simpanan = new Map();
+    A.tempel = (teks, warna, lebar, emoji = false) => {
+        const k = `${teks}|${warna}`;
+        if (! simpanan.has(k)) { const s = emoji ? A.emoji(teks, 1) : A.tulisan(teks, warna, 1); simpanan.set(k, { map: s.material.map, h: s.scale.y }); s.material.dispose(); }
+        const { map, h } = simpanan.get(k), s = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthTest: false, depthWrite: false, toneMapped: false }));
+        s.scale.set(lebar, lebar * h, 1); s.renderOrder = 5; s.bersama = true;
+        return s;
+    };
     A.emoji = (e, lebar) => kartu(128, 128, (g) => { huruf(g, 92); g.fillText(e, 64, 70); }, lebar);
 
     const N = 260, butir = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshLambertMaterial({ emissive: '#FFFFFF', emissiveIntensity: 0.12 }), N);
@@ -84,6 +94,9 @@ export function buatDunia(kanvas, cfg, hook) {
         butir.instanceColor.needsUpdate = true;
     };
     const gerakButir = (dt) => {
+        const ada = isiButir.some((b) => b.hidup > 0);
+        if (! ada && ! butir.visible) return;
+        butir.visible = ada;
         isiButir.forEach((b, i) => {
             if (b.hidup <= 0) return;
             b.hidup -= dt; b.vy -= b.berat * dt;
@@ -96,7 +109,7 @@ export function buatDunia(kanvas, cfg, hook) {
     };
     const layang = [];
     A.terbang = (s, x, y, z, lama = 1.6, vy = 0.8) => { s.position.set(x, y, z); scene.add(s); layang.push({ s, vy, lama, umur: 0, w: s.scale.x, h: s.scale.y }); };
-    A.popup = (teks, warna, o, y = 2.3) => A.terbang(A.tulisan(teks, warna, 1.9), o.x, y, o.z);
+    A.popup = (teks, warna, o, y = 2.3) => A.terbang(A.tempel(teks, warna, 1.9), o.x, y, o.z);
     A.guncang = (n) => { if (! tenang) guncang = Math.max(guncang, n); };
     A.getar = (p) => { if (navigator.userActivation?.hasBeenActive) navigator.vibrate?.(p); };
 
@@ -127,7 +140,7 @@ export function buatDunia(kanvas, cfg, hook) {
         if (o.foto) { const img = new Image(); img.onload = () => muka.ulang(lukis(img)); img.src = o.foto; }
         const nama = A.tulisan(id === cfg.saya ? 'Kamu' : o.nama, warna, 1.4);
         g.add(bdn); scene.add(g, muka, nama);
-        orang[id] = { id, nama: id === cfg.saya ? 'Kamu' : o.nama, tim: o.tim, warna, g, bdn, kaki, tgn, muka, label: nama, x, z, a, y: 0, jalan: 0, langkah: Math.random() * 6, buf: [], x_: null, tp: 0, oleng: 0, rebah: 0, tembus: 1, kepala: new THREE.Vector3(), ukuranMuka: 0.76 };
+        orang[id] = { id, nama: id === cfg.saya ? 'Kamu' : o.nama, tim: o.tim, warna, g, bdn, kaki, tgn, muka, label: nama, x, z, a, y: 0, jalan: 0, langkah: Math.random() * 6, buf: [], telat: 0.25, tunda: 0.3, x_: null, tp: 0, oleng: 0, rebah: 0, tembus: 1, kepala: new THREE.Vector3(), ukuranMuka: 0.76 };
     });
     const me = orang[cfg.saya];
     Object.assign(me, { vx: 0, vz: 0 });
@@ -135,7 +148,7 @@ export function buatDunia(kanvas, cfg, hook) {
     const cincin = A.datar(new THREE.RingGeometry(0.42, 0.52, 32), '#FFFFFF', 0.95);
 
     // ---------------------------------------------------------------- jam, jaringan, kejadian
-    let selisihJam, no = 0, noPakai = 0, diJalan = 0, terakhir = 0, mati = false, tKirim, nomor = null, guncang = 0, telat = 0.3, tunda = 0.35;
+    let selisihJam, no = 0, noPakai = 0, diJalan = 0, terakhir = 0, mati = false, tKirim, nomor = null, guncang = 0;
     A.kini = () => performance.now() / 1000 + (selisihJam ?? 0);
     const main = GAME[cfg.game](A);
     const terima = ({ k, n }) => {
@@ -146,7 +159,7 @@ export function buatDunia(kanvas, cfg, hook) {
             o.isi = isi;
             if (tp !== o.tp) { o.tp = tp; o.buf = []; main.dipindah?.(o); Object.assign(o, { x, z }); if (o === me) me.vx = me.vz = 0; continue; }
             const q = o.buf.at(-1);
-            if (o !== me && (! q || w > q.t)) { o.buf.push({ t: w, x, z, a, g }); if (o.buf.length > 12) o.buf.shift(); telat = Math.max(telat * 0.99, Math.min(0.8, n - w)); }
+            if (o !== me && (! q || w > q.t)) { o.buf.push({ t: w, x, z, a, g }); if (o.buf.length > 12) o.buf.shift(); const l = jepit(n - w, 0.05, 0.8); o.telat += (l - o.telat) * (l > o.telat ? 0.4 : 0.12); }
         }
         main.terima?.(k.x);
         const akhir = k.kejadian.at(-1)?.n ?? 0;
@@ -167,7 +180,7 @@ export function buatDunia(kanvas, cfg, hook) {
         } catch { /* coba lagi */ }
         if (! aksi) diJalan--;
     };
-    const jadwal = () => { if (mati) return; if (diJalan < 2 && performance.now() - terakhir >= (me.jalan ? 160 : 220)) kirim(); tKirim = setTimeout(jadwal, 30); };
+    const jadwal = () => { if (mati) return; if (diJalan < 3 && performance.now() - terakhir >= (me.jalan ? 130 : 165)) kirim(); tKirim = setTimeout(jadwal, 30); };
     A.siap = (nama) => (A.st?.jeda?.[nama] ?? 0) <= A.kini();
     A.sisa = (nama) => Math.max(0, Math.ceil((A.st?.jeda?.[nama] ?? 0) - A.kini()));
     A.aksi = kirim;
@@ -203,7 +216,9 @@ export function buatDunia(kanvas, cfg, hook) {
             const b = o.buf; let i = b.length - 1;
             while (i > 0 && b[i - 1].t > jam) i--;
             const q = b[i], p = b[i - 1], f = p ? jepit((jam - p.t) / Math.max(0.001, q.t - p.t), 0, 1) : 1;
-            const x = p ? campur(p.x, q.x, f) : q.x, z = p ? campur(p.z, q.z, f) : q.z, h = Math.hypot(x - o.x, z - o.z) > 4 ? 1 : 0.3;
+            // Kabar terbarunya belum datang: teruskan arah larinya sebentar, jangan berhenti mendadak
+            const lebih = p && q.g && i === b.length - 1 ? jepit(jam - q.t, 0, 0.22) / Math.max(0.08, q.t - p.t) : 0;
+            const x = p ? campur(p.x, q.x, f + lebih) : q.x, z = p ? campur(p.z, q.z, f + lebih) : q.z, h = Math.hypot(x - o.x, z - o.z) > 4 ? 1 : 1 - Math.exp(-dt * 24);
             o.x += (x - o.x) * h; o.z += (z - o.z) * h; o.a += selisihSudut(q.a, o.a) * h; o.jalan = q.g;
         } else if (o === me) main.atur?.(o, A.kini());
         const lari = o.jalan > 0, rb = o.rebah;
@@ -226,13 +241,13 @@ export function buatDunia(kanvas, cfg, hook) {
     };
 
     // ---------------------------------------------------------------- kamera, peta kecil, perulangan
-    const lihat = new THREE.Vector3(me.x, 0, me.z);
+    const lihat = new THREE.Vector3(me.x, 0, me.z), lensa = [9.8, 7.2, 0, 0.4, 0]; // tinggi, mundur, menatap ke depan sejauh, tinggi tatapan, geser tatapan ke samping
     const gerakKamera = (dt) => {
-        const potret = kamera.aspect < 0.9, f = 1 - Math.exp(-dt * 5), [tx, tz, jauh] = main.kamera?.(potret) ?? [jepit(me.x, potret ? 1.8 : 3.2, L - (potret ? 1.8 : 3.2)), jepit(me.z, 2, D - 3), potret ? 1.75 : 1.5] /* ikut sampai mentok tembok */;
+        const potret = kamera.aspect < 0.9, f = 1 - Math.exp(-dt * 5), [tx, tz, jauh, sudut = [9.8, 7.2, 0, 0.4, 0]] = main.kamera?.(potret) ?? [jepit(me.x, potret ? 1.8 : 3.2, L - (potret ? 1.8 : 3.2)), jepit(me.z, 2, D - 3), potret ? 1.75 : 1.5] /* ikut sampai mentok tembok */;
         lihat.x += (tx - lihat.x) * f; lihat.z += (tz - lihat.z) * f;
-        guncang *= Math.exp(-dt * 6);
+        guncang *= Math.exp(-dt * 6); lensa.forEach((v, i) => (lensa[i] += (sudut[i] - v) * f));
         const m = jauh * (1 + 0.7 * Math.pow(1 - jepit((A.t - 0.2) / 1.5, 0, 1), 3));
-        kamera.position.set(lihat.x + Math.sin(A.t * 71) * guncang * 0.4, 9.8 * m, lihat.z + 7.2 * m); kamera.lookAt(lihat.x, 0.4, lihat.z);
+        kamera.position.set(lihat.x + Math.sin(A.t * 71) * guncang * 0.4, lensa[0] * m, lihat.z + lensa[1] * m); kamera.lookAt(lihat.x + lensa[4], lensa[3], lihat.z - lensa[2]);
         matahari.target.position.set(lihat.x, 0, lihat.z); matahari.position.set(lihat.x - 6, 16, lihat.z + 6);
     };
     const peta = hook.peta?.getContext('2d');
@@ -242,22 +257,24 @@ export function buatDunia(kanvas, cfg, hook) {
         peta.fillStyle = '#B9A58A'; cfg.halangan.forEach(([a, b, c, d]) => peta.fillRect(a * s, b * s, (c - a) * s, (d - b) * s));
         Object.values(orang).forEach((o) => { if (o.tembus < 0.3) return; peta.beginPath(); peta.arc(o.x * s, o.z * s, o === me ? 7 : 5.5, 0, 7); peta.fillStyle = o.titik ?? o.warna; peta.fill(); peta.lineWidth = o === me ? 4 : 1.5; peta.strokeStyle = o === me ? '#FFFFFF' : '#1E1E1E'; peta.stroke(); });
     };
-    let lalu = performance.now(), raf = 0, lambat = 0, hitung = 0, tPeta = 0;
+    let lalu = performance.now(), raf = 0, lambat = 0, hitung = 0, tPeta = 0, bingkaiKe = 0;
     const langkah = (jamKini) => {
         if (mati) return;
         raf = requestAnimationFrame(langkah);
         const asli = (jamKini - lalu) / 1000, dt = Math.min(0.05, Math.max(0.001, asli));
         lalu = jamKini; A.t += dt;
         gerakSaya(dt);
-        tunda += jepit(jepit(telat + 0.1, 0.2, 0.9) - tunda, -0.1 * dt, 0.3 * dt);
-        Object.values(orang).forEach((o) => gambarOrang(o, A.kini() - tunda, dt));
+        // Tiap orang punya jedanya sendiri: satu HP yang sinyalnya jelek nggak bikin semuanya ikut telat
+        Object.values(orang).forEach((o) => { o.tunda += jepit(jepit(o.telat + 0.05, 0.12, 0.7) - o.tunda, -0.25 * dt, 0.4 * dt); gambarOrang(o, A.kini() - o.tunda, dt); });
         main.bingkai?.(dt);
         cincin.position.set(me.x, 0.04, me.z); cincin.visible = me.tembus > 0.3; cincin.scale.setScalar(1 + Math.sin(A.t * 5) * 0.05);
-        for (let i = layang.length - 1; i >= 0; i--) { const q = layang[i]; q.umur += dt; q.s.position.y += dt * q.vy; const m = membal(q.umur / 0.3); q.s.scale.set(q.w * m, q.h * m, 1); q.s.material.opacity = jepit((q.lama - q.umur) * 3, 0, 1); if (q.umur > q.lama) { scene.remove(q.s); q.s.material.map.dispose(); q.s.material.dispose(); layang.splice(i, 1); } }
+        for (let i = layang.length - 1; i >= 0; i--) { const q = layang[i]; q.umur += dt; q.s.position.y += dt * q.vy; const m = membal(q.umur / 0.3); q.s.scale.set(q.w * m, q.h * m, 1); q.s.material.opacity = jepit((q.lama - q.umur) * 3, 0, 1); if (q.umur > q.lama) { scene.remove(q.s); if (! q.s.bersama) q.s.material.map.dispose(); q.s.material.dispose(); layang.splice(i, 1); } }
         gerakButir(dt); gerakKamera(dt);
+        if (++bingkaiKe % 2 === 0) renderer.shadowMap.needsUpdate = true;
         renderer.render(scene, kamera);
         if (peta && A.t - tPeta > 0.15) { tPeta = A.t; gambarPeta(); }
-        if (A.t > 3 && asli < 0.2) { lambat += asli; if (++hitung === 90) { if (lambat / 90 > 0.03) { if (rasio > 1) { rasio = 1; renderer.setPixelRatio(1); ukur(); } else matahari.castShadow = false; } lambat = hitung = 0; } }
+        // HP-nya kewalahan? Turunkan mutu gambar sedikit demi sedikit
+        if (A.t > 2 && asli < 0.2) { lambat += asli; if (++hitung === 50) { const rata = lambat / 50; if (rata > 0.024 && rasio > 1) { rasio = rasio > 1.25 ? 1.25 : 1; renderer.setPixelRatio(rasio); ukur(); } else if (rata > 0.036 && matahari.castShadow) matahari.castShadow = false; else if (rata > 0.036 && rasio > 0.8) { rasio = 0.8; renderer.setPixelRatio(rasio); ukur(); } lambat = hitung = 0; } }
     };
     const ukur = () => {
         const w = induk.clientWidth, h = induk.clientHeight;
@@ -265,6 +282,7 @@ export function buatDunia(kanvas, cfg, hook) {
         renderer.setSize(w, h, false); kamera.aspect = w / h; kamera.updateProjectionMatrix(); renderer.render(scene, kamera);
     };
     const pengukur = new ResizeObserver(ukur);
+    main.panaskan?.(() => renderer.render(scene, kamera)); // siapin semua panggung di awal, biar ganti babak nggak tersendat
     pengukur.observe(induk); ukur();
     raf = requestAnimationFrame(langkah); jadwal();
 
@@ -273,6 +291,7 @@ export function buatDunia(kanvas, cfg, hook) {
         tutup() {
             mati = true; cancelAnimationFrame(raf); clearTimeout(tKirim); pengukur.disconnect();
             scene.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((m) => { m?.map?.dispose(); m?.dispose(); }); });
+            simpanan.forEach((q) => q.map.dispose());
             suasana.dispose(); pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss();
         },
     };
