@@ -203,7 +203,7 @@ export function kapalHantu(cfg) {
             };
             const { buatKapal3D } = await import('./kapal3d');
             if (S.mati) return;
-            S.dunia = buatKapal3D(this.$refs.kanvas3d, cfg, S);
+            S.dunia = buatKapal3D(this.$refs.kanvas3d, cfg, S); if (window.__uji) window.__S = S;
             this.siap3d = true;
         },
         tutupPanduan() {
