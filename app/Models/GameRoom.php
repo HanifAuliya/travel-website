@@ -13,6 +13,7 @@ use App\Support\Game\Angka;
 use App\Support\Game\Bos;
 use App\Support\Game\Galon;
 use App\Support\Game\Gugur;
+use App\Support\Game\Kurir;
 use App\Support\Game\Kursi;
 use App\Support\Game\Wabah;
 use App\Support\Game\Minoritas;
@@ -92,6 +93,11 @@ class GameRoom extends Model
             'Yang sehat bisa ngebut, sembunyi di balik lemari, dan ambil masker yang menahan satu bersin.',
             'Sehat terakhir menang. Kalau semua ketularan, si pilek pertama yang menang.',
         ]],
+        'kurir' => ['R.E.P.O. / horor kerja sama', '3D, seram tapi kocak', '±20–30 menit', [
+            'Satu tim masuk bangunan angker malam-malam. Pegang barang antik, bawa pelan-pelan ke lingkaran setor. Kebentur = nilainya turun, jatuh keras = hancur!',
+            'Barang berat butuh dua orang. Pakai gerobak biar aman, dan jangan berisik: ada hantu yang nguping, ada yang cuma gerak pas nggak dilihat.',
+            'Target tercapai? Pencet tombol setor, lalu semua lari ke mobil. Uangnya buat belanja perlengkapan sebelum malam berikutnya. Tiga malam beres = tim menang.',
+        ]],
         'kursi' => ['Kursi goyang, tapi kursinya beroda', '3D, adu cepat & jahil', '±3 menit', [
             'Semua muter mengelilingi kursi. Begitu lampu merah nyala, rebutan duduk! Lampu kuning cuma tipuan.',
             'Kursinya beroda: tendang menjauh sebelum temanmu sempat duduk.',
@@ -160,6 +166,7 @@ class GameRoom extends Model
         'kapal' => ['Kapal Hantu', '⛵', 4, 'Jalan keliling kapal pinisi dan kerjain tugas. Tapi ada penyusup di antara awak yang diam-diam nyingkirin orang! Lapor mayat, rapat, lalu voting siapa yang dibuang ke laut.', Kapal::class],
         'angka' => ['Angka 0,8', '🎯', 2, 'Adu baca pikiran! Semua diam-diam pilih angka 0–100. Target = rata-rata × 0,8. Yang paling dekat selamat, sisanya kehilangan nyawa. Sampai −10 tersingkir, dan tiap ada yang tumbang muncul aturan baru.', Angka::class],
         'wabah' => ['Wabah Bersin', '🤧', 3, 'Satu orang pilek, yang lain kabur! Kena bersin = ikut pilek dan ikut ngejar. Ngebut, ngumpet di balik lemari, cari masker. Sehat terakhir menang.', Wabah::class],
+        'kurir' => ['Kurir Angker', '📦', 1, 'Horor kerja sama 3D! Angkut barang antik dari rumah angker tanpa bikin pecah, dorong gerobaknya, dan jangan sampai hantunya dengar. Target setor tercapai? Lari ke mobil!', Kurir::class],
         'kursi' => ['Rebutan Kursi', '🪑', 2, 'Muter bareng keliling kursi, lalu begitu lampu merah nyala: rebutan duduk! Kursinya beroda, jadi bisa ditendang menjauh sebelum temanmu duduk.', Kursi::class],
         'gugur' => ['Babak Gugur', '🏆', 2, 'Lima babak menegangkan di pulau melayang! Diam pas kucing raksasa melek, pilih biskuit yang nggak rapuh, dan jangan sampai jatuh. Yang kalah gugur jadi penonton, sampai sisa satu juara.', Gugur::class],
         'galon' => ['Rebut Galon', '💧', 2, 'Dua tim saling curi galon! Bawanya berat dan oleng, jadi harus dikawal. Ketangkap di wilayah lawan? Dikurung sampai dibebasin temanmu.', Galon::class],
@@ -218,8 +225,11 @@ class GameRoom extends Model
     /** Game tim lawan tim; sisanya main sendiri-sendiri. Dipakai buat ngelompokin halaman pilihan game. */
     public const TIM = ['galon', 'pindahan', 'dapur', 'sandi', 'gaya'];
 
+    /** Semua orang satu tim melawan gamenya. */
+    public const BARENG = ['kurir'];
+
     /** Game yang dikasih label BARU & dipajang paling atas di halaman pilihan (yang terbaru duluan). */
-    public const BARU = ['gugur', 'wabah', 'kursi', 'galon', 'bos', 'pindahan', 'dapur', 'umpet'];
+    public const BARU = ['kurir', 'gugur', 'wabah', 'kursi', 'galon', 'bos', 'pindahan', 'dapur', 'umpet'];
 
     /**
      * Game santai (bukan layar penuh): kolom chat di samping, di HP di bawah gamenya. Game lain (GAME_PAPAN) naruh
@@ -228,7 +238,7 @@ class GameRoom extends Model
     public const KOLOM_CHAT = ['penyusup', 'desa', 'gaya', 'truthdare', 'habisin'];
 
     /** Game papan: di layar lebar halamannya lebih lebar & chat jadi panel di samping papan */
-    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon', 'gugur'];
+    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon', 'gugur', 'kurir'];
 
     public static function buat(string $jenis, bool $online = false): self
     {

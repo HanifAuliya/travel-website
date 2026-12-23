@@ -33,6 +33,7 @@ class Obrolan extends Component
         'gugur' => ['😂', '😱', 'DIAM! 🙀', 'Kamu duluan aja 🍪', 'Siapa yang dorong?!', 'Semangat! 📣', 'GG 🏆'],
         'galon' => ['😂', '😱', 'Kawal aku! 🫂', 'Bebasin aku 🔓', 'Jaga galon! 💧', 'Serbu!', 'GG 🏆'],
         'bos' => ['😂', '😴', '😱', 'Awas bos! 👀', 'Aman, santai…', 'Dia tidur tuh, Pak! 👉', 'GG 🏆'],
+        'kurir' => ['😱', '🤫', 'Sini bantu angkat!', 'Hantu! 🏃', 'Ke mobil!', 'Tolong helmku 😭', 'GG 📦'],
         'pindahan' => ['😂', '😱', 'Kiri! ⬅️', 'Kanan! ➡️', 'Muter dulu 🔄', 'Awas tangga!', 'GG 🏆'],
         'dapur' => ['😂', '🔥', '😱', 'Piring habis! 🍽️', 'Gosong woy!', 'Potongin ayam 🍗', 'GG 🏆'],
         'umpet' => ['🙈', '😂', '👀', 'Galonnya gerak!', 'Itu kursi mencurigakan', 'Salah woy 😭', 'GG 🏆'],

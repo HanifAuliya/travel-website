@@ -2,7 +2,8 @@
 @php
     $BARU = \App\Models\GameRoom::BARU;
     $urut = collect(\App\Models\GameRoom::JENIS)->except($room->jenis)->sortBy(fn ($g, $kode) => ($i = array_search($kode, $BARU, true)) === false ? 99 : $i);
-    [$gameTim, $gameSendiri] = $urut->partition(fn ($g, $kode) => in_array($kode, \App\Models\GameRoom::TIM, true));
+    [$gameTim, $sisanya] = $urut->partition(fn ($g, $kode) => in_array($kode, \App\Models\GameRoom::TIM, true));
+    [$gameBareng, $gameSendiri] = $sisanya->partition(fn ($g, $kode) => in_array($kode, \App\Models\GameRoom::BARENG, true));
     $orang = $aktif->count();
 @endphp
 <div x-data="{ buka: false }" class="inline-block" @keydown.escape.window="buka = false">
@@ -19,7 +20,7 @@
                     <button type="button" @click="buka = false" class="w-10 h-10 shrink-0 rounded-xl bg-white border-2 border-charcoal-900 font-extrabold" aria-label="Tutup">✕</button>
                 </div>
                 <div class="overflow-y-auto px-5 pb-5 space-y-4">
-                    @foreach ([['🤝 Main tim', $gameTim], ['🙋 Main sendiri-sendiri', $gameSendiri]] as [$judul, $daftar])
+                    @foreach ([['🫂 Kerja sama', $gameBareng], ['🤝 Main tim', $gameTim], ['🙋 Main sendiri-sendiri', $gameSendiri]] as [$judul, $daftar])
                         <section>
                             <h3 class="font-display font-extrabold mb-2">{{ $judul }}</h3>
                             <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">

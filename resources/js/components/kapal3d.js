@@ -551,3 +551,5 @@ export function buatKapal3D(kanvas, cfg, S) {
         rintang,
     };
 }
+
+export { Rakit, bubut, kapsul, lempeng, tekstur, papanKayu, lenganAtas, lenganBawah, paha, betis, panggang, PERABOT, PINGGUL, RINGAN };

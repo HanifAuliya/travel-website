@@ -1759,13 +1759,13 @@ class GameKumpulTest extends TestCase
     public function test_halaman_pilihan_dikelompokkan(): void
     {
         $R = \App\Models\GameRoom::class;
-        $this->assertSame([], array_diff([...$R::TIM, ...$R::BARU], array_keys($R::JENIS)));
-        $html = $this->get('/game')->assertOk()->assertSeeInOrder(['Game baru', 'Main tim', 'Main sendiri-sendiri'])->getContent();
-        [, $tim, $sendiri] = preg_split('/id="judul-(?:tim|sendiri)"/', $html);
+        $this->assertSame([], array_diff([...$R::TIM, ...$R::BARENG, ...$R::BARU], array_keys($R::JENIS)));
+        $html = $this->get('/game')->assertOk()->assertSeeInOrder(['Game baru', 'Kerja sama', 'Main tim', 'Main sendiri-sendiri'])->getContent();
+        [, $bareng, $tim, $sendiri] = preg_split('/id="judul-(?:bareng|tim|sendiri)"/', $html);
         foreach ($R::JENIS as $kode => $g) {
             // Tiap game tampil tepat sekali sebagai kartu, di kelompok yang benar
             $this->assertSame(1, substr_count($html, "wire:key=\"pilih-$kode\""), $kode);
-            $this->assertStringContainsString("wire:key=\"pilih-$kode\"", in_array($kode, $R::TIM, true) ? $tim : $sendiri);
+            $this->assertStringContainsString("wire:key=\"pilih-$kode\"", in_array($kode, $R::BARENG, true) ? $bareng : (in_array($kode, $R::TIM, true) ? $tim : $sendiri));
             $this->assertSame(in_array($kode, $R::BARU, true) ? 1 : 0, substr_count($html, "wire:key=\"baru-$kode\""), $kode);
         }
     }
@@ -2522,6 +2522,203 @@ class GameKumpulTest extends TestCase
             }
             $this->assertTrue($sampai, "$j nggak bisa sampai truk");
         }
+    }
+
+    public function test_kurir_denah_selalu_bisa_dimainkan(): void
+    {
+        $P = \App\Support\Game\KurirPeta::class;
+        foreach ([1, 2, 3] as $malam) {
+            foreach ([1, 3, 8] as $n) {
+                for ($i = 0; $i < 12; $i++) {
+                    $p = $P::buat($malam, $n);
+                    $this->assertCount(count($p['sel']), $P::jarak($p['sel'], $p['pintu'], '2,0')); // semua ruangan nyambung
+                    $this->assertCount($P::MALAM[$malam][5], $p['setor']);
+                    $this->assertGreaterThan(array_sum(array_column($p['setor'], 'butuh')) * 1.5, array_sum(array_column($p['barang'], 'n0')));
+                    $kena = fn ($x, $z, $r) => array_filter([...$p['tembok'], ...array_map(fn ($q) => array_slice($q, 1, 4), $p['perabot'])], fn ($k) => $x + $r > $k[0] && $x - $r < $k[2] && $z + $r > $k[1] && $z - $r < $k[3]);
+                    foreach ($p['barang'] as $b) {
+                        if ($b['y'] == 0) {
+                            $this->assertSame([], $kena($b['x'], $b['z'], 0.38), "{$b['j']} nyangkut");
+                        }
+                    }
+                    foreach ($p['setor'] as $z) {
+                        $this->assertSame([], $kena($z['x'], $z['z'], 1.9), 'Lingkaran setor kehalang');
+                        // Hantu di mana pun bisa sampai ke sini tanpa nembus tembok
+                        foreach ($p['sel'] as $s) {
+                            [$x, $y] = [$s['x'] * 8 + 1, $s['z'] * 8 - 1];
+                            for ($l = 0; $l < 400 && hypot($z['x'] - $x, $z['z'] - $y) > 0.1; $l++) {
+                                [$tx, $tz] = $P::langkah($p['sel'], $p['pintu'], $x, $y, $z['x'], $z['z']);
+                                $j = max(0.001, hypot($tx - $x, $tz - $y));
+                                $x += ($tx - $x) / $j * min(0.4, $j);
+                                $y += ($tz - $y) / $j * min(0.4, $j);
+                                if ($kena2 = array_filter($p['tembok'], fn ($k) => $x > $k[0] && $x < $k[2] && $y > $k[1] && $y < $k[3])) {
+                                    $this->fail('Hantu nembus tembok ' . json_encode($kena2));
+                                }
+                            }
+                            $this->assertLessThan(400, $l);
+                        }
+                    }
+                }
+            }
+        }
+        $this->assertTrue($P::tembus(['0,0x' => 1.2], 0, 0, 8, 0.5));
+        $this->assertFalse($P::tembus(['0,0x' => 1.2], 0, 3, 8, 3));
+        $this->assertFalse($P::tembus([], 0, 0, 8, 0));
+    }
+
+    public function test_kurir_alur_lengkap(): void
+    {
+        $K = \App\Support\Game\Kurir::class;
+        [$room, $o] = $this->room('kurir', 3);
+        $this->assertNull($room->mulai());
+        $room = $room->fresh();
+        [$a, $b, $c] = $o;
+        $this->assertSame('malam', $room->fase);
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Cara main')->assertSee('kurirAngker(', false);
+        $url = '/game/kurir/gerak';
+        $this->postJson($url, ['t' => 'ngawur'])->assertForbidden();
+        $kirim = fn ($p, array $isi = []) => $this->postJson($url, ['t' => $K::token($room->fresh(), $p->id), ...$isi])->assertOk()->json('k');
+        $atur = function (callable $f) use ($K, $room) {
+            $s = $K::keadaan($room->id);
+            $f($s);
+            $K::simpan($room->id, $s);
+        };
+        $atur(function (&$s) { // buang hantunya dulu, dan pastikan barang 0 ringan & utuh
+            $s['h'] = [];
+            $s['barang'][0] = [...$s['barang'][0], 'j' => 'vas', 'n' => 30, 'n0' => 30];
+        });
+
+        // Pegang: jadi pemilik, posisinya ikut laporan HP; orang lain nggak bisa mindahin
+        $k = $kirim($a, ['x' => 16, 'z' => -8, 'pg' => 0, 'tj' => [16, 1, -9], 'b' => [[0, 16, 1, -9, 0, -1, false]]]);
+        $this->assertSame($a->id, $k['b'][0][5]);
+        $this->assertEquals([16, 1, -9], array_slice($k['b'][0], 0, 3));
+        $k = $kirim($b, ['x' => 16, 'z' => -8, 'pg' => 0, 'b' => [[0, 40, 1, -9, 0, -1, false]]]);
+        $this->assertEquals(16, $k['b'][0][0]);
+        // Pemilik lepas, yang masih megang gantian jadi pemilik
+        $kirim($a, ['x' => 16, 'z' => -8, 'pg' => -1]);
+        $this->assertSame($b->id, $kirim($b, ['pg' => 0])['b'][0][5]);
+        // Kebentur: nilai turun; hancur kalau tinggal sedikit
+        $k = $kirim($b, ['pg' => 0, 'rusak' => [[0, 0.2, 3]]]);
+        $this->assertSame(24, $k['b'][0][4]);
+        $this->assertSame('retak', end($k['kejadian'])['j']);
+        $this->assertSame(0, $kirim($b, ['pg' => 0, 'rusak' => [[0, 0.7, 9]]])['b'][0]);
+
+        // Gerobak: barang di atasnya ikut jalan, dan dihitung di lingkaran setor
+        $z = $K::keadaan($room->id)['setor'][0];
+        $atur(function (&$s) use ($z) {
+            $s['barang'][1] = [...$s['barang'][1], 'j' => 'permata', 'n' => $z['butuh'], 'n0' => $z['butuh']];
+        });
+        $kirim($a, ['pg' => 1]);
+        $kirim($a, ['pg' => -1, 'b' => [[1, 0.2, 0.4, 0, 0, 0, true]]]);
+        $k = $kirim($c, ['x' => $z['x'], 'z' => $z['z'], 'dr' => 0, 'gr' => [$z['x'], $z['z'], 1.5]]);
+        $this->assertSame($c->id, $k['g'][0][3]);
+        $kirim($b, ['dr' => 0, 'gr' => [0, 0, 0]]); // udah dipegang orang
+        $this->travel(1)->seconds();
+        $k = $kirim($c, ['dr' => 0]);
+        $this->assertEquals($z['x'], $k['g'][0][0]);
+        $this->assertSame($z['butuh'], $k['s'][0][0]);
+        $kirim($a, ['x' => 16, 'z' => 0, 'aksi' => 'setor']); // kejauhan
+        $this->assertSame(0, $K::keadaan($room->id)['uang']);
+        $k = $kirim($c, ['aksi' => 'setor']);
+        $this->assertSame([$z['butuh'], 1, 0], [$k['uang'], $k['pulang'], $k['b'][1]]);
+
+        // Hantu: Si Kuping dengar lari, mukul; tumbang jadi helm, helm dibawa ke mobil = bangkit
+        $hantu = fn ($j, $x, $z) => ['j' => $j, 'x' => $x, 'z' => $z, 'a' => 0, 'm' => 'ronda', 'k' => 0, 'tx' => null, 'tz' => null, 'sampai' => 0, 'jeda' => 0, 'bawa' => -1, 'lihat' => 0];
+        $atur(function (&$s) use ($hantu, $c) {
+            $s['mulai'] -= 60;
+            $s['h'] = [$hantu('kuping', 17, -9.5)];
+            $s['o'][$c->id]['hp'] = 20;
+        });
+        $kirim($a, ['x' => 16, 'z' => 0]);
+        $kirim($b, ['x' => 13.4, 'z' => -10.8]); // satu orang masih di dalam, jadi belum pulang
+        for ($i = 0; $i < 8 && ! $K::keadaan($room->id)['o'][$c->id]['mati']; $i++) {
+            $kirim($c, ['x' => 16, 'z' => -8, 'g' => 2]);
+            $this->travel(400)->milliseconds();
+        }
+        $s = $K::keadaan($room->id);
+        $this->assertSame(1, $s['o'][$c->id]['mati']);
+        $helm = array_key_last($s['barang']);
+        $this->assertSame('helm', $s['barang'][$helm]['j']);
+        $this->assertNull($s['tamat']); // yang lain masih di mobil tapi temannya belum... pulang butuh semua yang hidup
+        $atur(fn (&$s) => $s['h'] = []);
+        // Garam bikin hantu pingsan
+        $atur(fn (&$s) => $s['h'] = [$hantu('lentera', 16, -8)]);
+        $k = $kirim($a, ['x' => 16, 'z' => -7, 'aksi' => 'garam']);
+        $this->assertSame('pingsan', $k['h'][0][3]);
+        $this->assertSame(0, $k['o'][$a->id][13]);
+        // Manekin: dilihat beku, nggak dilihat mendekat
+        $atur(fn (&$s) => $s['h'] = [$hantu('manekin', 16, -10.5)]);
+        foreach ([$a, $b] as $p) {
+            $kirim($p, ['x' => 16, 'z' => -6, 'a' => 0, 'pg' => $p === $a ? $helm : -1]);
+        }
+        $this->travel(500)->milliseconds();
+        $k = $kirim($a, ['x' => 16, 'z' => -6, 'a' => 0, 'pg' => $helm]);
+        $this->assertEquals([16, -10.5, 'beku'], [$k['h'][0][0], $k['h'][0][1], $k['h'][0][3]]);
+        foreach ([$a, $b] as $p) {
+            $kirim($p, ['x' => 16, 'z' => -6, 'a' => 3.1, 'pg' => $p === $a ? $helm : -1]);
+        }
+        $this->travel(500)->milliseconds();
+        $this->assertGreaterThan(-9.5, $kirim($a, ['x' => 16, 'z' => -6, 'a' => 3.1, 'pg' => $helm])['h'][0][1]);
+        $atur(fn (&$s) => $s['h'] = []);
+        // Helm dibawa ke mobil
+        $kirim($a, ['x' => 16, 'z' => 0, 'pg' => $helm, 'b' => [[$helm, 16, 0.5, 0.5, 0, -1, false]]]);
+        $kirim($b, ['x' => 15, 'z' => -8]);
+        $this->travel(300)->milliseconds();
+        $k = $kirim($a, ['x' => 16, 'z' => 0, 'pg' => $helm]);
+        $this->assertSame(0, $k['o'][$c->id][9]);
+        $this->assertGreaterThan(0, $k['o'][$c->id][7]);
+        $this->assertNull($k['tamat']);
+        // Semua di mobil → malam beres → toko
+        $kirim($b, ['x' => 15, 'z' => 0]);
+        $kirim($c, ['x' => 17, 'z' => 0]);
+        $this->travel(300)->milliseconds();
+        $this->assertSame('beres', $kirim($a, ['x' => 16, 'z' => 0])['tamat']);
+        $room->fresh()->periksa();
+        $this->assertSame('malam', $room->fresh()->fase); // kasih waktu lihat layar pulang dulu
+        $this->travel(4)->seconds();
+        $room->fresh()->periksa();
+        $room = $room->fresh();
+        $this->assertSame('toko', $room->fase);
+        $this->assertSame($z['butuh'], $room->isi('uang'));
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Sarung Tangan Kuat');
+
+        // Toko: duitnya barengan, harga naik, nggak bisa ngutang
+        $room->forceFill(['data' => array_merge($room->data, ['uang' => 100])])->save();
+        $room->aksi($a, 'beli', null, ['kunci' => 'nyawa']);
+        $this->assertSame([60, 60], [$room->fresh()->isi('uang'), $K::harga($room->fresh(), $a->id, 'nyawa')]);
+        $room->fresh()->aksi($a, 'beli', null, ['kunci' => 'nyawa']);
+        $room->fresh()->aksi($a, 'beli', null, ['kunci' => 'garam']);
+        $this->assertSame(0, $room->fresh()->isi('uang'));
+        foreach ($o as $p) {
+            $room->fresh()->aksi($p, 'siap');
+        }
+        $room = $room->fresh();
+        $this->assertSame(['malam', 2], [$room->fase, $room->isi('malam')]);
+        $s = $K::keadaan($room->id);
+        $this->assertSame([150, 100], [$s['o'][$a->id]['maks'], $s['o'][$b->id]['maks']]);
+
+        // Semua tumbang → kalah
+        $atur(function (&$s) {
+            foreach ($s['o'] as &$q) {
+                $q['mati'] = 1;
+            }
+        });
+        $this->travel(300)->milliseconds();
+        $this->assertSame('tumbang', $kirim($a)['tamat']);
+        $this->travel(4)->seconds();
+        $room->fresh()->periksa();
+        $room = $room->fresh();
+        $this->assertSame(['selesai', 'kalah'], [$room->status, $room->isi('pemenang')]);
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Malam 2');
+
+        // Malam terakhir beres = menang bareng; sendirian juga bisa main
+        [$room, $o] = $this->room('kurir', 1);
+        $this->assertNull($room->mulai());
+        $room = $room->fresh();
+        $room->forceFill(['data' => array_merge($room->data, ['malam' => 3])])->save();
+        $s = $K::keadaan($room->id);
+        $K::simpan($room->id, [...$s, 'tamat' => 'beres', 'tamat_t' => 0, 'uang' => 5]);
+        $room->fresh()->periksa();
+        $this->assertSame(['menang', [$o[0]->id]], [$room->fresh()->isi('pemenang'), $room->fresh()->isi('pemenang_ids')]);
     }
 
     public function test_pindahan_alur_lengkap(): void

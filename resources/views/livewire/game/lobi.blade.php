@@ -13,6 +13,7 @@
         'angka' => ['bg-[#14101F] text-[#F5C542]', 'text-white/70'],
         'minoritas' => ['bg-[#FF5C8A] text-white', 'text-white/80'],
         'wabah' => ['bg-[#7BC950] text-charcoal-900', 'text-charcoal-900/80'],
+        'kurir' => ['bg-[#2A1E3F] text-[#FFD86B]', 'text-white/80'],
         'kursi' => ['bg-[#5B4A9E] text-white', 'text-white/85'],
         'gugur' => ['bg-[#E8483F] text-white', 'text-white/90'],
         'galon' => ['bg-[#1C6FB8] text-white', 'text-white/90'],
@@ -29,8 +30,11 @@
     $TIM = \App\Models\GameRoom::TIM;
     $BARU = \App\Models\GameRoom::BARU;
     $urut = collect($JENIS)->sortBy(fn ($g, $kode) => ($i = array_search($kode, $BARU, true)) === false ? 99 : $i);
-    [$gameTim, $gameSendiri] = $urut->partition(fn ($g, $kode) => in_array($kode, $TIM, true));
+    $BARENG = \App\Models\GameRoom::BARENG;
+    [$gameTim, $sisanya] = $urut->partition(fn ($g, $kode) => in_array($kode, $TIM, true));
+    [$gameBareng, $gameSendiri] = $sisanya->partition(fn ($g, $kode) => in_array($kode, $BARENG, true));
     $kelompok = [
+        ['bareng', '🫂', 'Kerja sama', 'semua satu tim, lawannya gamenya', $gameBareng],
         ['tim', '🤝', 'Main tim', 'dibagi dua tim, menang bareng kalah bareng', $gameTim],
         ['sendiri', '🙋', 'Main sendiri-sendiri', 'nggak ada pembagian tim, tiap orang buat dirinya sendiri', $gameSendiri],
     ];
@@ -62,7 +66,7 @@
                                     <button type="button" wire:click="pilihJenis('{{ $kode }}')" wire:key="baru-{{ $kode }}" class="w-full flex items-center gap-3 text-left rounded-xl border-2 border-charcoal-900 bg-cream-50 hover:bg-mustard-300 px-3 py-2 transition-colors">
                                         <span class="shrink-0 w-10 h-10 rounded-lg border-2 border-charcoal-900 grid place-items-center text-2xl {{ $gaya[$kode][0] }}">{{ $JENIS[$kode][1] }}</span>
                                         <span class="flex-1 min-w-0 font-display font-extrabold leading-tight">{{ $JENIS[$kode][0] }}</span>
-                                        <span class="shrink-0 text-xs font-extrabold text-stone-600">{{ in_array($kode, $TIM, true) ? '🤝 Tim' : '🙋 Sendiri' }}</span>
+                                        <span class="shrink-0 text-xs font-extrabold text-stone-600">{{ in_array($kode, $BARENG, true) ? '🫂 Bareng' : (in_array($kode, $TIM, true) ? '🤝 Tim' : '🙋 Sendiri') }}</span>
                                     </button>
                                 </li>
                             @endforeach
