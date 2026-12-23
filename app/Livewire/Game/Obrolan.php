@@ -12,7 +12,7 @@ use Livewire\Attributes\Renderless;
 use Livewire\Component;
 
 /**
- * Chat melayang di ruangan game (dipakai Habisin! & Ular Tangga): pesan muncul sebagai gelembung lalu hilang sendiri.
+ * Chat ruangan game: kolom chat (panel) di samping game, atau chat melayang di HP buat game layar penuh.
  * Komponen terpisah dari meja supaya ringan: browser cukup tanya "ada pesan baru setelah id X?" tiap 2 detik
  * tanpa render ulang HTML. Tampilannya sama dengan chat Latihan SKD (livewire.skd.obrolan + obrolan-skd.js).
  */

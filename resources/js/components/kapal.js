@@ -63,7 +63,7 @@ const suara = {
     lubang: () => bunyi(300, 0.2, 'triangle', 0.08),
 };
 
-/** Buat kolom chat: alasan chat dikunci di Kapal Hantu (atau null kalau boleh). Sama dengan Obrolan::kunciKapal. */
+/** Buat kolom chat: alasan chat dikunci di Kapal Hantu (atau null kalau boleh). Sama dengan Obrolan::kunci. */
 window.kunciChatKapal = () => {
     const el = document.getElementById('kapal-status');
     if (! el) return null;

@@ -5,7 +5,11 @@
     $hidup = $aktif->where('hidup', true)->values();
 @endphp
 @php
-    $obrolanSamping = $saya && $room->online;
+    // Kolom chat di samping: game santai & semua lobi. Game layar penuh punya kolomnya sendiri di partial-nya.
+    $kolomChat = $saya && ! $room->online && ($room->status === 'lobi' || in_array($room->jenis, \App\Models\GameRoom::KOLOM_CHAT, true));
+    $obrolanSamping = $saya && ($room->online || $kolomChat);
+    // Kapal Hantu: lagi jalan-jalan nggak ada chat, baru muncul pas rapat
+    $chatTutup = $room->jenis === 'kapal' && $room->status === 'main' && $room->fase !== 'rapat';
     // Game papan: halaman lebih lebar di layar besar & chat jadi panel di samping papan
     $gamePapan = in_array($room->jenis, \App\Models\GameRoom::GAME_PAPAN, true) && $saya && $room->status !== 'lobi';
 @endphp
@@ -122,13 +126,17 @@
 
     </div>
         @if ($obrolanSamping)
-            <aside class="lg:sticky lg:top-28">
-                @include('livewire.game.partials.obrolan')
+            <aside @class(['lg:sticky lg:top-28', 'mt-6 lg:mt-0 lg:h-[calc(100vh-9rem)] lg:max-h-[44rem]' => $kolomChat])>
+                @if ($kolomChat)
+                    <livewire:game.obrolan :room-id="$room->id" :panel="true" :key="'obrolan-kolom-' . $room->id . '-' . $saya->id" />
+                @else
+                    @include('livewire.game.partials.obrolan')
+                @endif
             </aside>
         @endif
     </div>
-        @if ($saya && ! $room->online && in_array($room->jenis, \App\Models\GameRoom::OBROLAN_MELAYANG, true))
-            <div @class(['lg:hidden' => $gamePapan])>
+        @if ($saya && ! $obrolanSamping)
+            <div @class(['lg:hidden', 'hidden' => $chatTutup])>
                 <livewire:game.obrolan :room-id="$room->id" :key="'obrolan-' . $room->id . '-' . $saya->id" />
             </div>
         @endif

@@ -209,7 +209,8 @@
                 </p>
             </div>
         @endif
-        <div class="hidden lg:block lg:h-[calc(100vh-17rem)] lg:min-h-[18rem]">
+        {{-- Chat cuma muncul pas rapat (dan habis game) --}}
+        <div @class(['hidden lg:h-[calc(100vh-17rem)] lg:min-h-[18rem]', 'lg:block' => $selesai || $fase === 'rapat'])>
             <livewire:game.obrolan :room-id="$room->id" :panel="true" :key="'obrolan-panel-' . $room->id . '-' . $saya->id" />
         </div>
     </div>

@@ -637,7 +637,7 @@ class GameKumpulTest extends TestCase
         $chat->call('kirim', '  Awas   +4! 💥 ');
         $this->assertSame('Awas +4! 💥', $chat->call('ambil', 0)->effects['returns'][0][0]['isi']);
 
-        // Penyusup biasa (nggak online) juga pakai chat melayang
+        // Penyusup biasa (nggak online) juga punya chat
         [$lain] = $this->room('penyusup', 3);
         session(["game.pemain.{$lain->id}" => $lain->pemain()->first()->id]);
         Livewire::test(Main::class, ['room' => $lain])->assertSeeLivewire(\App\Livewire\Game\Obrolan::class);
@@ -2595,7 +2595,7 @@ class GameKumpulTest extends TestCase
         foreach (array_keys(GameRoom::JENIS) as $jenis) {
             [$room, $o] = $this->room($jenis, 5);
             $room->mulai();
-            $this->lihatSebagai($room, $o[0])->assertOk()->assertSeeLivewire($O);
+            $this->lihatSebagai($room, $o[0])->assertOk()->assertSeeLivewire($O)->assertSee('Obrolan room');
             $this->assertArrayHasKey($jenis, $O::CEPAT, "$jenis belum punya tombol chat cepat");
         }
 
