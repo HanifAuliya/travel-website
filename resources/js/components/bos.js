@@ -6,7 +6,7 @@ export default function ketahuanBos(cfg) {
     const diKetik = (e) => e.target.closest?.('input, textarea, [contenteditable]');
 
     return {
-        muat: true, gagal: false, fase: cfg.fase, sisa: 0, mode: 'aman', pesan: '', nada: 'info', aktif: null, kedip: false,
+        muat: true, gagal: false, fase: cfg.fase, sisa: 0, mode: 'aman', dekat: false, pesan: '', nada: 'info', aktif: null, kedip: false,
         bank: 0, tangkap: 0, berisik: 0, dimarahi: 0, tunggu: {},
 
         async init() {
@@ -30,6 +30,7 @@ export default function ketahuanBos(cfg) {
                 if (selesai) return;
                 dunia = buatDunia(this.$refs.kanvas, cfg, {
                     keadaan: (k) => { this.bank = k.bank; this.tangkap = k.tangkap; this.berisik = k.berisik; this._siap = k.siap; this._marah = k.marah; },
+                    dekat: (d) => (this.dekat = d), // bos lagi di mejanya (kamera dekat)
                     tatap: (mode) => (this.mode = mode),
                     pesan: (teks, nada) => this.beri(teks, nada),
                     ketahuan: (saya) => { if (! saya) return; this.aktif = null; this.kedip = true; clearTimeout(tKilat); tKilat = setTimeout(() => (this.kedip = false), 700); },

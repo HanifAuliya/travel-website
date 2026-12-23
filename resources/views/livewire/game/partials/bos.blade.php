@@ -30,7 +30,7 @@
         ['❗', 'Tanda seru = bos mulai gerak, layar jadi kuning. Bisa beneran nengok, bisa cuma pura-pura!'],
         ['👀', 'Layar merah = bos lihat. Yang masih santai kena marah di depan semua orang: poin yang belum aman hangus, −' . $U::DENDA . ', dan ' . $U::LAMA_MARAH . ' detik nggak bisa ngapa-ngapain.'],
         ['🗞️', 'Lempar kertas ke temen yang santainya paling lama. Dia kaget dan telat ' . (int) $U::KAGET . ' detik balik kerja 😈'],
-        ['😤', 'Kalau kamu bosnya: kamu menghadap tembok dan cuma bisa dengar seberapa berisik kantornya. Pakai Tengok, Kilat (lebih cepat), atau Pura-pura buat bikin mereka panik.'],
+        ['😤', 'Kalau kamu bosnya: kamu kerja membelakangi mereka. Mereka cuma kelihatan bayangannya, tapi kamu bisa dengar seberapa berisik kantornya. Pakai Tengok, Kilat (lebih cepat), atau Pura-pura buat bikin mereka panik.'],
         ['🏆', 'Setelah ' . ($U::WAKTU_KERJA / 60) . ' menit, karyawan dengan poin santai terbanyak menang. Kecuali bosnya nangkep minimal ' . $target . ' kali: bosnya yang menang.'],
     ];
 @endphp
@@ -129,14 +129,14 @@
             <div class="absolute inset-0"><canvas x-ref="kanvas" class="block w-full h-full" aria-label="Kantor 3D"></canvas></div>
 
             @if ($sayaBos)
-                {{-- Bos menghadap tembok: tirai kebuka cuma pas dia menoleh --}}
-                <div class="tirai-bos" :class="(mode === 'lihat' || fase === 'siap') && 'buka'" aria-hidden="true">@for ($i = 0; $i < 12; $i++)<i style="--i: {{ $i }}"></i>@endfor</div>
-                <div x-show="fase === 'kerja' && mode !== 'lihat'" x-transition.opacity class="absolute inset-x-4 top-[30%] text-center pointer-events-none">
-                    <p class="font-display font-extrabold text-2xl sm:text-3xl text-white">Kamu lagi menghadap tembok</p>
-                    <div class="mt-4 mx-auto max-w-xs rounded-2xl bg-white border-2 border-charcoal-900 p-3 text-charcoal-900">
-                        <p class="text-sm font-extrabold">👂 Suara mencurigakan</p>
-                        <div class="mt-2 h-5 rounded-full border-2 border-charcoal-900 bg-stone-200 overflow-hidden"><div class="h-full transition-all duration-300" :class="berisik > .6 ? 'bg-[#E8483F]' : berisik > .3 ? 'bg-[#F2A900]' : 'bg-[#46A05A]'" :style="`width: ${Math.max(4, berisik * 100)}%`"></div></div>
-                        <p class="mt-1 text-xs font-bold" x-text="berisik > .6 ? 'Rame banget, ada yang ngorok?' : berisik > .3 ? 'Kok kayak ada yang ngunyah…' : berisik > 0 ? 'Ada yang cekikikan' : 'Sunyi. Terlalu sunyi…'"></p>
+                {{-- Bos kerja di mejanya; karyawan di belakang cuma bayangan sampai dia menoleh --}}
+                <div x-show="fase === 'kerja' && dekat" x-transition.opacity.duration.500ms class="absolute bottom-32 inset-x-3 flex justify-center pointer-events-none">
+                    <div class="w-full max-w-sm rounded-2xl bg-white border-2 border-charcoal-900 px-3 py-2 text-charcoal-900">
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm font-extrabold whitespace-nowrap">👂 Di belakang</span>
+                            <div class="flex-1 h-4 rounded-full border-2 border-charcoal-900 bg-stone-200 overflow-hidden"><div class="h-full transition-all duration-300" :class="berisik > .6 ? 'bg-[#E8483F]' : berisik > .3 ? 'bg-[#F2A900]' : 'bg-[#46A05A]'" :style="`width: ${Math.max(4, berisik * 100)}%`"></div></div>
+                        </div>
+                        <p class="mt-0.5 text-xs font-bold text-center" x-text="berisik > .6 ? 'Rame banget, ada yang ngorok?' : berisik > .3 ? 'Kok kayak ada yang ngunyah…' : berisik > 0 ? 'Ada yang cekikikan' : 'Sunyi. Terlalu sunyi…'"></p>
                     </div>
                 </div>
             @endif
@@ -145,7 +145,7 @@
             {{-- Atas: keadaan bos, waktu, skor --}}
             <div class="absolute top-2 sm:top-3 inset-x-2 sm:inset-x-3 flex items-start justify-between gap-2 pointer-events-none">
                 <div class="rounded-2xl border-2 border-charcoal-900 px-2.5 sm:px-3 py-1.5 font-display font-extrabold text-sm sm:text-lg whitespace-nowrap transition-colors" :class="{ 'bg-[#8CE99A] text-charcoal-900': mode === 'aman', 'bg-[#FFD12E] text-charcoal-900': mode === 'awas', 'bg-[#E8483F] text-white': mode === 'lihat' }"
-                     x-text="mode === 'lihat' ? '👀 BOS LIHAT!' : mode === 'awas' ? '❗ Bos gerak!' : '😌 Aman'"></div>
+                     x-text="{{ $sayaBos ? "mode === 'lihat' ? '👀 Kelihatan semua!' : mode === 'awas' ? '🙄 Balik badan…' : '⌨️ Pura-pura sibuk'" : "mode === 'lihat' ? '👀 BOS LIHAT!' : mode === 'awas' ? '❗ Bos gerak!' : '😌 Aman'" }}"></div>
                 <div class="flex items-stretch rounded-2xl border-2 border-charcoal-900 overflow-hidden text-white font-display font-extrabold tabular-nums shrink-0">
                     <div class="px-2 sm:px-3 py-1.5 text-base sm:text-xl" :class="sisa <= 20 && fase === 'kerja' ? 'bg-[#FFD666] text-charcoal-900' : 'bg-charcoal-900'" x-text="`${Math.floor(sisa / 60)}:${String(sisa % 60).padStart(2, '0')}`" aria-label="Sisa waktu"></div>
                     @if ($bos)<div class="bg-[#C8443C] px-2 sm:px-3 py-1.5 text-base sm:text-xl" aria-label="Tangkapan bos">😤 <span x-text="tangkap"></span>/{{ $target }}</div>@endif
@@ -153,7 +153,7 @@
                 </div>
             </div>
 
-            <div class="absolute bottom-32 inset-x-3 text-center pointer-events-none">
+            <div class="absolute inset-x-3 text-center pointer-events-none" :class="dekat ? 'bottom-52' : 'bottom-32'">
                 <template x-if="pesan"><div class="pesan-umpet inline-block rounded-2xl border-2 border-charcoal-900 px-4 py-2 font-display font-extrabold text-base sm:text-lg text-charcoal-900" :class="{ 'bg-[#8CE99A]': nada === 'bagus', 'bg-[#FF9D92]': nada === 'jelek', 'bg-white': nada === 'info' }" x-text="pesan"></div></template>
             </div>
 

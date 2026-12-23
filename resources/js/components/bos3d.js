@@ -38,7 +38,9 @@ export function buatDunia(kanvas, cfg, hook) {
     scene.add(langit, matahari);
     const kamera = new THREE.PerspectiveCamera(34, 1, 0.1, 120);
     const bahan = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.55, metalness: 0.04 });
-    const mesh = (geo, mat = bahan) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; return m; };
+    const bahanOrang = bahan.clone(); // karyawan & mejanya: di layar bos digelapin jadi bayangan
+    let bahanKini = bahan;
+    const mesh = (geo, mat = bahanKini) => { const m = new THREE.Mesh(geo, mat); m.castShadow = m.receiveShadow = true; return m; };
     const rakit = (f) => { const r = new Rakit(); f(r); return mesh(r.jadi()); };
     const kartu = (w, h, lukis, lebar, depan = true) => {
         const c = document.createElement('canvas');
@@ -86,12 +88,18 @@ export function buatDunia(kanvas, cfg, hook) {
     const zBelakang = ZB - 1.7;
     lantai(60, 60, 0, -0.01, 0, ['kayu', '#E5B780', '#D6A268'], 3);
     lantai(lebarR * 1.55, (baris - 1) * JZ + 3.4, 0, 0.01, -(baris - 1) * JZ / 2 + 0.3, ['karpet', '#8CC9C1', '#7ABBB2'], 3);
-    scene.add(rakit((r) => {
+    const belakang = new THREE.Group(), depanR = new THREE.Group();
+    scene.add(belakang, depanR);
+    belakang.add(rakit((r) => {
         const L = 30;
         r.k(L * 2, 5.2, 0.3, '#FFF1DC', 0, 0, zBelakang - 0.15, 0.02).k(L * 2, 0.35, 0.36, '#B5794A', 0, 0, zBelakang - 0.12, 0.03).k(L * 2, 1.0, 0.33, '#F7C98F', 0, 0.3, zBelakang - 0.14, 0.02);
+    }));
+    scene.add(rakit((r) => {
         // Panggung bos + karpet merah
         r.k(5.2, TB, 3.1, '#A9713F', 0, 0, ZB - 0.1, 0.06).k(4.9, 0.03, 2.8, '#C8443C', 0, TB - 0.01, ZB - 0.1, 0.01).k(2.2, TB / 2, 0.5, '#C98B52', 0, 0, ZB + 1.65, 0.04);
         [-1, 1].forEach((s) => { r.t(0.05, 0.05, 0.9, '#F5C542', s * 2.45, TB, ZB + 1.3).b(0.09, '#F5C542', s * 2.45, TB + 0.95, ZB + 1.3); });
+    }));
+    belakang.add(rakit((r) => {
         // Papan target, jam, poster di dinding belakang
         const y = 2.3;
         [-1, 1].forEach((s) => { // jendela besar
@@ -112,11 +120,19 @@ export function buatDunia(kanvas, cfg, hook) {
         poster.material.map = new THREE.CanvasTexture(c); poster.material.map.colorSpace = THREE.SRGBColorSpace;
     }
     poster.position.set(0, 3.2, zBelakang + 0.135);
-    scene.add(poster);
+    belakang.add(poster);
+    // Tembok seberang: cuma kelihatan dari meja bos
+    const zDepan = 4.6;
+    if (cfg.sayaBos) depanR.add(rakit((r) => {
+        r.k(60, 5.6, 0.3, '#FFF1DC', 0, 0, zDepan, 0.02).k(60, 1.0, 0.33, '#F7C98F', 0, 0.3, zDepan - 0.02, 0.02).k(60, 0.3, 0.36, '#B5794A', 0, 0, zDepan - 0.03, 0.02);
+        r.k(1.7, 3.0, 0.1, '#8F5C36', 0, 0, zDepan - 0.2, 0.03).k(1.4, 2.8, 0.08, '#B5794A', 0, 0, zDepan - 0.26, 0.03).k(0.9, 0.9, 0.05, '#BFEAFF', 0, 1.6, zDepan - 0.31, 0.02).b(0.08, '#F5C542', -0.52, 1.25, zDepan - 0.36);
+        [-1, 1].forEach((s) => { const x = s * 4; r.k(3.2, 1.9, 0.1, P, x, 1.9, zDepan - 0.2, 0.04).k(3.0, 1.7, 0.06, '#BFEAFF', x, 2, zDepan - 0.25, 0.02).k(0.08, 1.8, 0.08, P, x, 1.95, zDepan - 0.28, 0.02); });
+    }));
     const taruh = (j, x, z, a = 0, s = 1, y = 0) => { const m = mesh(model(j)); m.position.set(x, y, z); m.rotation.y = a; m.scale.setScalar(s); scene.add(m); return m; };
+    const taruhB = (...q) => belakang.add(taruh(...q));
     taruh('tanaman', -2.1, ZB - 1.1, 0, 1.1, TB); taruh('tanaman', 2.1, ZB - 1.1, 1, 1.1, TB);
-    taruh('dispenser', -3.4, zBelakang + 0.6, 0.2, 1.15); taruh('printer', 3.4, zBelakang + 0.7, -0.25, 1.1);
-    taruh('rak', -5.4, zBelakang + 0.5); taruh('rak', 5.4, zBelakang + 0.5);
+    taruhB('dispenser', -3.4, zBelakang + 0.6, 0.2, 1.15); taruhB('printer', 3.4, zBelakang + 0.7, -0.25, 1.1);
+    taruhB('rak', -5.4, zBelakang + 0.5); taruhB('rak', 5.4, zBelakang + 0.5);
     [[-1, 0.6], [1, 0.6], [-1, -(baris - 1) * JZ], [1, -(baris - 1) * JZ]].forEach(([s, z], i) => taruh(i % 2 ? 'tanaman' : 'laci', s * (lebarR + 0.2), z, -s * 0.5, 1.1));
 
     // ---------------------------------------------------------------- wajah
@@ -148,6 +164,7 @@ export function buatDunia(kanvas, cfg, hook) {
     const kertas = new Rakit().k(0.34, 0.02, 0.26, P, 0, 0, 0, 0.004).k(0.22, 0.004, 0.02, '#8FB8D8', 0, 0.02, -0.05, 0.001).k(0.22, 0.004, 0.02, '#8FB8D8', 0, 0.02, 0.02, 0.001).jadi();
     const bola = new THREE.IcosahedronGeometry(0.11, 0);
     const orang = {};
+    bahanKini = bahanOrang;
     ids.forEach((id, i) => {
         const o = cfg.orang[id] ?? { nama: '…', emoji: '👤' };
         const [x, z] = tempat[i], warna = WARNA[i % WARNA.length], g = new THREE.Group();
@@ -169,6 +186,7 @@ export function buatDunia(kanvas, cfg, hook) {
         scene.add(g, muka, nama, saku);
         orang[id] = { id, o, g, bdn, kursi, lp, kt, tgn, alat, sp, muka, nama, saku, x, z, warna, jadi: { hp: 0, ngemil: 0, tidur: 0, marah: 0 }, akt: null, sejak: 0, bank: 0, marah: 0, kaget: 0, lambat: 0, tunda: 0.15 + i * 0.07, tik: 0 };
     });
+    bahanKini = bahan;
     const me = orang[cfg.saya] ?? null;
     if (me) {
         const cincin = new THREE.Mesh(new THREE.RingGeometry(1.0, 1.1, 40), new THREE.MeshBasicMaterial({ color: '#FFFFFF', transparent: true, opacity: 0.9, toneMapped: false }));
@@ -241,6 +259,7 @@ export function buatDunia(kanvas, cfg, hook) {
     const lemparan = [];
 
     // ---------------------------------------------------------------- keadaan & kejadian
+    let t = 0;
     let st = null, selisihJam, nomor = null, guncang = 0, zum = 0, tertegur = null, tahan = null, tahanSejak = 0, harusLepas = false;
     const kini = () => performance.now() / 1000 + (selisihJam ?? 0);
     const kejadian = (k) => {
@@ -336,7 +355,7 @@ export function buatDunia(kanvas, cfg, hook) {
         const akt = o === me ? tahan : o.sAkt && ! (o.sSelesai && jam > o.sSelesai - 0.15) ? o.sAkt : null;
         const dimarahi = jam < o.marah;
         if (akt && akt !== o.akt) o.sejak = o === me ? tahanSejak : o.sSejak;
-        if (akt !== o.akt && ! akt && ! dimarahi) o.gugup = 1;
+        if (akt !== o.akt && ! akt && ! dimarahi && ! (cfg.sayaBos && lihat !== 'lihat')) o.gugup = 1;
         o.akt = akt;
         o.gugup = Math.max(0, (o.gugup ?? 0) - dt * 1.6);
         o.kaget = Math.max(0, o.kaget - dt);
@@ -359,7 +378,8 @@ export function buatDunia(kanvas, cfg, hook) {
         o.muka.material.rotation = -tidur * 1.15 + goyang * 1.5 + marah * Math.sin(t * 30) * 0.08;
         const sk = 0.86 * muncul;
         o.muka.scale.set(sk * (1 - marah * 0.12) * (1 + ngemil * kunyah * 0.035), sk * (1 - marah * 0.2) * (1 - ngemil * kunyah * 0.035), 1);
-        o.muka.material.color.setRGB(1, 1 - marah * 0.4, 1 - marah * 0.45);
+        o.muka.material.color.setRGB(1, 1 - marah * 0.4, 1 - marah * 0.45).multiplyScalar(1 - gelap * 0.9);
+        o.nama.material.opacity = 1 - gelap;
         // Alat santai: muncul dari bawah meja
         const alat = o.alat;
         alat.hp.visible = hp > 0.02; alat.hp.position.set(0.3 + goyang, campur(0.6, 1.24, hp), 0.12); alat.hp.rotation.set(-0.25, 0.35, 0.12 + goyang); alat.hp.scale.setScalar(Math.max(0.01, hp) * 1.15);
@@ -400,12 +420,34 @@ export function buatDunia(kanvas, cfg, hook) {
         }
         o.nama.scale.set(1.5 * muncul, 0.375 * muncul, 1);
     };
-    let aBos = Math.PI, merah = 0, layar = '';
-    const gambarBos = (jam, dt) => {
+    // Layar bos: `pandang` 0 = menghadap meja, 1 = menghadap karyawan. Naiknya ngikut server, turunnya pelan biar nggak ketutup mendadak.
+    let aBos = Math.PI, merah = 0, layar = '', pandang = 1, tPandang = 0, tahanLihat = 0, gelap = 0, tBunyi = 0, dekat = false;
+    const aturPandang = (putar, mode, dt) => {
+        tPandang += dt;
+        if (mode === 'lihat') tahanLihat = tPandang + 0.6;
+        if (tertegur && tertegur.umur < 2.7) tahanLihat = Math.max(tahanLihat, tPandang + 0.3); // omelannya ditonton sampai habis
+        const mau = st?.mulai ? putar : 1;
+        if (mau >= pandang) pandang = mau;
+        else if (tPandang > tahanLihat) pandang = Math.max(mau, pandang - dt * 0.85);
+        const gelapKe = st?.mulai && mode !== 'lihat' && tPandang > tahanLihat - 0.45 ? 1 : 0;
+        gelap += (gelapKe - gelap) * (1 - Math.exp(-dt * (gelapKe ? 4 : 16)));
+        bahanOrang.color.setRGB(1 - gelap * 0.88, 1 - gelap * 0.9, 1 - gelap * 0.8);
+        bahanOrang.envMapIntensity = 1 - gelap * 0.9;
+        // Bunyi mencurigakan dari belakang: cuma seberapa rame, bukan siapa
+        tBunyi -= dt;
+        if (tBunyi <= 0 && gelap > 0.8 && pandang < 0.1 && st.berisik > 0) {
+            const b = st.berisik, sisi = Math.random() < 0.5 ? -1 : 1, daftar = b > 0.6 ? ['Zzz…', 'Grook!', 'Kriuk'] : b > 0.3 ? ['Kriuk', 'Slurp!', 'Hihihi'] : ['Hihihi', 'Klik klik'];
+            tBunyi = 1.5 - b * 0.9;
+            terbang(tulisan(daftar[Math.floor(Math.random() * daftar.length)], b > 0.6 ? '#D93A2B' : b > 0.3 ? '#C26A00' : '#3B7F4B', 1.25), sisi * (0.95 + Math.random() * 0.25), TB + 1.7 + Math.random() * 0.7, ZB, { vx: sisi * 0.12, vy: 0.45, lama: 1.5, goyang: 0.05 });
+        }
+    };
+    const kamPutar = () => (! cfg.sayaBos ? 1 : tenang ? (pandang > 0.6 ? 1 : 0) : halus(jepit((pandang - 0.42) / 0.58, 0, 1))); // badan muter duluan, kamera nyusul
+    const gambarBos = (jam, dt, asli) => {
         const [putar, mode] = tatapan(jam);
-        const tujuan = Math.PI * (1 - putar);
+        if (cfg.sayaBos) aturPandang(putar, mode, Math.min(0.25, asli)); // waktu asli: di HP lambat pun baliknya nggak telat
+        const tujuan = Math.PI * (1 - (cfg.sayaBos ? pandang : putar));
         aBos += (tujuan - aBos) * (1 - Math.exp(-dt * 30));
-        const lihat = mode === 'lihat', depan = Math.cos(aBos), geram = tertegur && tertegur.umur < 2.6 ? 1 : 0;
+        const lihat = mode === 'lihat', depan = Math.cos(aBos - Math.atan2(kamera.position.x, kamera.position.z - ZB)), geram = tertegur && tertegur.umur < 2.6 ? 1 : 0;
         const lompat = geram ? Math.abs(Math.sin(t * 13)) * 0.16 : mode === 'awas' ? Math.abs(Math.sin(t * 20)) * 0.03 : 0;
         bos.rotation.y = aBos;
         bos.position.y = TB;
@@ -416,6 +458,9 @@ export function buatDunia(kanvas, cfg, hook) {
         mukaBos.visible = depan > 0.05;
         v3.set(Math.sin(aBos) * 0.34, TB + yk, ZB + Math.cos(aBos) * 0.34);
         mukaBos.position.copy(v3);
+        const curiga = cfg.sayaBos && ! lihat && pandang < 0.1 ? st?.berisik ?? 0 : 0;
+        mukaBos.material.rotation = curiga > 0.2 ? Math.sin(t * 2.4) * 0.16 * curiga : 0;
+        namaBos.visible = ! cfg.sayaBos || kamPutar() > 0.6;
         const u = 1.08 * (lihat ? 1.12 + Math.sin(t * 9) * 0.02 : 1);
         mukaBos.scale.set(u * jepit(depan * 1.25, 0.05, 1), u, 1);
         mukaBos.material.color.setRGB(1, 1 - (geram ? 0.35 : 0), 1 - (geram ? 0.4 : 0));
@@ -425,18 +470,19 @@ export function buatDunia(kanvas, cfg, hook) {
         kipas.scale.setScalar(0.4 + merah * 0.6);
         langit.intensity = 0.95 - merah * 0.3; matahari.intensity = 2.1 - merah * 0.7;
         langit.color.setRGB(1, 1 - merah * 0.22, 1 - merah * 0.25);
-        tanda.awas.visible = mode === 'awas'; tanda.lihat.visible = lihat && ! geram;
+        tanda.awas.visible = mode === 'awas' && kamPutar() > 0.6; tanda.lihat.visible = lihat && ! geram;
         const yt = TB + 3.0 + Math.abs(Math.sin(t * 10)) * 0.1;
         tanda.awas.position.set(0, yt, ZB); tanda.lihat.position.set(0, yt, ZB);
         if (geram && Math.random() < dt * 16) [-1, 1].forEach((s) => sembur(1, s * 0.5, TB + 2.1, ZB, { warna: ['#FFFFFF', '#FFD9D2'], kec: 1.2, naik: 1.6, umur: 0.6, besar: 0.22 }));
         if (tertegur) {
             tertegur.umur += dt;
             const q = tertegur.umur, m = membal(q / 0.35) * jepit((3 - q) * 4, 0, 1);
-            omelan.visible = m > 0.01; omelan.position.set(0, TB + 3.25, ZB + 0.3); omelan.scale.set(3.1 * m, 3.1 * m * 160 / 512, 1); omelan.material.rotation = q < 1.6 ? Math.sin(t * 34) * 0.025 : 0;
+            omelan.visible = m > 0.01 && kamPutar() > 0.6; omelan.position.set(0, TB + 3.25, ZB + 0.3); omelan.scale.set(3.1 * m, 3.1 * m * 160 / 512, 1); omelan.material.rotation = q < 1.6 ? Math.sin(t * 34) * 0.025 : 0;
             sorot.position.set(tertegur.p.x, 1.8, tertegur.p.z); sorot.material.opacity = 0.34 * m;
             if (q > 3) { tertegur = null; omelan.visible = false; sorot.material.opacity = 0; }
         }
         if (mode !== layar) { layar = mode; hook.tatap(mode); }
+        if (cfg.sayaBos && dekat !== kamPutar() < 0.3) { dekat = ! dekat; hook.dekat(dekat); }
         return mode;
     };
 
@@ -447,6 +493,20 @@ export function buatDunia(kanvas, cfg, hook) {
     let jarak = 14, geserY = 0;
     const tengahZ = ZB / 2 + 0.2, arah = new THREE.Vector3(0, tegak ? 0.74 : 0.52, 1).normalize();
     const pasang = (d) => { kamera.position.set(arah.x * d, 1 + arah.y * d, tengahZ + arah.z * d); kamera.lookAt(0, 1, tengahZ); kamera.updateMatrixWorld(); };
+    /** Kamera memutari bos: dari depan mejanya (layar bos) sampai pandangan seluruh kantor. */
+    const pasangKamera = (kali = 1) => {
+        const f = kamPutar(), w = induk.clientWidth, h = induk.clientHeight, d = Math.max(6.2, 3.3 / (0.611 * kamera.aspect));
+        pasang(jarak * kali);
+        const { x, y, z } = kamera.position;
+        if (f < 1) {
+            const a = Math.PI * (1 - f), r = campur(d, z - ZB, f);
+            kamera.position.set(x + Math.sin(a) * r + (1 - f) * 0.5, campur(TB + 2.9, y, f), ZB + Math.cos(a) * r);
+            kamera.lookAt(0, campur(TB + 1.55, 1, f), campur(ZB + 0.3, tengahZ, f));
+        }
+        kamera.setViewOffset(w, h, 0, campur(tegak ? 75 : 45, -geserY, f), w, h);
+        belakang.visible = kamera.position.z > zBelakang;
+        depanR.visible = kamera.position.z < zDepan;
+    };
     const ukur = () => {
         const w = induk.clientWidth, h = induk.clientHeight;
         if (! w || ! h) return;
@@ -462,22 +522,21 @@ export function buatDunia(kanvas, cfg, hook) {
             titikMuat.forEach((q) => { v3.set(...q).project(kamera); x = Math.max(x, Math.abs(v3.x)); y1 = Math.max(y1, v3.y); y2 = Math.min(y2, v3.y); });
             if (x < 0.97 && y1 - y2 < atas - bawah) { geserY = ((y1 + y2) / 2 - (atas + bawah) / 2) * h / 2; break; }
         }
-        kamera.setViewOffset(w, h, 0, -geserY, w, h);
-        pasang(jarak);
+        pasangKamera();
         renderer.render(scene, kamera); // setSize mengosongkan kanvas: jangan sampai kelihatan kosong
     };
     const pengukur = new ResizeObserver(ukur);
     pengukur.observe(induk);
     ukur();
 
-    let t = 0, lalu = performance.now(), raf = 0, lambat = 0, hitung = 0;
+    let lalu = performance.now(), raf = 0, lambat = 0, hitung = 0;
     const langkah = (jamKini) => {
         if (mati) return;
         raf = requestAnimationFrame(langkah);
         const asli = (jamKini - lalu) / 1000, dt = Math.min(0.05, Math.max(0.001, asli));
         lalu = jamKini;
         t += dt;
-        const jam = kini(), mode = gambarBos(jam, dt);
+        const jam = kini(), mode = gambarBos(jam, dt, asli);
         Object.values(orang).forEach((o) => gambarOrang(o, jam, dt, mode));
         for (let i = lemparan.length - 1; i >= 0; i--) {
             const q = lemparan[i], p = (q.umur += dt) / 0.6;
@@ -493,7 +552,7 @@ export function buatDunia(kanvas, cfg, hook) {
         gerakButir(dt);
         guncang *= Math.exp(-dt * 6); zum *= Math.exp(-dt * 1.4);
         const masuk = 1 - halus(jepit((t - 0.2) / 1.5, 0, 1));
-        pasang(jarak * (1 + masuk * 0.7 - zum * 0.05));
+        pasangKamera(1 + masuk * 0.7 - zum * 0.05);
         kamera.position.x += Math.sin(t * 71) * guncang * 0.35; kamera.position.y += Math.sin(t * 83) * guncang * 0.25;
         renderer.render(scene, kamera);
         if (t > 3 && asli < 0.2) {
@@ -514,7 +573,7 @@ export function buatDunia(kanvas, cfg, hook) {
             pengukur.disconnect();
             scene.traverse((o) => { o.geometry?.dispose(); [o.material].flat().forEach((m) => { m?.map?.dispose(); m?.dispose(); }); });
             Object.values(simpanEmoji).forEach((m) => m.dispose());
-            suasana.dispose(); pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss();
+            bahanOrang.dispose(); suasana.dispose(); pmrem.dispose(); renderer.dispose(); renderer.forceContextLoss();
         },
     };
 }
