@@ -3,10 +3,11 @@
     $K = \App\Support\Game\Kapal::class;
     $semua = [...array_map(fn ($r) => array_slice($r, 1), $K::RUANG), ...$K::LORONG];
     $P = $K::peta();
+    $mata = $K::pandang($room) === 'mata';
 @endphp
 <div class="absolute inset-0 overflow-clip select-none touch-none laut-kapal" x-ref="layar">
     {{-- ===== DUNIA ===== --}}
-    <div class="dunia-kapal absolute left-0 top-0 origin-top-left will-change-transform" x-ref="dunia" style="width: {{ $P['lebar'] }}px; height: {{ $P['tinggi'] }}px">
+    <div @class(['dunia-kapal absolute left-0 top-0 origin-top-left will-change-transform', 'hidden' => $mata]) x-ref="dunia" style="width: {{ $P['lebar'] }}px; height: {{ $P['tinggi'] }}px">
         {{-- Digambar pakai ukuran dasar, lalu diperbesar SKALA --}}
         <svg viewBox="0 0 {{ $K::LEBAR }} {{ $K::TINGGI }}" width="{{ $P['lebar'] }}" height="{{ $P['tinggi'] }}" class="absolute inset-0" aria-hidden="true">
             <defs>
@@ -130,9 +131,35 @@
     {{-- ===== GELAP (jarak pandang) ===== --}}
     <div class="pandang-kapal absolute inset-0 pointer-events-none" x-ref="pandang"></div>
 
+    {{-- ===== MATA SENDIRI (3D): resources/js/components/kapal3d.js ===== --}}
+    @if ($mata)
+        <canvas x-ref="kanvas3d" class="absolute inset-0 w-full h-full block"></canvas>
+        <div x-show="! siap3d" class="absolute inset-0 grid place-items-center bg-[#0A1526] text-white font-display font-extrabold pointer-events-none">⛵ Naik ke kapal…</div>
+        {{-- Tepi menyala: ada langkah kaki dekat yang nggak kelihatan --}}
+        <div x-ref="dekat_kiri" class="absolute inset-y-0 left-0 w-20 pointer-events-none flex items-center pl-2 text-2xl transition-opacity" style="opacity: 0; background: linear-gradient(90deg, rgba(255,214,90,.55), transparent)">👣</div>
+        <div x-ref="dekat_kanan" class="absolute inset-y-0 right-0 w-20 pointer-events-none flex items-center justify-end pr-2 text-2xl transition-opacity" style="opacity: 0; background: linear-gradient(270deg, rgba(255,214,90,.55), transparent)">👣</div>
+        <div x-ref="dekat_belakang" class="absolute inset-x-0 bottom-0 h-20 pointer-events-none flex items-end justify-center pb-1 text-2xl transition-opacity" style="opacity: 0; background: linear-gradient(0deg, rgba(255,214,90,.55), transparent)">👣</div>
+        <div class="absolute left-1/2 top-1/2 w-2 h-2 -ml-1 -mt-1 rounded-full pointer-events-none border border-black/50" :class="targetBunuh && ! jedaBunuh ? 'bg-[#FF4D4D] scale-150' : (bisaPakai || mayatDekat ? 'bg-[#F5B700] scale-150' : 'bg-white/80')" x-show="hidup && fase === 'jalan'"></div>
+        <div class="absolute right-2 top-16 z-10 pointer-events-none text-right" x-show="fase === 'jalan' && ! peta">
+            <canvas x-ref="petaKecil" width="240" height="200" class="w-[7.5rem] h-[6.25rem] sm:w-40 sm:h-[8.35rem] rounded-xl bg-[#0E2A47]/75 border-2 border-white/40"></canvas>
+            <div class="mt-1 inline-block rounded-lg bg-black/60 text-white text-[11px] font-extrabold px-2 py-0.5" x-text="'📍 ' + ruangKini"></div>
+        </div>
+        <div class="absolute left-1/2 -translate-x-1/2 bottom-[9.5rem] lg:bottom-5 z-10 pointer-events-none" x-show="tujuan && fase === 'jalan' && ! mini">
+            <div class="flex items-center gap-2 rounded-full pl-1.5 pr-3 py-1 text-white text-xs font-extrabold whitespace-nowrap" :class="tujuan?.bahaya ? 'bg-[#E5484D]' : 'bg-black/60'">
+                <span class="w-7 h-7 rounded-full bg-[#F5B700] text-charcoal-900 grid place-items-center text-base leading-none" :style="`transform: rotate(${tujuan?.putar ?? 0}deg)`">⬆</span>
+                <span x-text="(tujuan?.nama ?? '') + ' · ' + (tujuan?.jauh ?? 0) + ' m'"></span>
+            </div>
+        </div>
+        <div class="absolute left-1/2 -translate-x-1/2 top-[45%] z-10 lg:hidden pointer-events-none rounded-full bg-black/70 text-white text-sm font-extrabold px-4 py-2 whitespace-nowrap animate-pulse" x-show="! sudahNengok && siap3d && fase === 'jalan' && ! mini && ! peta && ! spanduk">👆 Geser layar buat nengok</div>
+        <div class="absolute left-1/2 -translate-x-1/2 top-3 z-10 hidden lg:block pointer-events-none rounded-full bg-black/60 text-white text-xs font-extrabold px-3 py-1.5" x-show="! terkunci && siap3d && fase === 'jalan' && ! mini && ! peta && ! pilihLubang">🖱️ Klik layar buat nengok pakai mouse</div>
+    @endif
+
     {{-- ===== HUD ===== --}}
-    <div class="absolute left-2 top-2 z-10 max-w-[13rem] rounded-2xl bg-black/55 backdrop-blur-sm text-white px-3 py-2 text-[11px] font-bold leading-snug" x-show="! peta">
+    <div class="absolute left-2 top-2 z-10 {{ $mata ? 'max-w-[11rem] sm:max-w-[13rem]' : 'max-w-[13rem]' }} rounded-2xl bg-black/55 backdrop-blur-sm text-white px-3 py-2 text-[11px] font-bold leading-snug" x-show="! peta">
         <div class="font-display font-extrabold text-xs mb-1" x-text="! hidup ? '👻 Kamu hantu' : (penyusup ? '🗡️ Tugas palsu (pura-pura aja)' : '📋 Tugasmu')"></div>
+        @if ($mata && $sayaPenyusup && ($temanku = collect($data['penyusup'])->reject(fn ($i) => $i === $saya->id))->isNotEmpty())
+            <p class="text-[#FF8A8A]">Temen penyusup: {{ $temanku->map($namaDari)->join(', ') }}</p>
+        @endif
         <p x-show="! hidup" class="text-white/80">Tinggal mantau aja: jalan tembus dinding & lihat semua kejadian. Jangan bocorin ke yang masih hidup ya 🤫</p>
         <template x-for="t in hidup ? daftarTugas : []" :key="t.k">
             <div :class="t.beres ? 'text-[#7EE0A6] line-through opacity-80' : ''"><span x-text="t.ruang"></span>: <span x-text="t.nama"></span></div>
@@ -171,7 +198,7 @@
         <div class="text-center text-white">
             <div class="text-7xl tebas-kapal">🗡️</div>
             <div class="font-display font-extrabold text-3xl mt-2">Kamu disingkirkan!</div>
-            <p class="font-bold text-white/80">Sekarang kamu hantu 👻 — tugasmu masih bisa dikerjain.</p>
+            <p class="font-bold text-white/80">Sekarang kamu hantu 👻 dan jadi penonton.</p>
         </div>
     </div>
 

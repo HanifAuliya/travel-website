@@ -2858,6 +2858,29 @@ class GameKumpulTest extends TestCase
         $this->lihatSebagai($room, $o[2])->assertOk()->assertSee('Seniman terkocak');
     }
 
+    public function test_kapal_hantu_pilih_pandangan(): void
+    {
+        $room = GameRoom::buat('kapal');
+        $orang = collect(['Hanif', 'Layali', 'Dita', 'Haqin'])->map(fn ($n, $i) => GamePemain::create(['room_id' => $room->id, 'nama' => $n, 'karakter' => 'k' . $i, 'terlihat_at' => now(), 'sesi' => 's' . $i]));
+        $room->update(['host_id' => $orang[0]->id]);
+        $this->assertSame('mata', \App\Support\Game\Kapal::pandang($room->fresh()));
+
+        \App\Support\Game\Kapal::pilihPandang($room, 'ngawur');
+        $this->assertSame('mata', \App\Support\Game\Kapal::pandang($room->fresh()));
+        \App\Support\Game\Kapal::pilihPandang($room, 'atas');
+        $room->refresh()->mulai();
+        $this->assertSame('main', $room->fresh()->status);
+        $this->assertSame('atas', \App\Support\Game\Kapal::pandang($room->fresh())); // pilihan host nggak hilang waktu mulai
+
+        // Arah hadap: dari server madep meja, lalu ikut kiriman HP; kiriman ngawur nggak dipakai
+        $id = $orang[1]->id;
+        $awal = \App\Support\Game\Kapal::posisi($room->id, [$id])[$id];
+        $this->assertIsNumeric($awal['h']);
+        $kirim = fn ($h) => $this->postJson(route('game.kapal.gerak'), ['t' => \App\Support\Game\Kapal::token($room, $id), 'x' => $awal['x'], 'y' => $awal['y'], 'a' => 1, 'g' => 0, 'v' => 0, 'p' => $awal['p'], 'h' => $h])->assertOk()->json("s.$id.7");
+        $this->assertEquals(1.57, $kirim(1.57));
+        $this->assertNull($kirim('ngawur'));
+    }
+
     public function test_kapal_hantu_chat_cuma_pas_rapat(): void
     {
         $K = \App\Support\Game\Kapal::class;

@@ -29,6 +29,7 @@ function putarUlang(n, jam) {
         x = b[0].x; y = b[0].y;
     }
     n.a = (sebelum && jam < sesudah.t ? sebelum : sesudah).a;
+    n.h = (sebelum && jam < sesudah.t ? sebelum : sesudah).h;
     // Koreksi kecil dihaluskan; loncatan besar (lorong, kumpul) langsung
     const beda = Math.hypot(x - n.x, y - n.y);
     const f = beda > 200 ? 1 : 0.3;
@@ -97,7 +98,7 @@ const kocok = (arr) => arr.map((v) => [Math.random(), v]).sort((p, q) => p[0] - 
 export function kapalHantu(cfg) {
     // Keadaan per frame (di luar Alpine biar nggak berat)
     const S = {
-        me: { x: cfg.meja[0], y: cfg.meja[1], a: 1, g: 0, v: 0 }, p: undefined, siap: false, kirim: false, terakhirKirim: 0,
+        me: { x: cfg.meja[0], y: cfg.meja[1], a: 1, g: 0, v: 0, h: 0, t: 0 } /* h = arah hadap, t = dongak: cuma pandangan mata sendiri */, p: undefined, siap: false, kirim: false, terakhirKirim: 0,
         node: {}, mayatNode: {}, status: null, statusMentah: '', kejSeq: null, tombol: {}, stik: null, langkah: 0,
         akhirBocor: 0, akhirBunuh: 0, akhirSabotase: 0, beresLokal: {}, frame: null, jalanTerakhir: 0, skala: 1,
     };
@@ -122,6 +123,7 @@ export function kapalHantu(cfg) {
         saya: { x: cfg.meja[0], y: cfg.meja[1] }, hidup: true, penyusup: false, daftarTugas: [], titikPerbaiki: [], sabotase: null,
         sisaBocor: 0, jedaBunuh: 0, jedaSabotase: 0, targetBunuh: null, mayatDekat: null, lubangDekat: null,
         pilihLubang: null, bisaPakai: false, labelPakai: 'Pakai', ikonPakai: '✋', warnaSaya: '#fff', fase: 'jalan',
+        fps: cfg.pandang === 'mata', siap3d: false, sudahNengok: false, terkunci: false, ruangKini: '', tujuan: null,
 
         init() {
             this.bacaStatus(true);
@@ -130,9 +132,11 @@ export function kapalHantu(cfg) {
             this.lepas = (e) => this.tombol(e, false);
             window.addEventListener('keydown', this.tekan);
             window.addEventListener('keyup', this.lepas);
+            if (this.fps) this.pasangMata();
             let lalu = performance.now();
             const putar = (t) => {
-                const dt = Math.min(0.05, (t - lalu) / 1000);
+                S.asli = (t - lalu) / 1000;
+                const dt = Math.min(0.05, S.asli);
                 lalu = t;
                 this.langkah(dt, t);
                 S.frame = requestAnimationFrame(putar);
@@ -148,6 +152,91 @@ export function kapalHantu(cfg) {
             clearTimeout(this.tKirim);
             window.removeEventListener('keydown', this.tekan);
             window.removeEventListener('keyup', this.lepas);
+            S.mati = true;
+            this.lepasMata?.();
+            S.dunia?.tutup();
+            S.dunia = null;
+        },
+
+        // ---------------------------------------------------------------- pandangan mata sendiri (3D)
+        async pasangMata() {
+            const layar = this.$refs.layar;
+            const lihat = (dx, dy, peka) => {
+                if (S.status?.fase !== 'jalan' || this.mini) return;
+                S.me.h = Math.atan2(Math.sin(S.me.h - dx * peka), Math.cos(S.me.h - dx * peka));
+                S.me.t = Math.max(-1, Math.min(0.9, S.me.t - dy * peka * 0.85));
+            };
+            // Komputer: klik sekali buat mengunci mouse. HP: geser layar di mana saja di luar tombol.
+            let jari = null;
+            const turun = (e) => {
+                if (e.target !== this.$refs.kanvas3d) return;
+                if (e.pointerType === 'mouse') {
+                    if (document.pointerLockElement === this.$refs.kanvas3d) this.klikUtama();
+                    else { try { this.$refs.kanvas3d.requestPointerLock?.()?.catch?.(() => {}); } catch { /* tanpa kunci: pakai seret */ } }
+                }
+                jari ??= { id: e.pointerId, x: e.clientX, y: e.clientY, sentuh: e.pointerType !== 'mouse' };
+            };
+            const geser = (e) => {
+                if (document.pointerLockElement === this.$refs.kanvas3d) { lihat(Math.max(-120, Math.min(120, e.movementX)), Math.max(-120, Math.min(120, e.movementY)), 0.0024); return; }
+                if (! jari || e.pointerId !== jari.id) return;
+                lihat(e.clientX - jari.x, e.clientY - jari.y, jari.sentuh ? 0.0068 : 0.005);
+                this.sudahNengok = true;
+                jari.x = e.clientX; jari.y = e.clientY;
+            };
+            const naik = (e) => { if (jari?.id === e.pointerId) jari = null; };
+            const kunci = () => (this.terkunci = document.pointerLockElement === this.$refs.kanvas3d);
+            layar.addEventListener('pointerdown', turun);
+            window.addEventListener('pointermove', geser);
+            window.addEventListener('pointerup', naik);
+            window.addEventListener('pointercancel', naik);
+            document.addEventListener('pointerlockchange', kunci);
+            this.lepasMata = () => {
+                window.removeEventListener('pointermove', geser);
+                window.removeEventListener('pointerup', naik);
+                window.removeEventListener('pointercancel', naik);
+                document.removeEventListener('pointerlockchange', kunci);
+                this.bukaKunci();
+            };
+            const { buatKapal3D } = await import('./kapal3d');
+            if (S.mati) return;
+            S.dunia = buatKapal3D(this.$refs.kanvas3d, cfg, S);
+            this.siap3d = true;
+        },
+        bukaKunci() {
+            if (document.pointerLockElement) document.exitPointerLock();
+        },
+        /** Klik kiri: yang paling mendesak dulu */
+        klikUtama() {
+            if (this.mayatDekat) this.lapor();
+            else if (this.targetBunuh && ! this.jedaBunuh) this.bunuh();
+            else if (this.bisaPakai) this.pakai();
+        },
+        gambarMata(dt, t) {
+            const D = S.dunia, me = S.me;
+            if (! D) return;
+            if (document.pointerLockElement && (S.status.fase !== 'jalan' || this.mini || this.peta || this.menuSabotase || this.pilihLubang)) this.bukaKunci();
+            D.gambar(dt, S.asli, this);
+            D.petaKecil(this.$refs.petaKecil, this);
+            if (this.peta) this.saya = { x: Math.round(me.x), y: Math.round(me.y) };
+            if (t - (S.cekMata ?? 0) < 100) return;
+            S.cekMata = t;
+            this.ruangKini = Object.values(cfg.ruang).find((r) => me.x >= r[1] && me.x <= r[1] + r[3] && me.y >= r[2] && me.y <= r[2] + r[4])?.[0] ?? 'Lorong';
+            // Panah ke tujuan terdekat: perbaikan dulu, baru tugas
+            const tuju = this.titikPerbaiki.length && S.status.hidup ? this.titikPerbaiki : (! this.penyusup && this.hidup ? this.daftarTugas.filter((q) => ! q.beres) : []);
+            const q = [...tuju].sort((a, b) => jarak(a, me) - jarak(b, me))[0];
+            this.tujuan = q ? { nama: q.nama ?? cfg.perbaiki[q.k][0], bahaya: ! q.nama, jauh: Math.round(jarak(q, me) / 60), putar: Math.round(-D.sudut(q) * 57.3) } : null;
+            // Langkah kaki dekat yang nggak kelihatan: tepi layar menyala (nggak bilang siapa)
+            const sisi = { kiri: 0, kanan: 0, belakang: 0 };
+            if (S.status.fase === 'jalan' && this.hidup && ! me.v) {
+                for (const [id, n] of Object.entries(S.node)) {
+                    if (Number(id) === cfg.saya || ! n.o.hidup || n.o.keluar || n.v) continue;
+                    const d = jarak(n, me), a = D.sudut(n);
+                    if (d > 270 || Math.abs(a) < 0.75 || ! D.kelihatan(me, n)) continue;
+                    const s = Math.abs(a) > 2.2 ? 'belakang' : a > 0 ? 'kiri' : 'kanan';
+                    sisi[s] = Math.max(sisi[s], 1 - d / 330);
+                }
+            }
+            for (const [s, v] of Object.entries(sisi)) this.$refs['dekat_' + s].style.opacity = v.toFixed(2);
         },
 
         // ---------------------------------------------------------------- status dari Livewire
@@ -163,9 +252,12 @@ export function kapalHantu(cfg) {
             this.fase = st.fase;
             this.penyusup = st.penyusup;
             if (lama && lama.hidup && ! st.hidup && st.fase === 'jalan') {
-                this.tumbang = true;
                 suara.tebas();
-                setTimeout(() => (this.tumbang = false), 3200);
+                const lama = S.dunia ? 1150 : 0; // mata sendiri: lihat dulu siapa yang nerkam
+                S.dunia?.tumbang();
+                S.beku = performance.now() + lama;
+                setTimeout(() => (this.tumbang = true), lama);
+                setTimeout(() => (this.tumbang = false), lama + 3200);
             }
             this.hidup = st.hidup;
             this.sabotase = st.sabotase;
@@ -320,6 +412,11 @@ export function kapalHantu(cfg) {
                 return;
             }
             const k = e.key.toLowerCase();
+            if (this.fps && (k === 'arrowleft' || k === 'arrowright')) { // panah kiri/kanan = menengok
+                S.tombol[k] = turun;
+                e.preventDefault();
+                return;
+            }
             const arah = { w: 'atas', arrowup: 'atas', s: 'bawah', arrowdown: 'bawah', a: 'kiri', arrowleft: 'kiri', d: 'kanan', arrowright: 'kanan' }[k];
             if (arah) {
                 S.tombol[arah] = turun;
@@ -363,7 +460,7 @@ export function kapalHantu(cfg) {
                 return;
             }
             const me = S.me;
-            const bebas = st.fase === 'jalan' && ! this.mini && S.siap && ! this.tumbang && ! me.v;
+            const bebas = st.fase === 'jalan' && ! this.mini && S.siap && ! this.tumbang && ! me.v && ! (S.beku > performance.now());
             let dx = 0;
             let dy = 0;
             if (bebas) {
@@ -372,11 +469,18 @@ export function kapalHantu(cfg) {
                 const p = Math.hypot(dx, dy);
                 if (p > 1) { dx /= p; dy /= p; }
                 if (p < 0.15) { dx = 0; dy = 0; }
+                if (this.fps) {
+                    me.h += ((S.tombol.arrowleft ? 1 : 0) - (S.tombol.arrowright ? 1 : 0)) * 2.4 * dt;
+                    const c = Math.cos(me.h), s = Math.sin(me.h);
+                    [dx, dy] = [dx * c + dy * s, dy * c - dx * s]; // maju = ke arah pandang
+                }
             }
             const gerak = dx !== 0 || dy !== 0;
             if (gerak) {
-                const nx = me.x + dx * KECEPATAN * dt;
-                const ny = me.y + dy * KECEPATAN * dt;
+                const kec = this.fps ? 235 : KECEPATAN;
+                let nx = me.x + dx * kec * dt;
+                let ny = me.y + dy * kec * dt;
+                if (S.dunia && st.hidup) [nx, ny] = S.dunia.tabrak(nx, ny);
                 if (! st.hidup) {
                     me.x = Math.max(40, Math.min(cfg.lebar - 40, nx));
                     me.y = Math.max(40, Math.min(cfg.tinggi - 40, ny));
@@ -406,7 +510,7 @@ export function kapalHantu(cfg) {
                     putarUlang(n, jamTampil);
                 }
             }
-            this.gambar();
+            this.fps ? this.gambarMata(dt, t) : this.gambar();
             this.cekSekitar(t);
 
         },
@@ -482,6 +586,7 @@ export function kapalHantu(cfg) {
                     const id = Number(idTeks);
                     if (id === cfg.saya || ! n.o.hidup || n.o.teman || n.o.keluar || n.v) continue;
                     const d = jarak(n, me);
+                    if (S.dunia && (Math.abs(S.dunia.sudut(n)) > 1.1 || ! S.dunia.kelihatan(me, n))) continue; // harus dilihat & nggak kehalang dinding
                     if (d <= terdekat) { terdekat = d; target = id; }
                 }
             }
@@ -512,7 +617,7 @@ export function kapalHantu(cfg) {
                 S.terakhirKirim = performance.now();
                 const me = S.me;
                 const w = S.selisihJam === undefined ? undefined : Math.round((performance.now() / 1000 + S.selisihJam) * 1000) / 1000;
-                const isi = S.siap ? { t: cfg.token, x: me.x, y: me.y, a: me.a, g: me.g, v: me.v, p: S.p, w } : { t: cfg.token };
+                const isi = S.siap ? { t: cfg.token, x: me.x, y: me.y, a: me.a, g: me.g, v: me.v, p: S.p, w, ...(cfg.pandang === 'mata' ? { h: Math.round(me.h * 100) / 100 } : {}) } : { t: cfg.token };
                 try {
                     const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(isi) });
                     if (r.ok) {
@@ -527,7 +632,7 @@ export function kapalHantu(cfg) {
             };
             const jadwal = () => {
                 const jeda = performance.now() - S.terakhirKirim;
-                if (S.diJalan < 2 && (! S.siap ? S.diJalan === 0 : jeda >= (S.me.g ? 200 : 300))) {
+                if (S.diJalan < 2 && (! S.siap ? S.diJalan === 0 : jeda >= (S.me.g ? (cfg.pandang === 'mata' ? 160 : 200) : (cfg.pandang === 'mata' ? 220 : 300)))) {
                     kirim();
                 }
                 this.tKirim = setTimeout(jadwal, 50);
@@ -540,12 +645,13 @@ export function kapalHantu(cfg) {
             const selisih = jamServer - performance.now() / 1000;
             S.selisihJam = S.selisihJam === undefined || Math.abs(selisih - S.selisihJam) > 1 ? selisih : S.selisihJam * 0.9 + selisih * 0.1;
             S.butuh = (S.butuh ?? TUNDA) * 0.985; // pelan-pelan turun lagi kalau jaringan membaik
-            for (const [idTeks, [x, y, a, g, v, p, t]] of Object.entries(semua)) {
+            for (const [idTeks, [x, y, a, g, v, p, t, h]] of Object.entries(semua)) {
                 const id = Number(idTeks);
                 if (id === cfg.saya) {
                     if (! S.siap || p !== S.p) {
                         // Dipindah server (kumpul habis rapat / nerkam): loncat
                         S.me.x = x; S.me.y = y; S.p = p; S.siap = true;
+                        if (h !== null && h !== undefined) { S.me.h = h; S.me.t = 0; }
                     }
                     continue;
                 }
@@ -558,7 +664,7 @@ export function kapalHantu(cfg) {
                     if (! akhir || t > akhir.t) {
                         // Loncat jauh (kumpul / lorong / nerkam) → jangan diseret melintasi peta
                         if (akhir && Math.hypot(akhir.x - x, akhir.y - y) > 300) n.buf = [];
-                        n.buf.push({ t, x, y, a, g, v });
+                        n.buf.push({ t, x, y, a, g, v, h });
                         if (n.buf.length > 12) n.buf.shift();
                     }
                 }
@@ -569,6 +675,7 @@ export function kapalHantu(cfg) {
         pakai() {
             const p = S.pakai;
             if (! p) return;
+            this.bukaKunci();
             if (p.jenis === 'darurat') {
                 if (confirm('Pukul gong rapat darurat? (cuma bisa sekali)')) this.$wire.aksi('darurat');
                 return;
@@ -581,6 +688,7 @@ export function kapalHantu(cfg) {
         bunuh() {
             if (! this.targetBunuh || this.jedaBunuh > 0) return;
             suara.tebas();
+            S.dunia?.tebas();
             this.$wire.aksi('bunuh', this.targetBunuh);
         },
         sabot(jenis) {

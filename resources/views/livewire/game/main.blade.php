@@ -84,6 +84,7 @@
 
             @includeWhen($room->jenis === 'umpet', 'livewire.game.partials.umpet-pilih-peta')
             @includeWhen($room->jenis === 'bos', 'livewire.game.partials.bos-pilih')
+            @includeWhen($room->jenis === 'kapal', 'livewire.game.partials.kapal-pilih')
 
             @include('livewire.game.partials.daftar-pemain')
 
@@ -98,6 +99,8 @@
             @if ($room->status === 'selesai')
                 @if ($room->jenis === 'umpet')
                     <div class="mt-10">@include('livewire.game.partials.umpet-pilih-peta')</div>
+                @elseif ($room->jenis === 'kapal')
+                    <div class="mt-10">@include('livewire.game.partials.kapal-pilih')</div>
                 @elseif ($room->jenis === 'bos')
                     <div class="mt-10">@include('livewire.game.partials.bos-pilih')</div>
                 @endif

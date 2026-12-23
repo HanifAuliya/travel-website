@@ -42,15 +42,17 @@
     ];
     $config = $ikut && ! $selesai ? [
         'saya' => $saya->id, 'token' => $K::token($room, $saya->id), 'url' => route('game.kapal.gerak'), 'mulai' => $data['mulai_at'] ?? '',
-        ...$K::peta(), 'jari' => $K::JARI, 'namaRuang' => array_map(fn ($r) => $r[0], $K::RUANG),
+        'pandang' => $K::pandang($room), ...$K::peta(), 'jari' => $K::JARI, 'namaRuang' => array_map(fn ($r) => $r[0], $K::RUANG),
         'jarakBunuh' => $K::JARAK_BUNUH, 'jarakPakai' => $K::JARAK_PAKAI,
     ] : null;
     $suaraRapat = $fase === 'rapat' ? $room->suaraFase('rapat') : [];
     $mulaiVoting = $rapat ? \Illuminate\Support\Carbon::parse($rapat['at'])->addSeconds($K::WAKTU_DISKUSI) : null;
     $akhirRapat = $rapat ? \Illuminate\Support\Carbon::parse($rapat['at'])->addSeconds($K::WAKTU_RAPAT) : null;
+    // Mata sendiri: layar selebar mungkin; kolom kanan baru muncul pas rapat & selesai (ada chat)
+    $luas = $K::pandang($room) === 'mata' && ! $selesai && $fase !== 'rapat';
 @endphp
 
-<div class="grid gap-5 items-start lg:grid-cols-[minmax(0,1fr)_21rem]">
+<div @class(['grid gap-5 items-start', 'lg:grid-cols-[minmax(0,1fr)_21rem]' => ! $luas])>
     <div class="min-w-0">
         {{-- Progres tugas bersama --}}
         <div class="mb-3 flex items-center gap-3">
@@ -62,7 +64,7 @@
         </div>
 
         {{-- Panggung: peta & gerak (JS) + lapisan rapat / usir / hasil (Blade) --}}
-        <div class="panggung-kapal relative rounded-3xl border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] overflow-hidden bg-[#0E2A47]">
+        <div class="panggung-kapal {{ $luas ? 'lg:!h-[max(30rem,calc(100vh-12.6rem))]' : '' }} relative rounded-3xl border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] overflow-hidden bg-[#0E2A47]">
             <div id="kapal-status" hidden data-s="{{ json_encode($status) }}"></div>
             @if ($config)
                 <div wire:ignore wire:key="kapal-peta-{{ $data['mulai_at'] ?? '' }}" class="absolute inset-0" x-data="kapalHantu(@js($config))">
@@ -188,11 +190,11 @@
                 </div>
             @endif
         </div>
-        <p class="mt-2 text-xs font-semibold text-stone-500 hidden lg:block">Jalan: <b>WASD / panah</b> · Pakai: <b>E</b> · Lapor: <b>R</b> · Singkirkan: <b>Q</b> · Peta: <b>M</b></p>
+        <p class="mt-2 text-xs font-semibold text-stone-500 hidden lg:block">Jalan: <b>WASD / panah</b> · Pakai: <b>E</b> · Lapor: <b>R</b> · Singkirkan: <b>Q</b> · Peta: <b>M</b>@if ($K::pandang($room) === 'mata') · <b>Klik layar</b> buat nengok pakai mouse, <b>Esc</b> buat lepas · Klik kiri: aksi @endif</p>
     </div>
 
     {{-- Kanan: peran & chat --}}
-    <div class="min-w-0 space-y-4 lg:sticky lg:top-24">
+    <div @class(['min-w-0 space-y-4 lg:sticky lg:top-24', 'lg:hidden' => $luas])>
         @if ($ikut)
             <div @class(['rounded-3xl border-2 border-charcoal-900 p-4 shadow-[4px_4px_0_#1E1E1E] text-white', 'bg-[#5B1A1F]' => $sayaPenyusup, 'bg-[#1B3A5C]' => ! $sayaPenyusup])>
                 <div class="font-display font-extrabold text-lg">{{ $sayaPenyusup ? '🗡️ Kamu Penyusup' : '⚓ Kamu Awak Kapal' }} @if (! $sayaHidup)<span class="text-sm">· 👻 hantu</span>@endif</div>

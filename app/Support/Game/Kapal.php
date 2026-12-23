@@ -193,7 +193,7 @@ class Kapal extends Aturan
         foreach (array_values($ids) as $i => $id) {
             $sudut = 2 * M_PI * $i / $n - M_PI / 2;
             $meja = self::peta()['meja'];
-            self::simpanPosisi($room->id, $id, ['x' => round($meja[0] + cos($sudut) * 160), 'y' => round($meja[1] + sin($sudut) * 160), 'a' => 1, 'g' => 0, 'v' => 0, 'p' => self::cap()]);
+            self::simpanPosisi($room->id, $id, ['x' => round($meja[0] + cos($sudut) * 160), 'y' => round($meja[1] + sin($sudut) * 160), 'h' => round(atan2(cos($sudut), sin($sudut)), 2) /* madep meja */, 'a' => 1, 'g' => 0, 'v' => 0, 'p' => self::cap()]);
         }
         self::gudang()->put("kapal:ids:{$room->id}", array_values($room->isi('urutan', $ids)), now()->addHours(6));
     }
@@ -215,6 +215,21 @@ class Kapal extends Aturan
     }
 
     // ---------------------------------------------------------------- aturan
+
+    /** Pandangan yang dipilih host: mata sendiri (3D) atau dari atas. Satu room sama semua biar adil. */
+    public const PANDANG = ['mata' => ['👁️', 'Mata sendiri', '3D, lebih tegang'], 'atas' => ['🗺️', 'Dari atas', 'Lebih ringan & nggak bikin pusing']];
+
+    public static function pandang(GameRoom $room): string
+    {
+        return isset(self::PANDANG[$p = $room->isi('kapal_pandang', 'mata')]) ? $p : 'mata';
+    }
+
+    public static function pilihPandang(GameRoom $room, string $pandang): void
+    {
+        if (isset(self::PANDANG[$pandang])) {
+            $room->update(['data' => array_merge($room->data ?? [], ['kapal_pandang' => $pandang])]);
+        }
+    }
 
     public function mulai(GameRoom $room, Collection $pemain): ?string
     {
