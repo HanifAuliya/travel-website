@@ -47,6 +47,7 @@
     ] : null;
     $suaraRapat = $fase === 'rapat' ? $room->suaraFase('rapat') : [];
     $mulaiVoting = $rapat ? \Illuminate\Support\Carbon::parse($rapat['at'])->addSeconds($K::WAKTU_DISKUSI) : null;
+    $votingBuka = $mulaiVoting && now()->gte($mulaiVoting); // selama diskusi semua tombol pilih terkunci
     $akhirRapat = $rapat ? \Illuminate\Support\Carbon::parse($rapat['at'])->addSeconds($K::WAKTU_RAPAT) : null;
     // Mata sendiri: layar selebar mungkin; kolom kanan baru muncul pas rapat & selesai (ada chat)
     $luas = $K::pandang($room) === 'mata' && ! $selesai && $fase !== 'rapat';
@@ -91,7 +92,7 @@
                             </p>
                             <div class="mt-2 inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-extrabold"
                                  x-data="{ v: {{ max(0, (int) now()->diffInMilliseconds($mulaiVoting, false)) }}, a: {{ max(0, (int) now()->diffInMilliseconds($akhirRapat, false)) }}, t: null,
-                                           init() { const v = Date.now() + this.v, a = Date.now() + this.a; this.t = setInterval(() => { this.v = Math.max(0, v - Date.now()); this.a = Math.max(0, a - Date.now()); }, 250); },
+                                           init() { const v = Date.now() + this.v, a = Date.now() + this.a; this.t = setInterval(() => { const dulu = this.v; this.v = Math.max(0, v - Date.now()); if (dulu > 0 && ! this.v) this.$wire.$refresh(); this.a = Math.max(0, a - Date.now()); }, 250); },
                                            destroy() { clearInterval(this.t) } }">
                                 <span x-show="v > 0">💬 Diskusi dulu… voting dibuka <span x-text="Math.ceil(v / 1000)"></span> dtk</span>
                                 <span x-show="v <= 0">🗳️ Voting! sisa <span x-text="Math.ceil(a / 1000)"></span> dtk</span>
@@ -102,9 +103,11 @@
                                 @php $p = $pemain->firstWhere('id', $id); $w = $warnaDari($id); $pilihanku = $suaraRapat[$saya->id] ?? false; @endphp
                                 @continue(! $p)
                                 <button type="button" wire:key="kartu-rapat-{{ $id }}"
-                                        @if ($sayaHidup && $p->hidup && ! $p->keluar && ! array_key_exists($saya->id, $suaraRapat)) wire:click="aksi('pilih', {{ $id }})" wire:confirm="Buang {{ $p->nama }} ke laut?" @else disabled @endif
+                                        @if ($votingBuka && $sayaHidup && $p->hidup && ! $p->keluar && ! array_key_exists($saya->id, $suaraRapat)) wire:click="aksi('pilih', {{ $id }})" wire:confirm="Buang {{ $p->nama }} ke laut?" @else disabled @endif
                                         @class(['relative flex items-center gap-2 rounded-2xl border-2 border-charcoal-900 px-2.5 py-2 text-left transition',
-                                                'bg-white hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#F5B700]' => $p->hidup && ! $p->keluar,
+                                                'bg-white' => $p->hidup && ! $p->keluar,
+                                                'hover:-translate-y-0.5 hover:shadow-[3px_3px_0_#F5B700]' => $votingBuka && $p->hidup && ! $p->keluar,
+                                                'opacity-70 cursor-not-allowed' => ! $votingBuka && $p->hidup && ! $p->keluar,
                                                 'bg-stone-400/60 opacity-60' => ! $p->hidup || $p->keluar,
                                                 'ring-4 ring-[#F5B700]' => $pilihanku === $id])>
                                     <span class="relative shrink-0">
@@ -126,14 +129,16 @@
                             @endforeach
                         </div>
                         <div class="text-center mt-3">
-                            @if ($sayaHidup && ! array_key_exists($saya->id, $suaraRapat))
+                            @if (! $votingBuka)
+                                <p class="text-white/80 text-sm font-bold">🔒 Voting masih dikunci. Diskusi dulu di chat ya!</p>
+                            @elseif ($sayaHidup && ! array_key_exists($saya->id, $suaraRapat))
                                 <button type="button" wire:click="aksi('pilih')" class="px-5 py-2 rounded-xl bg-white/15 text-white text-sm font-extrabold border-2 border-white/40 hover:bg-white/25">⏭️ Lewati (nggak milih siapa-siapa)</button>
                             @elseif ($sayaHidup)
                                 <p class="text-white/80 text-sm font-bold">✓ Pilihanmu: {{ $suaraRapat[$saya->id] ? $namaDari($suaraRapat[$saya->id]) : 'lewati' }} — nunggu yang lain…</p>
                             @else
                                 <p class="text-white/70 text-sm font-bold">👻 Hantu nggak bisa ikut voting, nonton aja.</p>
                             @endif
-                            @if ($host)
+                            @if ($host && $votingBuka)
                                 <button type="button" wire:click="lanjut" class="ml-2 mt-2 px-3 py-1.5 rounded-lg bg-white text-xs font-extrabold border-2 border-charcoal-900">⏭️ Tutup voting</button>
                             @endif
                         </div>

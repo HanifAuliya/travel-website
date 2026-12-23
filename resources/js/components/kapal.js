@@ -123,7 +123,7 @@ export function kapalHantu(cfg) {
         saya: { x: cfg.meja[0], y: cfg.meja[1] }, hidup: true, penyusup: false, daftarTugas: [], titikPerbaiki: [], sabotase: null,
         sisaBocor: 0, jedaBunuh: 0, jedaSabotase: 0, targetBunuh: null, mayatDekat: null, lubangDekat: null,
         pilihLubang: null, bisaPakai: false, labelPakai: 'Pakai', ikonPakai: '✋', warnaSaya: '#fff', fase: 'jalan',
-        fps: cfg.pandang === 'mata', siap3d: false, sudahNengok: false, panduan: false, terkunci: false, ruangKini: '', tujuan: null,
+        fps: cfg.pandang === 'mata', siap3d: false, sudahNengok: false, panduan: false, gong: false, terkunci: false, ruangKini: '', tujuan: null,
 
         init() {
             this.bacaStatus(true);
@@ -170,11 +170,11 @@ export function kapalHantu(cfg) {
             // Komputer: klik sekali buat mengunci mouse. HP: geser layar di mana saja di luar tombol.
             let jari = null;
             const turun = (e) => {
-                if (e.target !== this.$refs.kanvas3d) return;
-                if (e.pointerType === 'mouse') {
+                if (e.pointerType === 'mouse') { // klik di mana saja di layar game (kecuali tombol) = mouse masuk game
                     if (document.pointerLockElement === this.$refs.kanvas3d) this.klikUtama();
-                    else { try { this.$refs.kanvas3d.requestPointerLock?.()?.catch?.(() => {}); } catch { /* tanpa kunci: pakai seret */ } }
+                    else if (! e.target.closest('button, input, a') && ! this.butuhMouse()) this.kunciMouse();
                 }
+                if (e.target !== this.$refs.kanvas3d) return;
                 jari ??= { id: e.pointerId, x: e.clientX, y: e.clientY, sentuh: e.pointerType !== 'mouse' };
             };
             const geser = (e) => {
@@ -185,7 +185,10 @@ export function kapalHantu(cfg) {
                 jari.x = e.clientX; jari.y = e.clientY;
             };
             const naik = (e) => { if (jari?.id === e.pointerId) jari = null; };
-            const kunci = () => (this.terkunci = document.pointerLockElement === this.$refs.kanvas3d);
+            const kunci = () => {
+                this.terkunci = document.pointerLockElement === this.$refs.kanvas3d;
+                if (this.terkunci) S.balikKunci = false;
+            };
             layar.addEventListener('pointerdown', turun);
             window.addEventListener('pointermove', geser);
             window.addEventListener('pointerup', naik);
@@ -207,11 +210,28 @@ export function kapalHantu(cfg) {
             this.panduan = false;
             try { localStorage.setItem('kapal-panduan-2', '1'); } catch { /* mode privat */ }
         },
+        /** Lepas mouse sebentar (misi, panduan, rapat); dikunci lagi sendiri begitu balik jalan */
         bukaKunci() {
-            if (document.pointerLockElement) document.exitPointerLock();
+            if (! document.pointerLockElement) return;
+            S.balikKunci = true;
+            document.exitPointerLock();
+        },
+        butuhMouse() {
+            return S.status.fase !== 'jalan' || !! this.mini || this.panduan;
+        },
+        kunciMouse() {
+            const k = this.$refs.kanvas3d;
+            if (! k?.requestPointerLock || document.pointerLockElement || ! document.hasFocus()) return;
+            S.balikKunci = false; // sekali coba; kalau ditolak browser, klik / tombol jalan berikutnya mencoba lagi
+            try { k.requestPointerLock()?.catch?.(() => {}); } catch { /* tanpa kunci: pakai seret */ }
+        },
+        pukulGong() {
+            this.gong = false;
+            if (S.pakai?.jenis === 'darurat') this.$wire.aksi('darurat');
         },
         /** Klik kiri: yang paling mendesak dulu */
         klikUtama() {
+            if (this.gong || this.peta || this.menuSabotase || this.pilihLubang) return;
             if (this.mayatDekat) this.lapor();
             else if (this.targetBunuh && ! this.jedaBunuh) this.bunuh();
             else if (this.bisaPakai) this.pakai();
@@ -219,7 +239,8 @@ export function kapalHantu(cfg) {
         gambarMata(dt, t) {
             const D = S.dunia, me = S.me;
             if (! D) return;
-            if (document.pointerLockElement && (S.status.fase !== 'jalan' || this.mini || this.peta || this.panduan || this.menuSabotase || this.pilihLubang)) this.bukaKunci();
+            if (this.butuhMouse()) this.bukaKunci();
+            else if (S.balikKunci && ! document.pointerLockElement && ! document.querySelector('.swal2-container')) this.kunciMouse();
             D.gambar(dt, S.asli, this);
             D.petaKecil(this.$refs.petaKecil, this);
             if (this.peta) this.saya = { x: Math.round(me.x), y: Math.round(me.y) };
@@ -255,6 +276,7 @@ export function kapalHantu(cfg) {
             const lama = S.status;
             S.status = st;
             this.fase = st.fase;
+            if (st.fase !== 'jalan') this.gong = false;
             this.penyusup = st.penyusup;
             if (lama && lama.hidup && ! st.hidup && st.fase === 'jalan') {
                 suara.tebas();
@@ -429,8 +451,15 @@ export function kapalHantu(cfg) {
                 e.preventDefault();
                 return;
             }
+            if (this.gong && turun) {
+                if (k === ' ' || k === 'e' || k === 'enter') { if (! e.repeat) this.pukulGong(); e.preventDefault(); return; }
+                this.gong = false; // tombol lain (termasuk jalan) = batal
+                if (k === 'escape') return;
+            }
             const arah = { w: 'atas', arrowup: 'atas', s: 'bawah', arrowdown: 'bawah', a: 'kiri', arrowleft: 'kiri', d: 'kanan', arrowright: 'kanan' }[k];
             if (arah) {
+                // Mouse di luar game (baru mulai / Esc / pindah jendela): begitu jalan, langsung masuk game
+                if (turun && ! e.repeat && this.fps && ! this.terkunci && ! this.butuhMouse()) this.kunciMouse();
                 S.tombol[arah] = turun;
                 e.preventDefault();
                 return;
@@ -446,6 +475,7 @@ export function kapalHantu(cfg) {
             else if (k === 'f') { this.penyusup && this.hidup && (S.me.v || this.lubangDekat !== null) && this.lewatLubang(); }
             else if (k === 'x') { this.penyusup && this.hidup && ! this.jedaSabotase && ! this.sabotase && (this.menuSabotase = ! this.menuSabotase); }
             else if (this.menuSabotase && (k === '1' || k === '2')) { this.sabot(k === '1' ? 'gelap' : 'bocor'); }
+            else if (this.pilihLubang && /^[1-9]$/.test(k)) { const l = this.pilihLubang[k - 1]; l && this.keLubang(l.j); }
             else if (k === 'escape') { this.tutupMini(); this.panduan && this.tutupPanduan(); this.peta = false; this.menuSabotase = false; }
         },
         stikMulai(e) {
@@ -691,11 +721,8 @@ export function kapalHantu(cfg) {
         pakai() {
             const p = S.pakai;
             if (! p) return;
+            if (p.jenis === 'darurat') { this.gong = true; return; }
             this.bukaKunci();
-            if (p.jenis === 'darurat') {
-                if (confirm('Pukul gong rapat darurat? (cuma bisa sekali)')) this.$wire.aksi('darurat');
-                return;
-            }
             this.bukaMini(p.jenis, p.k);
         },
         lapor() {

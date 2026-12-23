@@ -162,7 +162,7 @@
             </div>
         </div>
         <div class="absolute left-1/2 -translate-x-1/2 top-[45%] z-10 lg:hidden pointer-events-none rounded-full bg-black/70 text-white text-sm font-extrabold px-4 py-2 whitespace-nowrap animate-pulse" x-show="! sudahNengok && siap3d && fase === 'jalan' && ! mini && ! peta && ! spanduk">👆 Geser layar buat nengok</div>
-        <div class="absolute left-1/2 -translate-x-1/2 top-3 z-10 hidden lg:block pointer-events-none rounded-full bg-black/60 text-white text-xs font-extrabold px-3 py-1.5" x-show="! terkunci && siap3d && fase === 'jalan' && ! mini && ! peta && ! pilihLubang">🖱️ Klik layar buat nengok pakai mouse</div>
+        <div class="absolute left-1/2 -translate-x-1/2 top-3 z-10 hidden lg:block pointer-events-none rounded-full bg-black/60 text-white text-xs font-extrabold px-3 py-1.5" x-show="! terkunci && siap3d && fase === 'jalan' && ! mini && ! peta && ! pilihLubang">🖱️ Klik layar atau jalan (WASD) buat nengok pakai mouse</div>
     @endif
 
     {{-- ===== HUD ===== --}}
@@ -259,8 +259,8 @@
     <div x-show="pilihLubang" x-transition.opacity class="absolute inset-x-0 top-3 mx-auto z-20 w-[min(22rem,90%)] rounded-2xl bg-[#1A0E05]/95 border-2 border-white/20 p-3 text-white">
         <div class="font-display font-extrabold text-sm mb-2 text-center">🕳️ Di dalam lorong rahasia — keluar di mana?</div>
         <div class="grid grid-cols-2 gap-1.5">
-            <template x-for="l in pilihLubang ?? []" :key="'lb' + l.j">
-                <button type="button" class="rounded-xl bg-white/10 hover:bg-white/25 px-2 py-2 text-xs font-extrabold" @click="keLubang(l.j)" x-text="'➜ ' + l.nama"></button>
+            <template x-for="(l, n) in pilihLubang ?? []" :key="'lb' + l.j">
+                <button type="button" class="rounded-xl bg-white/10 hover:bg-white/25 px-2 py-2 text-xs font-extrabold" @click="keLubang(l.j)" x-text="(n + 1) + ' · ' + l.nama"></button>
             </template>
         </div>
         <button type="button" class="mt-2 w-full rounded-xl bg-[#B32D33] px-3 py-2 text-sm font-extrabold" @click="keluarLubang()">⬆️ Keluar di sini</button>
@@ -269,6 +269,18 @@
     <div x-show="menuSabotase" x-transition class="absolute right-3 bottom-28 z-20 rounded-2xl bg-[#2A0508]/95 border-2 border-white/20 p-2 space-y-2 text-white">
         <button type="button" class="block w-full text-left rounded-xl bg-white/10 hover:bg-white/20 px-3 py-2 text-sm font-extrabold" @click="sabot('gelap')"><span class="hidden lg:inline">1 ·</span> 🕯️ Padamkan lentera <span class="block text-[11px] font-semibold text-white/70">pandangan awak menyempit</span></button>
         <button type="button" class="block w-full text-left rounded-xl bg-white/10 hover:bg-white/20 px-3 py-2 text-sm font-extrabold" @click="sabot('bocor')"><span class="hidden lg:inline">2 ·</span> 🌊 Bocorkan air <span class="block text-[11px] font-semibold text-white/70">45 detik nggak ditambal → penyusup menang</span></button>
+    </div>
+
+    {{-- Gong rapat darurat: tanya di dalam game (mouse tetap terkunci) --}}
+    <div x-show="gong && fase === 'jalan'" x-transition class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 w-[min(20rem,88%)] rounded-3xl bg-[#F6EBD3] border-4 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] p-4 text-center text-charcoal-900">
+        <div class="text-5xl !leading-normal">🔔</div>
+        <div class="font-display font-extrabold text-lg">Pukul gong rapat darurat?</div>
+        <p class="text-xs font-bold text-stone-600">Cuma bisa sekali selama permainan.</p>
+        <div class="mt-3 grid grid-cols-2 gap-2">
+            <button type="button" class="rounded-xl bg-white px-3 py-2.5 text-sm font-extrabold border-2 border-charcoal-900" @click="gong = false">Batal</button>
+            <button type="button" class="rounded-xl bg-[#E5484D] px-3 py-2.5 text-sm font-extrabold text-white border-2 border-charcoal-900" @click="pukulGong()">Pukul!</button>
+        </div>
+        <p class="mt-2 hidden lg:block text-xs font-bold text-stone-600">⌨️ <b>Spasi</b> = pukul · jalan lagi = batal</p>
     </div>
 
     {{-- ===== MINI GAME ===== --}}

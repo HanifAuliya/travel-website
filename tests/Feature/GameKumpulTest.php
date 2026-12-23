@@ -1251,7 +1251,11 @@ class GameKumpulTest extends TestCase
         // Voting belum boleh saat diskusi
         $room->aksi($awak[0], 'pilih', $penyusup->id);
         $this->assertSame([], $room->fresh()->suaraFase('rapat'));
+        $room->fresh()->lanjut(); // host juga belum bisa menutup voting
+        $this->assertSame('rapat', $room->fresh()->fase);
+        $this->lihatSebagai($room->fresh(), $awak[0])->assertSee('Voting masih dikunci')->assertDontSee("aksi('pilih'", false)->assertDontSee('Tutup voting');
         $this->travel($K::WAKTU_DISKUSI + 1)->seconds();
+        $this->lihatSebagai($room->fresh(), $awak[0])->assertDontSee('Voting masih dikunci')->assertSee("aksi('pilih'", false);
         foreach ($room->hidup()->get() as $p) {
             $room->fresh()->aksi($p, 'pilih', $p->id === $penyusup->id ? $awak[0]->id : $penyusup->id);
         }

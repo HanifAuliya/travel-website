@@ -18,7 +18,7 @@
         <ul class="space-y-1.5 text-sm font-semibold leading-snug">
             <li>⚓ <b>Awak:</b> beresin semua misi (tanda kuning), atau buang semua penyusup lewat voting.</li>
             <li>🗡️ <b>Penyusup:</b> singkirkan awak tanpa ketahuan. Misimu cuma pura-pura.</li>
-            <li>📢 <b>Nemu korban?</b> Lapor, diskusi di chat, lalu voting.</li>
+            <li>📢 <b>Nemu korban?</b> Lapor, diskusi {{ \App\Support\Game\Kapal::WAKTU_DISKUSI }} detik di chat, baru voting dibuka.</li>
             <li>🌊 <b>Air bocor:</b> tambal dua tempat dalam 45 detik, atau penyusup menang.</li>
             @if ($mata)<li>👣 <b>Tepi layar menyala:</b> ada orang dekat yang nggak kelihatan.</li>@endif
         </ul>

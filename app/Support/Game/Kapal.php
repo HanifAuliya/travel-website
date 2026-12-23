@@ -260,7 +260,7 @@ class Kapal extends Aturan
         }
         $fase = $room->fase;
         if ($aksi === 'pilih' && $fase === 'rapat' && $pemain->hidup) {
-            if (now()->lt(Carbon::parse($data['rapat']['at'])->addSeconds(self::WAKTU_DISKUSI))) {
+            if (! self::votingBuka($room)) {
                 return;
             }
             if ($target !== null && ! $this->targetHidup($room, $target)) {
@@ -382,10 +382,16 @@ class Kapal extends Aturan
     public function lanjut(GameRoom $room): void
     {
         match ($room->fase) {
-            'rapat' => $this->tutupRapat($room),
+            'rapat' => self::votingBuka($room) ? $this->tutupRapat($room) : null,
             'usir' => $this->balikJalan($room),
             default => null,
         };
+    }
+
+    /** Voting baru dibuka setelah waktu diskusi habis */
+    private static function votingBuka(GameRoom $room): bool
+    {
+        return now()->gte(Carbon::parse($room->data['rapat']['at'])->addSeconds(self::WAKTU_DISKUSI));
     }
 
     private function balikJalan(GameRoom $room): void
