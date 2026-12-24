@@ -96,7 +96,7 @@ class GameRoom extends Model
         ]],
         'kurir' => ['R.E.P.O. / horor kerja sama', '3D, seram tapi kocak', '±20–30 menit', [
             'Satu tim masuk bangunan angker malam-malam. Pegang barang antik, bawa pelan-pelan ke lingkaran setor. Kebentur = nilainya turun, jatuh keras = hancur!',
-            'Barang berat butuh dua orang. Pakai gerobak biar aman, dan jangan berisik: ada hantu yang nguping, ada yang cuma gerak pas nggak dilihat.',
+            'Barang berat butuh dua orang. Pakai gerobak biar aman, dan jangan berisik: ada hantu yang nguping, ada yang cuma gerak pas nggak dilihat. Teman yang lagi mengecil bisa digendong, bahkan dilempar!',
             'Target tercapai? Pencet tombol setor, lalu semua lari ke mobil. Uangnya buat belanja perlengkapan sebelum malam berikutnya. Tiga malam beres = tim menang.',
         ]],
         'kursi' => ['Kursi goyang, tapi kursinya beroda', '3D, adu cepat & jahil', '±3 menit', [

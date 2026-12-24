@@ -110,19 +110,20 @@ export function buatKurir3D(kanvas, cfg, S) {
         const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tekstur(384, 96, (c) => { huruf(c, 48); const w = Math.min(376, c.measureText(o.nama).width + 44); c.fillStyle = 'rgba(16,14,24,.8)'; c.beginPath(); c.roundRect(192 - w / 2, 12, w, 72, 36); c.fill(); c.fillStyle = warna; c.beginPath(); c.arc(192 - w / 2 + 6, 48, 9, 0, 7); c.fill(); c.fillStyle = '#FFF'; c.fillText(o.nama, 192, 50, 330); }), transparent: true, depthWrite: false, fog: false })); label.scale.set(1, 0.25, 1); label.position.y = 2; g.add(label);
         const sorot = new THREE.Mesh(kerucut, new THREE.MeshBasicMaterial({ color: '#FFE9BE', transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending })); sorot.position.set(0, 1.5, 0.2); sorot.rotation.y = Math.PI; g.add(sorot);
         bdn.position.y = PINGGUL; g.add(bdn); scene.add(g);
-        tokoh[id] = { id, g, bdn, kpl, kaki, tangan, label, sorot, buf: [], telat: 0.25, tunda: 0.3, x: 0, z: 0, a: 0, pt: 0, gr: 0, jl: 0, langkah: Math.random() * 6, jongkok: 0, vj: 0, tj: new THREE.Vector3() };
+        tokoh[id] = { id, g, bdn, kpl, kaki, tangan, label, sorot, buf: [], telat: 0.25, tunda: 0.3, x: 0, z: 0, a: 0, pt: 0, y: 0, gn: 0, di: 0, gd: 0, jt: 1.2, tt: 1.2, gr: 0, jl: 0, langkah: Math.random() * 6, jongkok: 0, vj: 0, tj: new THREE.Vector3() };
     });
     const poseKurir = (q, dt, t) => {
         const jl = (q.jl += ((q.gr ? (q.gr === 2 ? 1 : q.gr === 3 ? 0.45 : 0.65) : 0) - q.jl) * (1 - Math.exp(-dt * 10))), tuju = q.diamJongkok ? 1 : 0;
         // Mengecil & membesar pakai pegas: mental-mental kayak jeli
         q.vj += ((tuju - q.jongkok) * 210 - q.vj * 13) * dt; q.jongkok = jepit(q.jongkok + q.vj * dt, -0.12, 1.14); const j = q.jongkok, jm = jepit(j, 0, 1), goyang = Math.sin(q.langkah);
-        q.langkah += dt * (q.gr === 2 ? 13 : q.gr === 3 ? 15 : 9); const w = q.langkah, n = Math.sin(t * 2.2 + q.id), pegang = q.pg >= 0 || q.dr >= 0;
+        q.langkah += dt * (q.gr === 2 ? 13 : q.gr === 3 ? 15 : 9); const w = q.langkah, n = Math.sin(t * 2.2 + q.id), pegang = q.pg >= 0 || q.dr >= 0 || q.gn > 0; q.gd += ((q.di ? 1 : 0) - q.gd) * (1 - Math.exp(-dt * 9)); const gd = q.gd, ronta = Math.sin(t * 15 + q.id);
         q.bdn.position.y = PINGGUL - 0.05 * jl * Math.abs(Math.sin(w)) * (1 - jm) - j * 0.47 + jm * jl * Math.abs(goyang) * 0.035 + (1 - jl) * n * 0.006; q.bdn.rotation.set(0.12 * jl * (1 - jm), Math.sin(w) * 0.1 * jl, jm * jl * goyang * 0.24);
         q.bdn.scale.set(1 - j * 0.4, 1 - j * 0.74 + jm * n * 0.012, 1 - j * 0.4);
-        q.kaki.forEach(([a, b], i) => { const f = w + i * Math.PI; a.rotation.x = -Math.sin(f) * 0.68 * jl * (1 - jm * 0.4) - jm * 1.4; b.rotation.x = Math.max(0.04, Math.cos(f)) * 1.05 * jl * (1 - jm) + jm * 0.1; });
-        q.tangan.forEach(([a, b, m], i) => { const f = w + i * Math.PI; if (pegang) { a.rotation.set(-1.25 + q.pt * -0.7, 0, m * 0.12); b.rotation.x = -0.3; } else { a.rotation.set(Math.sin(f) * 0.62 * jl + (i ? -0.5 : 0), 0, m * 0.18); b.rotation.x = -(0.28 + 0.62 * jl); } if (jm > 0.01) a.rotation.z += m * jm * (0.75 + Math.sin(w * 2 + i) * 0.35 * jl + n * 0.08); });
+        q.kaki.forEach(([a, b], i) => { const f = w + i * Math.PI; a.rotation.x = -Math.sin(f) * 0.68 * jl * (1 - jm * 0.4) - jm * 1.4; b.rotation.x = Math.max(0.04, Math.cos(f)) * 1.05 * jl * (1 - jm) + jm * 0.1; if (gd > 0.01) a.rotation.x += (1.1 + (i ? ronta : -ronta) * 0.6) * gd; });
+        q.tangan.forEach(([a, b, m], i) => { const f = w + i * Math.PI; if (pegang) { a.rotation.set(-1.25 + q.pt * -0.7, 0, m * 0.12); b.rotation.x = -0.3; } else { a.rotation.set(Math.sin(f) * 0.62 * jl + (i ? -0.5 : 0), 0, m * 0.18); b.rotation.x = -(0.28 + 0.62 * jl); } if (jm > 0.01) a.rotation.z += m * jm * (0.75 + Math.sin(w * 2 + i) * 0.35 * jl + n * 0.08); if (gd > 0.01) a.rotation.z += m * gd * (0.7 + (i ? ronta : -ronta) * 0.4); });
         // Kepala nggak ikut gepeng: besar sebelah badannya yang mungil, manggut-manggut sambil jalan
         q.bdn.updateMatrix(); q.kpl.position.set(0, 0.79, 0.01).applyMatrix4(q.bdn.matrix); q.kpl.scale.setScalar(1 - j * 0.5); q.kpl.rotation.set(-q.pt * 0.8 + q.bdn.rotation.x, q.bdn.rotation.y, -jm * jl * goyang * 0.3 + jm * (1 - jl) * Math.sin(t * 1.7 + q.id) * 0.1);
+        q.g.rotation.x = Math.sin(t * 2.3 + q.id) * 0.1 * gd; q.g.rotation.z = Math.sin(t * 3.1 + q.id) * 0.2 * gd;
         q.label.position.y = 2 - jm * 1.12; q.sorot.position.y = 1.5 - jm * 1.22;
     };
 
@@ -163,19 +164,21 @@ export function buatKurir3D(kanvas, cfg, S) {
     const pengukur = new ResizeObserver(ukur); pengukur.observe(induk); ukur();
 
     // ---------------------------------------------------------------- jaringan
-    const awal = cfg.awal.o[cfg.saya], me = (S.me = { x: awal[0], z: awal[1], a: awal[2] || 0, p: 0, vx: 0, vz: 0, g: 0, tinggi: 1.52, pg: -1, dr: -1, jarak: 1.7, tenaga: 1, lelah: false, mati: !! awal[9], jx: 0, jz: 0 });
+    const awal = cfg.awal.o[cfg.saya], me = (S.me = { x: awal[0], z: awal[1], a: awal[2] || 0, p: 0, vx: 0, vz: 0, g: 0, tinggi: 1.52, pg: -1, dr: -1, jarak: 1.7, tenaga: 1, lelah: false, mati: !! awal[9], jx: 0, jz: 0, y: awal[15] ?? 0, vy: 0, gn: 0, di: 0, tolak: 0, terbang: false });
     const beli = cfg.beli[cfg.saya] ?? {}, jangkau = JANGKAU + 0.7 * (beli.jangkau ?? 0), tenagaOrang = (id) => 1 + 0.5 * (cfg.beli[id]?.kuat ?? 0);
     S.k = cfg.awal; S.hud = {}; S.petaku = new Set(['2,0']); S.kereta = kereta; S.tokoh = tokoh;
-    let beda, diJalan = 0, terakhir = 0, noKirim = 0, noTerima = 0, mati = false, tKirim, aksi = null, rusak = [], noKejadian = cfg.awal.kejadian.at(-1)?.n ?? 0, gagalBeruntun = 0;
+    let beda, diJalan = 0, terakhir = 0, noKirim = 0, noTerima = 0, mati = false, tKirim, aksi = null, lontar = null, rusak = [], noKejadian = cfg.awal.kejadian.at(-1)?.n ?? 0, gagalBeruntun = 0;
     const kini = () => performance.now() / 1000 + (beda ?? 0);
     const terima = (k, n) => {
         S.k = k; const lok = kini();
         for (const [id, o] of Object.entries(k.o)) {
-            if (Number(id) === cfg.saya) { if (me.mati && ! o[9]) { me.x = o[0]; me.z = o[1]; me.vx = me.vz = 0; S.bangkit?.(); } if (! me.mati && o[9]) { me.pg = me.dr = -1; me.tinggi = 1.7; S.tumbang?.(); } me.mati = !! o[9]; continue; }
+            if (Number(id) === cfg.saya) { if (me.mati && ! o[9]) { me.x = o[0]; me.z = o[1]; me.vx = me.vz = 0; S.bangkit?.(); } if (! me.mati && o[9]) { me.pg = me.dr = -1; me.tinggi = 1.7; S.tumbang?.(); } me.mati = !! o[9]; if (me.gn) { if (o[16] === me.gn) me.gnPasti = true; else if (me.gnPasti || lok - me.gnAt > 1.2) { S.pesan?.(`${cfg.orang[me.gn].nama} turun`, 'info', 1500); me.gn = 0; } } continue; }
             const q = tokoh[id]; if (! q) continue; const akhir = q.buf.at(-1);
-            if (! akhir || o[6] > akhir.t || q.mati && ! o[9]) { if (q.mati && ! o[9]) q.buf = []; q.buf.push({ t: o[6], x: o[0], z: o[1], a: o[2], p: o[3], g: o[4] }); if (q.buf.length > 14) q.buf.shift(); if (o[6]) { const l = jepit(lok - o[6], 0.05, 0.8); q.telat += (l - q.telat) * (l > q.telat ? 0.4 : 0.12); } }
-            q.mati = !! o[9]; q.kolong = !! o[14]; q.s = o[5]; q.pg = o[10]; q.dr = o[12]; q.tj.set(...o[11]);
+            if (! akhir || o[6] > akhir.t || q.mati && ! o[9]) { if (q.mati && ! o[9]) q.buf = []; q.buf.push({ t: o[6], x: o[0], z: o[1], a: o[2], p: o[3], g: o[4], y: o[15] ?? 0 }); if (q.buf.length > 14) q.buf.shift(); if (o[6]) { const l = jepit(lok - o[6], 0.05, 0.8); q.telat += (l - q.telat) * (l > q.telat ? 0.4 : 0.12); } }
+            q.mati = !! o[9]; q.kolong = !! o[14]; q.s = o[5]; q.pg = o[10]; q.dr = o[12]; q.tj.set(...o[11]); q.gn = o[16] ?? 0; if (q.gn) { q.jt = Math.hypot(o[11][0] - o[0], o[11][2] - o[1]); q.tt = o[11][1]; }
         }
+        for (const q of Object.values(tokoh)) q.di = 0; let di = 0; for (const [id, o] of Object.entries(k.o)) { if (! o[16] || o[9]) continue; if (o[16] === cfg.saya) di = Number(id); else if (tokoh[o[16]] && Number(id) !== cfg.saya) tokoh[o[16]].di = Number(id); }
+        if (di && lok < me.tolak) di = 0; if (di !== me.di) { if (di) { me.vy = 0; S.guncang?.(0.5); S.pesan?.(`${cfg.orang[di].nama} menggendong kamu!`, 'bagus'); } else me.vy = 0; me.di = di; }
         k.b.forEach((d, i) => {
             const b = barang[i] ?? buatBarang(i, cfg.barang[i] ?? 'helm', d ? d[7] : 0);
             if (! d) { if (b.ada) { b.ada = false; b.m.visible = false; b.sim = null; if (me.pg === i) me.pg = -1; } return; }
@@ -191,6 +194,7 @@ export function buatKurir3D(kanvas, cfg, S) {
         k.kejadian.filter((e) => e.n > noKejadian).forEach((e) => { noKejadian = e.n; kejadian(e); });
     };
     const kejadian = (e) => {
+        if (e.j === 'lempar' && e.k === cfg.saya && ! me.mati) { me.di = 0; me.tolak = kini() + 0.8; [me.vx, me.vy, me.vz] = e.v; me.terbang = true; S.pesan?.('WUUUSSS!', 'bagus', 1200); }
         const d = e.b !== undefined && e.b >= 0 ? barang[e.b] : null;
         if (e.j === 'retak' || e.j === 'hancur') { melayang(`−Rp ${e.v} jt`, e.j === 'hancur' ? '#FF5A4E' : '#FFB03C', e.x, e.y + 0.7, e.z, e.j === 'hancur' ? 1.1 : 0.75); sembur(e.j === 'hancur' ? 46 : 12, e.x, e.y + 0.3, e.z, ['#F4ECDC', '#F2B632', '#BFE3E8'], e.j === 'hancur' ? 3.4 : 2); }
         if (e.j === 'setor') { sembur(90, e.x, 0.5, e.z, ['#7CFFA8', '#F2B632', '#FFFFFF'], 4.5); melayang(`+Rp ${e.v} jt`, '#7CFFA8', e.x, 1.7, e.z, 1.7); }
@@ -199,10 +203,10 @@ export function buatKurir3D(kanvas, cfg, S) {
         S.kejadian?.(e, d);
     };
     const kirim = async () => {
-        const no = ++noKirim, q = { t: cfg.token, pg: me.pg, dr: me.dr }, R = rusak.splice(0, 6), A = aksi; aksi = null; terakhir = performance.now(); diJalan++;
-        if (! me.mati) Object.assign(q, { x: bulat(me.x), z: bulat(me.z), a: bulat(me.a), p: bulat(me.p), g: me.g, s: S.senter ? 1 : 0 });
+        const no = ++noKirim, q = { t: cfg.token, pg: me.pg, dr: me.dr, gn: me.gn }, R = rusak.splice(0, 6), A = aksi, L = lontar; aksi = lontar = null; if (L) q.lt = L; terakhir = performance.now(); diJalan++;
+        if (! me.mati) Object.assign(q, { x: bulat(me.x), z: bulat(me.z), a: bulat(me.a), p: bulat(me.p), g: me.g, y: bulat(me.y), s: S.senter ? 1 : 0 });
         if (beda !== undefined) q.w = Math.round(kini() * 1000) / 1000;
-        if (me.pg >= 0) q.tj = [me.tx, me.ty, me.tz].map(bulat);
+        if (me.pg >= 0 || me.gn) q.tj = [me.tx, me.ty, me.tz].map(bulat);
         if (me.dr >= 0) { const g = kereta[me.dr]; q.gr = [g.x, g.z, g.a].map(bulat); }
         q.b = barang.filter((b) => b?.sim).map((b) => (b.g >= 0 ? [b.i, bulat(b.gx), bulat(b.y), bulat(b.gz), bulat(b.a), b.g, true] : [b.i, bulat(b.x), bulat(b.y), bulat(b.z), bulat(b.a), -1, !! b.sim.diam])).slice(0, 6);
         if (R.length) q.rusak = R; if (A) q.aksi = A;
@@ -214,9 +218,9 @@ export function buatKurir3D(kanvas, cfg, S) {
             // Barang yang sudah kutaruh & sudah dicatat server: selesai kuurus
             for (const [i] of q.b) { const s = barang[i]?.sim; if (s && me.pg !== i && (s.diam || barang[i].g >= 0) && no > (s.noDiam ??= noKirim)) barang[i].sim = null; }
             if (no > noTerima && ! mati) { noTerima = no; terima(j.k, j.n); }
-        } catch { rusak = [...R, ...rusak].slice(0, 6); aksi ??= A; if (++gagalBeruntun > 4) S.putus = true; } finally { diJalan--; }
+        } catch { rusak = [...R, ...rusak].slice(0, 6); aksi ??= A; lontar ??= L; if (++gagalBeruntun > 4) S.putus = true; } finally { diJalan--; }
     };
-    const jadwal = () => { if (mati) return; if (diJalan < 3 && performance.now() - terakhir >= (gagalBeruntun ? 700 : me.g || me.pg >= 0 || me.dr >= 0 ? (nomor.length > 5 ? 150 : 125) : 190)) kirim(); tKirim = setTimeout(jadwal, 30); };
+    const jadwal = () => { if (mati) return; if (diJalan < 3 && performance.now() - terakhir >= (gagalBeruntun ? 700 : me.g || me.pg >= 0 || me.dr >= 0 || me.gn || me.y > 0 ? (nomor.length > 5 ? 150 : 125) : 190)) kirim(); tKirim = setTimeout(jadwal, 30); };
     cfg.barang.forEach((j, i) => buatBarang(i, j, cfg.awal.b[i]?.[7])); terima(cfg.awal, 0);
     kereta.forEach((g) => Object.assign(g, g.buf[0])); hantu.forEach((h) => Object.assign(h, { x: h.buf[0].x, z: h.buf[0].z, a: h.buf[0].a }));
     jadwal();
@@ -237,18 +241,33 @@ export function buatKurir3D(kanvas, cfg, S) {
             if (! b.ada || b.p < 0) continue; v1.set(b.x, b.y + b.T / 2, b.z).sub(mata); const maju = v1.dot(arah), j = v1.length(); if (j > jangkau + b.R || maju < 0) continue;
             const samping = Math.sqrt(Math.max(0, j * j - maju * maju)), lebar = Math.max(b.R, b.T / 2) + 0.16 + j * 0.03; if (samping > lebar || samping / lebar + j * 0.12 > skor || terhalang(mata.x, mata.z, b.x, b.z)) continue; pilih = b; skor = samping / lebar + j * 0.12;
         }
+        // Teman yang lagi mini juga bisa dipegang (kalau aku sendiri nggak mini)
+        if (! S.input.jongkok) for (const q of Object.values(tokoh)) {
+            if (! q.diamJongkok || q.di || q.mati || ! q.g.visible || q.lontar) continue; v1.set(q.x, q.y + 0.4, q.z).sub(mata); const maju = v1.dot(arah), j = v1.length(); if (j > jangkau + 0.2 || maju < 0) continue;
+            const s = Math.sqrt(Math.max(0, j * j - maju * maju)) / (0.52 + j * 0.03); if (s > 1 || s + j * 0.12 > skor || terhalang(mata.x, mata.z, q.x, q.z)) continue; pilih = { orang: q, nama: cfg.orang[q.id].nama, ikon: '🐭', x: q.x, y: q.y, z: q.z, R: 0.3, T: 0.8, berat: 1 }; skor = s + j * 0.12;
+        }
         return pilih;
+    };
+    /** Tempat teman yang digendong: di depan penggendongnya, nggak boleh nembus tembok */
+    const gendongan = (x, z, a, r, ty) => {
+        const y = jepit(ty - 0.42, 0.02, cfg.tinggi - 0.9); for (const f of [1, 0.85, 0.7, 0.55, 0.4, 0.25]) { const p = { x: x - Math.sin(a) * r * f, z: z - Math.cos(a) * r * f }; if (terhalang(x, z, p.x, p.z)) continue; dorong(p, 0.2, y); if (! terhalang(x, z, p.x, p.z)) return [p.x, y, p.z]; }
+        return [x, y, z];
+    };
+    const lepasTeman = (lempar) => {
+        const q = tokoh[me.gn]; me.gn = 0; if (! q) return; q.lontar = { vx: 0, vy: 0, vz: 0, u: 0.5 };
+        if (lempar) { const k = 6.5, v = [arah.x * k + me.vx, jepit(arah.y * k + 2.8, -4, 8), arah.z * k + me.vz]; lontar = [q.id, ...v.map(bulat)]; Object.assign(q.lontar, { vx: v[0], vy: v[1], vz: v[2], u: 0.75 }); }
+        kirim();
     };
     const lepas = (lempar) => {
         const b = barang[me.pg]; me.pg = -1; if (! b?.sim) return; b.sim.diam = false; b.sim.noDiam = undefined;
         if (lempar) { const k = 7.5 / Math.sqrt(Math.max(0.6, b.berat)) * Math.min(1, tenagaOrang(cfg.saya) / (b.berat / 1.8)); b.sim.vx = arah.x * k + me.vx; b.sim.vy = arah.y * k + 1.6; b.sim.vz = arah.z * k + me.vz; b.sim.lempar = true; }
     };
     const kontrol = {
-        pegang() { if (me.mati || S.k.tamat) return false; if (me.pg >= 0) { lepas(false); return false; } if (me.dr >= 0) return false; const b = cari(); if (! b) return false; me.pg = b.i; me.jarak = jepit(Math.hypot(b.x - mata.x, b.y + b.T / 2 - mata.y, b.z - mata.z), 1.1, jangkau - 0.2); if (! b.p || b.p === cfg.saya) ambilAlih(b); return true; },
-        lepas: () => me.pg >= 0 && lepas(false), lempar: () => me.pg >= 0 && lepas(true), jarak: (d) => (me.jarak = jepit(me.jarak + d, 0.9, jangkau)),
+        pegang() { if (me.mati || S.k.tamat) return false; if (me.gn) { lepasTeman(false); return false; } if (me.pg >= 0) { lepas(false); return false; } if (me.dr >= 0) return false; const b = cari(); if (! b) return false; if (b.orang) { const q = b.orang; me.gn = q.id; me.gnAt = kini(); me.gnPasti = false; me.jarak = 1.35; q.vj += 5; sembur(14, q.x, q.y + 0.4, q.z, ['#FFFFFF', '#FFE29A', cfg.orang[q.id].warna], 2); kirim(); return true; } me.pg = b.i; me.jarak = jepit(Math.hypot(b.x - mata.x, b.y + b.T / 2 - mata.y, b.z - mata.z), 1.1, jangkau - 0.2); if (! b.p || b.p === cfg.saya) ambilAlih(b); return true; },
+        lepas: () => (me.gn ? lepasTeman(false) : me.pg >= 0 && lepas(false)), lempar: () => (me.gn ? lepasTeman(true) : me.pg >= 0 && lepas(true)), jarak: (d) => (me.jarak = jepit(me.jarak + d, 0.9, jangkau)),
         /** Cukup ruang buat balik besar? (nggak lagi di kolong) */
-        bisaBesar: () => ! kotak.some(([x1, z1, x2, z2, , kolong]) => kolong && me.x > x1 && me.x < x2 && me.z > z1 && me.z < z2),
-        kerja() { if (me.mati) return; if (me.dr >= 0) { me.dr = -1; return; } const s = sekitar(); if (s === 'setor') aksi = 'setor'; else if (typeof s === 'number') { if (me.pg >= 0) lepas(false); me.dr = s; const g = kereta[s]; g.buf = []; } },
+        bisaBesar: () => me.di || me.y > 0.3 || ! kotak.some(([x1, z1, x2, z2, , kolong]) => kolong && me.x > x1 && me.x < x2 && me.z > z1 && me.z < z2),
+        kerja() { if (me.mati) return; if (me.dr >= 0) { me.dr = -1; return; } const s = sekitar(); if (s === 'setor') aksi = 'setor'; else if (typeof s === 'number') { if (me.gn) lepasTeman(false); if (me.pg >= 0) lepas(false); me.dr = s; const g = kereta[s]; g.buf = []; } },
         garam() { if (! me.mati && S.k.o[cfg.saya][13] > 0) aksi = 'garam'; },
     };
     const ambilAlih = (b) => { if (b.g >= 0) b.g = -1; b.buf = []; b.sim = { vx: 0, vy: 0, vz: 0, va: 0, sejak: kini(), jeda: 0 }; };
@@ -289,9 +308,17 @@ export function buatKurir3D(kanvas, cfg, S) {
     const langkah = (dt) => {
         const I = S.input, diam = S.k.tamat || S.berhenti; let ix = diam ? 0 : I.x, iy = diam ? 0 : I.y; const p = Math.hypot(ix, iy); if (p > 1) { ix /= p; iy /= p; }
         const s = Math.sin(me.a), c = Math.cos(me.a), maju = -iy, dx = ix * c - maju * s, dz = -ix * s - maju * c, berat = me.pg >= 0 && barang[me.pg]?.berat > 2 ? 0.62 : 1;
-        if (me.mati) { me.x = jepit(me.x + dx * 5 * dt, -6, 40); me.z = jepit(me.z + dz * 5 * dt, -46, 6); me.g = 0; return; }
+        if (me.mati) { me.x = jepit(me.x + dx * 5 * dt, -6, 40); me.z = jepit(me.z + dz * 5 * dt, -46, 6); me.g = me.y = me.vy = me.gn = me.di = 0; return; }
+        if (me.gn && I.jongkok) lepasTeman(false);
+        if (me.di) { // digendong: ikut tangan yang gendong, kecuali aku membesar
+            const q = tokoh[me.di]; if (! I.jongkok || ! q) { me.di = 0; me.tolak = kini() + 1; me.vy = 1.2; } else { const [x, y, z] = gendongan(q.x, q.z, q.a, Math.min(q.jt, 1.7), q.tt), f = 1 - Math.exp(-dt * 13); me.vx = (x - me.x) * 13; me.vz = (z - me.z) * 13; me.x += (x - me.x) * f; me.z += (z - me.z) * f; me.y += (y - me.y) * f; me.vy = 0; me.g = 3; me.laju = 0; return; }
+        }
+        const lantai = alasDi(me.x, me.z, me.y); if (me.y > lantai + 0.001 || me.vy > 0) {
+            me.vy -= 11 * dt; me.y += me.vy * dt; if (me.y > cfg.tinggi - 0.8) { me.y = cfg.tinggi - 0.8; me.vy = Math.min(0, me.vy); }
+            if (me.y <= lantai) { me.y = lantai; if (me.vy < -2.6) { sembur(10, me.x, me.y + 0.1, me.z, ['#FFFFFF', '#CFC6EA'], 1.6); S.guncang?.(0.5); } me.vy = me.terbang && me.vy < -2.6 ? -me.vy * 0.4 : 0; if (! me.vy) me.terbang = false; }
+        } else { me.y = lantai; me.terbang = false; }
         const jongkok = I.jongkok, lari = I.lari && p > 0.3 && ! jongkok && ! me.lelah; me.tenaga = jepit(me.tenaga + (lari ? -dt / (5 * (1 + 0.4 * (beli.lari ?? 0))) : dt / (p > 0.2 ? 7 : 4)), 0, 1); if (me.tenaga <= 0) me.lelah = true; if (me.tenaga > 0.3) me.lelah = false;
-        const v = (jongkok ? 1.7 : lari ? 4.5 : 2.7) * berat * (me.dr >= 0 ? 0.82 : 1), h = 1 - Math.exp(-dt * 13); me.vx += (dx * v - me.vx) * h; me.vz += (dz * v - me.vz) * h; me.x += me.vx * dt; me.z += me.vz * dt; const nm = dorong(me, jongkok ? 0.2 : 0.3, 0, jongkok); if (nm) { const vn = me.vx * nm[0] + me.vz * nm[1]; if (vn < 0) { me.vx -= nm[0] * vn; me.vz -= nm[1] * vn; } }
+        const v = (jongkok ? 1.7 : lari ? 4.5 : 2.7) * berat * (me.dr >= 0 ? 0.82 : me.gn ? 0.92 : 1), h = 1 - Math.exp(-dt * (me.terbang ? 0.6 : 13)); me.vx += (dx * v - me.vx) * h; me.vz += (dz * v - me.vz) * h; me.x += me.vx * dt; me.z += me.vz * dt; const nm = dorong(me, jongkok ? 0.2 : 0.3, me.y, jongkok); if (nm) { const vn = me.vx * nm[0] + me.vz * nm[1], r = me.terbang ? 1.5 : 1; if (vn < 0) { me.vx -= nm[0] * vn * r; me.vz -= nm[1] * vn * r; } }
         const laju = Math.hypot(me.vx, me.vz); me.g = laju < 0.35 ? (jongkok ? 3 : 0) : jongkok ? 3 : lari ? 2 : 1; me.laju = laju;
         if (me.dr >= 0) { // gerobak ditarik ikut arah pandang, agak telat biar berasa berat
             const g = kereta[me.dr], d = jepit(putar(me.a, g.a), -2.4 * dt, 2.4 * dt); g.a += d; const X = me.x - Math.sin(g.a) * 1.4, Z = me.z - Math.cos(g.a) * 1.4, C = { x: X, z: Z };
@@ -304,9 +331,9 @@ export function buatKurir3D(kanvas, cfg, S) {
         for (let sisa = dt; sisa > 0.0001; sisa -= 0.0167) langkah(Math.min(sisa, 0.0167));
         // Kamera
         const jongkok = S.input.jongkok && ! me.mati; me.tinggi += ((me.mati ? 1.9 : jongkok ? 0.33 : 1.52) - me.tinggi) * (1 - Math.exp(-dt * 11)); goyang += dt * (me.laju ?? 0) * 2.9; guncang = Math.max(0, guncang - dt * 2.4); const jl = tenang || me.mati ? 0 : jepit((me.laju ?? 0) / 4.5, 0, 1), gc = tenang ? 0 : guncang * guncang * 0.09;
-        kamera.position.set(me.x + (Math.random() - 0.5) * gc, me.tinggi + Math.sin(goyang * 2) * (jongkok ? 0.014 : 0.026) * jl + (Math.random() - 0.5) * gc, me.z + (Math.random() - 0.5) * gc); kamera.rotation.set(me.p, me.a, Math.cos(goyang) * (jongkok ? 0.045 : 0.005) * jl);
+        kamera.position.set(me.x + (Math.random() - 0.5) * gc, me.tinggi + me.y + Math.sin(goyang * 2) * (jongkok ? 0.014 : 0.026) * jl + (Math.random() - 0.5) * gc, me.z + (Math.random() - 0.5) * gc); kamera.rotation.set(me.p, me.a, Math.cos(goyang) * (jongkok ? 0.045 : 0.005) * jl + (me.di && ! tenang ? Math.sin(t * 3.1) * 0.06 : 0));
         if (jongkok !== !! me.mini) { me.mini = jongkok; if (! me.mati) sembur(12, me.x - Math.sin(me.a) * 0.6, 0.25, me.z - Math.cos(me.a) * 0.6, ['#FFFFFF', '#FFE29A'], 1.6); } kamera.updateMatrixWorld(); mata.copy(kamera.position); kamera.getWorldDirection(arah);
-        tanganku.position.set(Math.cos(goyang) * 0.014 * jl, Math.sin(goyang * 2) * 0.012 * jl + (me.pg >= 0 || me.dr >= 0 ? -0.05 : 0), 0); tanganku.visible = ! me.mati;
+        tanganku.position.set(Math.cos(goyang) * 0.014 * jl, Math.sin(goyang * 2) * 0.012 * jl + (me.pg >= 0 || me.dr >= 0 || me.gn ? -0.05 : 0), 0); tanganku.visible = ! me.mati;
         senter.intensity = S.senter && ! me.mati ? 11 * (Math.sin(t * 31) * Math.sin(t * 7.3) > 0.93 ? 0.7 : 1) : 0;
         me.tx = mata.x + arah.x * me.jarak; me.ty = jepit(mata.y + arah.y * me.jarak, 0.1, 2.6); me.tz = mata.z + arah.z * me.jarak;
 
@@ -325,14 +352,21 @@ export function buatKurir3D(kanvas, cfg, S) {
         if (me.pg >= 0) { const b = barang[me.pg]; if (Math.hypot(b.x - mata.x, b.z - mata.z) > jangkau + 1.4) { S.pesan?.('Kelepas! Kejauhan', 'jelek'); lepas(false); } }
         // Orang
         for (const q of Object.values(tokoh)) {
-            q.tunda += jepit(jepit(q.telat + 0.05, 0.12, 0.7) - q.tunda, -0.25 * dt, 0.4 * dt); const u = sisip(q, jam - q.tunda, dt); q.g.visible = ! q.mati && ! cfg.orang[q.id].keluar; if (! u) continue; q.pt += (u.p - q.pt) * 0.2; q.gr = u.g === 3 ? ((q.laju ?? 0) > 0.3 ? 3 : 0) : u.g; if (q.diamJongkok !== undefined && q.diamJongkok !== (u.g === 3)) sembur(12, q.x, 0.3, q.z, ['#FFFFFF', '#FFE29A', cfg.orang[q.id].warna], 1.8); q.diamJongkok = u.g === 3;
-            q.ringkuk = (q.ringkuk ?? 1) + ((q.kolong ? 0.74 : 1) - (q.ringkuk ?? 1)) * (1 - Math.exp(-dt * 9)); q.g.scale.setScalar(q.ringkuk); q.g.position.set(q.x, 0, q.z); q.g.rotation.y = q.a + Math.PI; q.sorot.visible = !! q.s; q.sorot.material.opacity = 0.05 * jepit((Math.hypot(q.x - me.x, q.z - me.z) - 2.5) / 3, 0, 1); q.sorot.rotation.x = q.pt; poseKurir(q, dt, t); const sl = `${Math.round(q.x / cfg.K)},${Math.round(q.z / cfg.K)}`; if (cfg.sel[sl] && ! q.mati) S.petaku.add(sl);
+            q.tunda += jepit(jepit(q.telat + 0.05, 0.12, 0.7) - q.tunda, -0.25 * dt, 0.4 * dt); const L = q.lontar, u = sisip(q, jam - q.tunda, dt, L ? [] : ['x', 'z', 'y']); q.g.visible = ! q.mati && ! cfg.orang[q.id].keluar; if (! u) continue; q.pt += (u.p - q.pt) * 0.2; q.gr = u.g === 3 ? ((q.laju ?? 0) > 0.3 ? 3 : 0) : u.g; if (q.diamJongkok !== undefined && q.diamJongkok !== (u.g === 3)) sembur(12, q.x, 0.3, q.z, ['#FFFFFF', '#FFE29A', cfg.orang[q.id].warna], 1.8); q.diamJongkok = u.g === 3;
+            if (L) { // baru kulepas / kulempar: tebak dulu lintasannya sampai laporannya datang
+                L.vy -= 11 * dt; q.x += L.vx * dt; q.z += L.vz * dt; q.y += L.vy * dt; const nm = dorong(q, 0.2, q.y, true), al = alasDi(q.x, q.z, q.y - L.vy * dt); if (nm) { const vn = L.vx * nm[0] + L.vz * nm[1]; if (vn < 0) { L.vx -= nm[0] * vn * 1.5; L.vz -= nm[1] * vn * 1.5; } } if (q.y < al) { q.y = al; L.vy = L.vy < -2.6 ? -L.vy * 0.4 : 0; } if ((L.u -= dt) <= 0) q.lontar = null;
+            }
+            const gen = me.gn === q.id ? cfg.saya : q.di; if (gen) {
+                q.di = gen; const c = tokoh[gen], p = gen === cfg.saya ? gendongan(me.x, me.z, me.a, Math.min(Math.hypot(me.tx - me.x, me.tz - me.z), 1.6), me.ty) : c && gendongan(c.x, c.z, c.a, Math.min(c.jt, 1.7), c.tt), f = 1 - Math.exp(-dt * 16); if (p) { q.x += (p[0] - q.x) * f; q.y += (p[1] - q.y) * f; q.z += (p[2] - q.z) * f; }
+            }
+            q.ringkuk = (q.ringkuk ?? 1) + ((q.kolong ? 0.74 : 1) - (q.ringkuk ?? 1)) * (1 - Math.exp(-dt * 9)); q.g.scale.setScalar(q.ringkuk); q.label.visible = me.gn !== q.id; q.g.position.set(q.x, q.y, q.z); q.g.rotation.y = q.a + Math.PI; q.sorot.visible = !! q.s; q.sorot.material.opacity = 0.05 * jepit((Math.hypot(q.x - me.x, q.z - me.z) - 2.5) / 3, 0, 1); q.sorot.rotation.x = q.pt; poseKurir(q, dt, t); const sl = `${Math.round(q.x / cfg.K)},${Math.round(q.z / cfg.K)}`; if (cfg.sel[sl] && ! q.mati) S.petaku.add(sl);
         }
         const dekatku = `${Math.round(me.x / cfg.K)},${Math.round(me.z / cfg.K)}`; if (cfg.sel[dekatku] && ! me.mati) S.petaku.add(dekatku);
-        const teman = Object.values(tokoh).filter((q) => q.g.visible && q.s).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)); senterTeman.forEach((l, i) => { const q = teman[i]; l.intensity = q ? 6 : 0; if (! q) return; const s = Math.sin(q.a), c = Math.cos(q.a); const ty = q.diamJongkok ? 0.32 : 1.45; l.position.set(q.x - s * 0.35, ty, q.z - c * 0.35); l.target.position.set(q.x - s * 5, ty + Math.tan(q.pt) * 5, q.z - c * 5); });
+        const teman = Object.values(tokoh).filter((q) => q.g.visible && q.s).sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)); senterTeman.forEach((l, i) => { const q = teman[i]; l.intensity = q ? 6 : 0; if (! q) return; const s = Math.sin(q.a), c = Math.cos(q.a); const ty = q.y + (q.diamJongkok ? 0.32 : 1.45); l.position.set(q.x - s * 0.35, ty, q.z - c * 0.35); l.target.position.set(q.x - s * 5, ty + Math.tan(q.pt) * 5, q.z - c * 5); });
         // Tali cahaya
         let it = 0; const seutas = (ax, ay, az, b, w) => { v1.set(ax, ay, az); v2.set(b.x, b.y + b.T / 2, b.z); v3.copy(v1).lerp(v2, 0.5); v3.y -= 0.22; for (let i = 0; i < NT; i++) { const f = ((i + t * 5) % NT) / NT, g = 1 - f; mt.position.set(0, 0, 0).addScaledVector(v1, g * g).addScaledVector(v3, 2 * g * f).addScaledVector(v2, f * f); mt.scale.setScalar(0.5 + Math.sin(f * Math.PI) * 0.7); mt.rotation.set(0, 0, 0); mt.updateMatrix(); tali.setMatrixAt(it, mt.matrix); tali.setColorAt(it++, wr.set(w)); } };
         if (me.pg >= 0) { v1.set(0.24, -0.25, -0.65).applyMatrix4(kamera.matrixWorld); seutas(v1.x, v1.y, v1.z, barang[me.pg], warnaku); } for (const q of Object.values(tokoh)) if (q.g.visible && q.pg >= 0 && barang[q.pg]?.ada) seutas(q.x - Math.sin(q.a) * 0.4, q.diamJongkok ? 0.22 : 1.15, q.z - Math.cos(q.a) * 0.4, barang[q.pg], cfg.orang[q.id].warna);
+        const badan = (q) => ({ x: q.x, y: q.y, z: q.z, T: 0.7 }); if (me.gn && tokoh[me.gn]) { v1.set(0.24, -0.25, -0.65).applyMatrix4(kamera.matrixWorld); seutas(v1.x, v1.y, v1.z, badan(tokoh[me.gn]), warnaku); } for (const q of Object.values(tokoh)) if (q.g.visible && q.gn && q.gn !== cfg.saya && tokoh[q.gn]) seutas(q.x - Math.sin(q.a) * 0.4, 1.15, q.z - Math.cos(q.a) * 0.4, badan(tokoh[q.gn]), cfg.orang[q.id].warna);
         tali.count = it; tali.instanceMatrix.needsUpdate = true; if (tali.instanceColor) tali.instanceColor.needsUpdate = true;
         // Hantu
         let bahaya = 0, dikejar = null; apiHantu.intensity = 0;
@@ -341,13 +375,13 @@ export function buatKurir3D(kanvas, cfg, S) {
         const L = lampu.map((l) => [Math.hypot(l[0] - me.x, l[2] - me.z), l]).sort((a, b) => a[0] - b[0]); titik.forEach((p, i) => { const l = L[i]?.[1]; if (! l) { p.intensity = 0; return; } p.position.set(l[0], l[1], l[2]); p.color.set(l[3]); const kedip = Math.sin(t * 3 + l[0]) * Math.sin(t * 17 + l[2]) > 0.8 ? 0.35 : 1; p.intensity = l[4] * kedip * jepit((22 - L[i][0]) / 6, 0, 1); });
         zona.forEach((z, i) => { z.alas.material.opacity = i === S.k.ke ? 0.12 + Math.sin(t * 3) * 0.05 : 0.04; z.papan.position.y = 2.15 + Math.sin(t * 1.5) * 0.04; z.papan.material.opacity = jepit((Math.hypot(z.x - me.x, z.z - me.z) - 1.9) / 1.2, 0, 1); z.knop.material.emissiveIntensity = 0.5 + Math.sin(t * 6) * 0.4; });
         // Sorotan barang yang dibidik
-        const bidik = me.pg >= 0 || me.dr >= 0 || me.mati ? null : cari(); sinar.material.opacity += ((bidik ? 0.42 + Math.sin(t * 5) * 0.12 : 0) - sinar.material.opacity) * 0.25; if (bidik) { sinar.position.set(bidik.x, bidik.y + bidik.T / 2, bidik.z); sinar.scale.setScalar(Math.max(bidik.R * 2, bidik.T) * 2.1); }
+        const bidik = me.pg >= 0 || me.dr >= 0 || me.gn || me.mati ? null : cari(); sinar.material.opacity += ((bidik ? 0.42 + Math.sin(t * 5) * 0.12 : 0) - sinar.material.opacity) * 0.25; if (bidik) { sinar.position.set(bidik.x, bidik.y + bidik.T / 2, bidik.z); sinar.scale.setScalar(Math.max(bidik.R * 2, bidik.T) * 2.1); }
         // Partikel & tulisan
         partikel.forEach((p, i) => { if (p.u > 0) { p.u -= dt; p.vy -= 8 * dt; p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; if (p.y < 0.03) { p.y = 0.03; p.vy *= -0.3; p.vx *= 0.7; p.vz *= 0.7; } } mt.position.set(p.x || 0, p.y || 0, p.z || 0); mt.rotation.set(p.u * 7, p.u * 9, 0); mt.scale.setScalar(p.u > 0 ? Math.min(1, p.u * 2) * p.b : 0); mt.updateMatrix(); gP.setMatrixAt(i, mt.matrix); }); gP.instanceMatrix.needsUpdate = true;
         for (let i = tulisan.length - 1; i >= 0; i--) { const s = tulisan[i], u = (s.userData.u -= dt); s.position.y += dt * 0.55; const q = s.userData.b * Math.min(1, (1.5 - u) * 7) * (1 + Math.max(0, 0.25 - (1.5 - u)) * 1.4); s.scale.set(q * 1.6, q * 0.4, 1); s.material.opacity = Math.min(1, u * 2); if (u <= 0) { scene.remove(s); s.material.map.dispose(); s.material.dispose(); tulisan.splice(i, 1); } }
 
         S.ribut = Math.max(0, (S.ribut ?? 0) - dt * 1.2);
-        if (sk - tHud > 90) { tHud = sk; const b = barang[me.pg] ?? bidik, d = S.k.o[cfg.saya]; S.hud = { bidik: b ? { nama: b.nama, ikon: b.ikon, nilai: b.j === 'helm' ? null : b.n, helm: b.j === 'helm', berat: b.berat > 2, kurang: me.pg >= 0 && (b.sim ? b.cukup < 1 : false) } : null, pegang: me.pg >= 0, dorong: me.dr >= 0, dekat: me.mati || me.dr >= 0 ? null : sekitar(), hp: d[7], maks: d[8], garam: d[13], kolong: d[14] ?? 0, mati: me.mati, tenaga: Math.round(me.tenaga * 100), lelah: me.lelah, suara: Math.max([0, 1, 2, 0][me.g] + (me.dr >= 0 && me.g === 1 ? 0.5 : 0), S.ribut * 3), bahaya: Math.round(bahaya * 10) / 10, dikejar: dikejar ? dikejar.j : null, ruang: cfg.ruang[cfg.sel[dekatku]?.j] ?? '' }; S.gambarPeta?.(); }
+        if (sk - tHud > 90) { tHud = sk; const b = barang[me.pg] ?? (me.gn ? { orang: 1, nama: cfg.orang[me.gn].nama, ikon: '🐭', berat: 1 } : bidik), d = S.k.o[cfg.saya]; S.hud = { bidik: b ? { nama: b.nama, ikon: b.ikon, orang: !! b.orang, nilai: b.j === 'helm' || b.orang ? null : b.n, helm: b.j === 'helm', berat: b.berat > 2, kurang: me.pg >= 0 && (b.sim ? b.cukup < 1 : false) } : null, pegang: me.pg >= 0 || !! me.gn, digendong: me.di ? cfg.orang[me.di].nama : '', dorong: me.dr >= 0, dekat: me.mati || me.dr >= 0 || me.di ? null : sekitar(), hp: d[7], maks: d[8], garam: d[13], kolong: d[14] ?? 0, mati: me.mati, tenaga: Math.round(me.tenaga * 100), lelah: me.lelah, suara: Math.max([0, 1, 2, 0][me.g] + (me.dr >= 0 && me.g === 1 ? 0.5 : 0), S.ribut * 3), bahaya: Math.round(bahaya * 10) / 10, dikejar: dikejar ? dikejar.j : null, ruang: cfg.ruang[cfg.sel[dekatku]?.j] ?? '' }; S.gambarPeta?.(); }
         renderer.render(scene, kamera);
         // Gambar terlalu berat? turunkan ketajaman pelan-pelan
         hitung++; lambat += asli > 0.03 ? 1 : 0; if (hitung >= 90) { if (lambat > 50 && rasio > 0.7) { rasio = Math.max(0.7, rasio * 0.82); renderer.setPixelRatio(rasio); ukur(); if (rasio < 0.95 && senter.castShadow) senter.castShadow = false; } hitung = lambat = 0; }

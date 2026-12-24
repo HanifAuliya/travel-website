@@ -2610,6 +2610,55 @@ class GameKumpulTest extends TestCase
         $this->assertSame(0, $kirim($a, ['x' => 16, 'z' => -8, 'g' => 0])['o'][$a->id][14]);
     }
 
+    public function test_kurir_gendong_teman_mini(): void
+    {
+        $K = \App\Support\Game\Kurir::class;
+        [$room, $o] = $this->room('kurir', 3);
+        $this->assertNull($room->mulai());
+        $room = $room->fresh();
+        [$a, $b, $c] = $o;
+        $kirim = fn ($p, array $isi = []) => $this->postJson('/game/kurir/gerak', ['t' => $K::token($room->fresh(), $p->id), ...$isi])->assertOk()->json('k');
+        $di = fn ($x, $g = 0, $isi = []) => ['x' => $x, 'z' => -8, 'g' => $g, ...$isi];
+        $gendong = fn ($p, $k) => $k['o'][$p->id][16];
+        $s = $K::keadaan($room->id);
+        $s['h'] = [];
+        $K::simpan($room->id, $s);
+
+        // Yang masih besar nggak bisa digendong, yang mini bisa
+        $kirim($b, $di(16));
+        $kirim($c, $di(15));
+        $this->assertSame(0, $gendong($a, $kirim($a, $di(17, 0, ['gn' => $b->id]))));
+        $kirim($b, $di(16, 3));
+        $k = $kirim($a, $di(17, 0, ['gn' => $b->id, 'tj' => [16, 1.2, -8]]));
+        $this->assertSame($b->id, $gendong($a, $k));
+        $this->assertEquals([16, 1.2, -8], $k['o'][$a->id][11]);
+        // Rebutan, diri sendiri, kejauhan, orang ngawur, dan sesama mini: nggak bisa
+        $this->assertSame(0, $gendong($c, $kirim($c, $di(15, 0, ['gn' => $b->id]))));
+        $this->assertSame(0, $gendong($c, $kirim($c, $di(15, 3, ['gn' => $c->id]))));
+        $this->assertSame(0, $gendong($c, $kirim($c, $di(15, 0, ['gn' => 999999]))));
+        $this->assertSame($b->id, $gendong($a, $kirim($b, $di(16, 3, ['y' => 0.8]))));
+        $this->assertEquals(0.8, $K::untukHp($K::keadaan($room->id))['o']->{$b->id}[15]);
+        // Dibawa di atas meja bukan ngumpet
+        $s = $K::keadaan($room->id);
+        $s['kolong'] = [[15, -8.5, 17, -7.5]];
+        $K::simpan($room->id, $s);
+        $this->assertSame(0, $kirim($b, $di(16, 3, ['y' => 0.8]))['o'][$b->id][14]);
+        // Membesar = turun
+        $this->assertSame(0, $gendong($a, $kirim($b, $di(16))));
+        // Lempar: semua dikabari sekali, gendongannya lepas; kecepatannya dibatasi
+        $kirim($b, $di(16, 3));
+        $kirim($a, $di(17, 0, ['gn' => $b->id]));
+        $k = $kirim($a, $di(17, 0, ['gn' => 0, 'lt' => [$b->id, 99, 3, -2]]));
+        $this->assertSame(0, $gendong($a, $k));
+        $e = end($k['kejadian']);
+        $this->assertEquals(['lempar', $b->id, [9, 3, -2]], [$e['j'], $e['k'], $e['v']]);
+        $n = count($k['kejadian']);
+        $this->assertCount($n, $kirim($a, $di(17, 0, ['lt' => [$b->id, 1, 1, 1]]))['kejadian']); // udah nggak digendong
+        $this->assertSame(0, $gendong($a, $kirim($a, $di(40, 0, ['gn' => $b->id])))); // kejauhan
+        // Pegang barang & gendong nggak bisa barengan
+        $this->assertSame(0, $gendong($a, $kirim($a, $di(17, 0, ['gn' => $b->id, 'pg' => 0]))));
+    }
+
     public function test_kurir_alur_lengkap(): void
     {
         $K = \App\Support\Game\Kurir::class;

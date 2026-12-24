@@ -296,11 +296,15 @@ class Kurir extends Aturan
             $basi = isset($in['w']) && $in['w'] < $o['w']; // laporan lama yang nyampenya belakangan
             if ($basi) {
                 unset($in['x'], $in['b'], $in['gr']);
-                $in = [...$in, 'pg' => $o['pg'], 'dr' => $o['dr'], 't' => $o['t']];
+                $in = [...$in, 'pg' => $o['pg'], 'dr' => $o['dr'], 't' => $o['t'], 'gn' => $o['gn'] ?? 0];
             }
             if (isset($in['x'])) {
                 foreach (['x', 'z', 'a', 'p', 'g', 's', 'w'] as $k) {
                     $o[$k] = $in[$k];
+                }
+                $o['y'] = $in['y'] ?? 0;
+                if ($o['g'] !== 3) { // membesar = turun dari gendongan
+                    self::turun($s, $id);
                 }
                 self::ngumpet($s, $id);
             }
@@ -335,6 +339,12 @@ class Kurir extends Aturan
                 }
             }
             unset($g);
+            // Teman yang lagi mini bisa digendong, dilepas, atau dilempar
+            if (isset($in['lt']) && $in['lt'][0] === ($o['gn'] ?? 0) && $o['gn']) {
+                self::catat($s, ['j' => 'lempar', 'p' => $id, 'k' => $o['gn'], 'v' => array_slice($in['lt'], 1), 'x' => $o['x'], 'z' => $o['z']]);
+                $in['gn'] = 0;
+            }
+            $o['gn'] = self::bisaGendong($s, $id, $in['gn'] ?? 0) ? $in['gn'] : 0;
             foreach ($in['rusak'] ?? [] as [$i, $bagian, $kencang]) {
                 self::rusak($s, $id, $i, $bagian, $kencang);
             }
@@ -373,11 +383,27 @@ class Kurir extends Aturan
         });
     }
 
+    /** $id (ukuran biasa, tangan kosong) boleh menggendong $k yang lagi mini, dekat, dan belum digendong orang lain */
+    private static function bisaGendong(array $s, int $id, int $k): bool
+    {
+        [$o, $q] = [$s['o'][$id], $s['o'][$k] ?? null];
+
+        return $q && $k !== $id && ! $q['mati'] && $q['g'] === 3 && $o['g'] !== 3 && $o['pg'] < 0 && $o['dr'] < 0 && hypot($q['x'] - $o['x'], $q['z'] - $o['z']) < 5
+            && ! array_filter($s['o'], fn ($p, $i) => $i !== $id && ($p['gn'] ?? 0) === $k, ARRAY_FILTER_USE_BOTH);
+    }
+
+    private static function turun(array &$s, int $id): void
+    {
+        foreach ($s['o'] as &$q) {
+            $q['gn'] = ($q['gn'] ?? 0) === $id ? 0 : $q['gn'] ?? 0;
+        }
+    }
+
     /** Mengecil di kolong perabot: 0 = nggak, 1 = aman, 2 = percuma, ada hantu yang lihat dia masuk */
     private static function ngumpet(array &$s, int $id): void
     {
         $o = &$s['o'][$id];
-        $masuk = $o['g'] === 3 && array_filter($s['kolong'] ?? [], fn ($k) => $o['x'] > $k[0] && $o['x'] < $k[2] && $o['z'] > $k[1] && $o['z'] < $k[3]);
+        $masuk = $o['g'] === 3 && ($o['y'] ?? 0) < 0.3 && array_filter($s['kolong'] ?? [], fn ($k) => $o['x'] > $k[0] && $o['x'] < $k[2] && $o['z'] > $k[1] && $o['z'] < $k[3]);
         if (! $masuk) {
             $o['u'] = 0;
         } elseif (! ($o['u'] ?? 0)) {
@@ -469,6 +495,7 @@ class Kurir extends Aturan
             }
             if ($t - $o['lihat'] > 8) { // HP-nya hilang: barangnya dilepas, hantu nggak peduli
                 $o['pg'] = $o['dr'] = -1;
+                $o['gn'] = 0;
                 foreach ($s['barang'] as &$b) {
                     if ($b['p'] === $id) {
                         $b['p'] = 0;
@@ -502,7 +529,7 @@ class Kurir extends Aturan
             }
             if ($aman) {
                 $s['barang'][$i]['hilang'] = 1;
-                $s['o'][$b['o']] = [...$s['o'][$b['o']], 'mati' => 0, 'hp' => (int) round($s['o'][$b['o']]['maks'] / 2), 'x' => round($x, 2), 'z' => round($z, 2), 'kebal' => $t + 4, 'g' => 0];
+                $s['o'][$b['o']] = [...$s['o'][$b['o']], 'mati' => 0, 'hp' => (int) round($s['o'][$b['o']]['maks'] / 2), 'x' => round($x, 2), 'z' => round($z, 2), 'y' => 0, 'kebal' => $t + 4, 'g' => 0];
                 foreach (array_keys(array_filter($hidup, fn ($o) => hypot($o['x'] - $x, $o['z'] - $z) < 4)) as $id) {
                     $s['catatan'][$id]['tolong']++;
                 }
@@ -736,6 +763,8 @@ class Kurir extends Aturan
         }
         unset($g);
         $o['pg'] = $o['dr'] = -1;
+        $o['gn'] = $o['y'] = 0;
+        self::turun($s, $id);
         $s['catatan'][$id]['tumbang']++;
         $s['barang'][] = ['j' => 'helm', 'o' => $id, 'x' => $o['x'], 'y' => 0, 'z' => $o['z'], 'a' => 0, 'n' => 0, 'n0' => 0, 'p' => 0, 'g' => -1];
         self::catat($s, ['j' => 'tumbang', 'p' => $id, 'x' => $o['x'], 'z' => $o['z']]);
@@ -747,7 +776,7 @@ class Kurir extends Aturan
         $q = fn ($v) => round($v, 2);
 
         return [
-            'o' => (object) array_map(fn ($o) => [$q($o['x']), $q($o['z']), $o['a'], $o['p'], $o['g'], $o['s'], round($o['w'], 3), $o['hp'], $o['maks'], $o['mati'], $o['pg'], $o['t'], $o['dr'], $o['garam'], $o['u'] ?? 0], $s['o']),
+            'o' => (object) array_map(fn ($o) => [$q($o['x']), $q($o['z']), $o['a'], $o['p'], $o['g'], $o['s'], round($o['w'], 3), $o['hp'], $o['maks'], $o['mati'], $o['pg'], $o['t'], $o['dr'], $o['garam'], $o['u'] ?? 0, $o['y'] ?? 0, $o['gn'] ?? 0], $s['o']),
             'b' => array_map(fn ($b) => isset($b['hilang']) ? 0 : [$q($b['x']), $q($b['y']), $q($b['z']), $b['a'], $b['n'], $b['p'], $b['g'], $b['j'] === 'helm' ? $b['o'] : 0], $s['barang']),
             'g' => array_map(fn ($g) => [$q($g['x']), $q($g['z']), $g['a'], $g['p']], $s['g']),
             'h' => array_map(fn ($h) => [$q($h['x']), $q($h['z']), $q($h['a']), $h['m'], $h['m'] === 'kejar' ? $h['k'] : 0], $s['h']),

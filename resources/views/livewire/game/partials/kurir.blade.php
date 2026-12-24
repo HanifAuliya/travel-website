@@ -28,9 +28,10 @@
         ['🟩', 'Target cukup? Pencet tombol di kotak setor, lalu semua yang masih hidup lari ke mobil. Mobil itu tempat aman.'],
         ['⛑️', 'Teman tumbang ninggalin helm. Bawa helmnya ke kotak setor atau mobil, dia bangkit lagi.'],
         ['🐭', 'Pencet C (di HP tombol 🐭) buat mengecil: langkahmu senyap dan bisa ngumpet di kolong meja atau ranjang. Tapi masuklah sebelum hantunya dekat, kalau dia lihat kamu masuk, percuma!'],
+        ['🤏', 'Teman yang lagi mini bisa digendong! Arahkan ke dia lalu pegang kayak barang: bawa kabur, taruh di atas meja, atau lempar. Yang digendong tinggal membesar buat turun.'],
         ['🧂', 'Garam bikin hantu di dekatmu pingsan. Barang yang dilempar kena hantu juga bisa!'],
     ];
-    $kunci = [['WASD', 'jalan'], ['Mouse', 'menengok'], ['Klik / Spasi', 'pegang & lepas'], ['Roda mouse', 'jauh / dekatkan barang'], ['Klik kanan / T', 'lempar'], ['E', 'gerobak & tombol setor'], ['Shift', 'lari (berisik!)'], ['C', 'mengecil / balik besar'], ['F', 'senter'], ['G', 'garam'], ['M', 'perbesar peta'], ['H', 'panduan ini']];
+    $kunci = [['WASD', 'jalan'], ['Mouse', 'menengok'], ['Klik / Spasi', 'pegang & lepas barang / teman mini'], ['Roda mouse', 'jauh / dekatkan barang'], ['Klik kanan / T', 'lempar'], ['E', 'gerobak & tombol setor'], ['Shift', 'lari (berisik!)'], ['C', 'mengecil / balik besar'], ['F', 'senter'], ['G', 'garam'], ['M', 'perbesar peta'], ['H', 'panduan ini']];
 @endphp
 
 <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5 lg:items-start">
@@ -102,9 +103,9 @@
 
             {{-- Titik bidik & info barang --}}
             <div x-show="! mati && ! muat" class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 pointer-events-none"><div class="rounded-full border-2 border-white/90 transition-all" :class="pegang ? 'w-3 h-3 bg-[#FFD86B]' : bidik ? 'w-5 h-5' : 'w-1.5 h-1.5 bg-white/80'"></div></div>
-            <div x-show="bidik && ! mati" x-cloak class="absolute left-1/2 top-[66%] -translate-x-1/2 pointer-events-none text-center">
-                <div class="inline-flex items-center gap-2 rounded-xl bg-[#14121C]/85 border border-white/25 px-3 py-1.5 whitespace-nowrap"><span class="text-xl" x-text="bidik?.ikon"></span><span class="font-extrabold text-sm" x-text="bidik?.nama"></span><span x-show="bidik && ! bidik.helm" class="font-extrabold text-sm text-[#FFD86B] tabular-nums" x-text="`Rp ${bidik?.nilai} jt`"></span></div>
-                <div class="mt-1 text-xs font-extrabold" :class="bidik?.kurang ? 'text-[#FF9D92]' : 'text-white/90'" x-text="bidik?.kurang ? 'Berat! Panggil 1 orang lagi' : pegang ? (sentuh ? '' : 'Klik lepas · klik kanan lempar') : bidik?.helm ? 'Bawa ke kotak setor / mobil' : bidik?.berat ? 'Berat, angkat berdua' : sentuh ? '' : 'Klik buat pegang'"></div>
+            <div x-show="bidik && ! mati" x-cloak class="absolute left-1/2 -translate-x-1/2 pointer-events-none text-center" :class="bidik?.orang && ! sentuh ? 'top-[80%]' : 'top-[66%]'">
+                <div class="inline-flex items-center gap-2 rounded-xl bg-[#14121C]/85 border border-white/25 px-3 py-1.5 whitespace-nowrap"><span class="text-xl" x-text="bidik?.ikon"></span><span class="font-extrabold text-sm" x-text="bidik?.nama"></span><span x-show="bidik && ! bidik.helm && ! bidik.orang" class="font-extrabold text-sm text-[#FFD86B] tabular-nums" x-text="`Rp ${bidik?.nilai} jt`"></span></div>
+                <div class="mt-1 text-xs font-extrabold" :class="bidik?.kurang ? 'text-[#FF9D92]' : 'text-white/90'" x-text="bidik?.kurang ? 'Berat! Panggil 1 orang lagi' : pegang ? (sentuh ? '' : 'Klik lepas · klik kanan lempar') : bidik?.orang ? (sentuh ? '' : 'Klik buat gendong') : bidik?.helm ? 'Bawa ke kotak setor / mobil' : bidik?.berat ? 'Berat, angkat berdua' : sentuh ? '' : 'Klik buat pegang'"></div>
             </div>
 
             {{-- Atas kiri: peta & teman --}}
@@ -127,6 +128,7 @@
 
             <div class="absolute top-[22%] inset-x-3 text-center pointer-events-none"><template x-if="pesan"><div class="pesan-umpet inline-block rounded-2xl border-2 border-charcoal-900 px-4 py-2 font-display font-extrabold text-sm sm:text-lg text-charcoal-900" :class="{ 'bg-[#8CE99A]': nada === 'bagus', 'bg-[#FF9D92]': nada === 'jelek', 'bg-white': nada === 'info' }" x-text="pesan"></div></template></div>
             <div x-show="kolong && ! mati" x-cloak x-transition.opacity class="absolute inset-0 pointer-events-none grid justify-items-center items-start pt-24 sm:pt-20"><span class="rounded-full border-2 border-charcoal-900 px-4 py-1.5 font-display font-extrabold text-sm sm:text-base text-charcoal-900" :class="kolong === 2 ? 'bg-[#FF9D92] kedip-bahaya' : 'bg-[#8CE99A]'" x-text="kolong === 2 ? '😱 Ketahuan! Dia lihat kamu masuk' : '🫣 Aman di kolong'"></span></div>
+            <div x-show="digendong && ! mati" x-cloak x-transition.opacity class="absolute inset-0 pointer-events-none grid justify-items-center items-start pt-24 sm:pt-20"><span class="rounded-full border-2 border-charcoal-900 bg-[#FFD86B] px-4 py-1.5 font-display font-extrabold text-sm sm:text-base text-charcoal-900" x-text="`🐭 Digendong ${digendong} · ${sentuh ? 'pencet Besar' : 'C'} buat turun`"></span></div>
             <div x-show="mati" x-cloak class="absolute bottom-24 inset-x-0 text-center pointer-events-none font-display font-extrabold">👻 Kamu jadi arwah, bebas keliling. Tunggu teman bawa helmmu ⛑️</div>
             <div x-show="putus" x-cloak class="absolute top-1/2 inset-x-0 text-center pointer-events-none"><span class="rounded-xl bg-[#E5484D] px-4 py-2 font-extrabold">Koneksi putus, nyambung lagi…</span></div>
             <div x-show="tamat" x-cloak x-transition.opacity.duration.700ms class="absolute inset-0 grid place-items-center text-center bg-[#14121C]/85"><div class="spanduk-kapal"><div class="text-7xl" x-text="tamat === 'beres' ? '🚚' : '👻'"></div><p class="font-display text-3xl font-extrabold" x-text="{ beres: 'Malam ini beres!', tumbang: 'Semua tumbang…', waktu: 'Waktu habis…', berhenti: 'Diakhiri' }[tamat]"></p></div></div>

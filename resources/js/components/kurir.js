@@ -6,7 +6,7 @@ export default (cfg) => {
     const S = { input: { x: 0, y: 0, lari: false, jongkok: false }, senter: true };
     return {
         muat: true, gagal: false, terkunci: false, sentuh: window.matchMedia('(pointer: coarse)').matches, panduan: false, petaBesar: false, putus: false, luka: 0,
-        bidik: null, pegang: false, dorong: false, dekat: null, hp: 100, maks: 100, garam: 1, mati: false, tenaga: 100, lelah: false, suara: 0, bahaya: 0, dikejar: null, ruang: '',
+        bidik: null, pegang: false, dorong: false, dekat: null, hp: 100, maks: 100, garam: 1, mati: false, tenaga: 100, lelah: false, suara: 0, bahaya: 0, dikejar: null, ruang: '', digendong: '',
         sisa: 0, isi: 0, butuh: 0, ke: 0, pulang: 0, uang: 0, tamat: null, teman: [], pesan: '', nada: 'info', senter: true, lari: false, jongkok: false, kolong: 0, stik: { x: 0, y: 0 },
 
         async init() {
@@ -24,7 +24,7 @@ export default (cfg) => {
             const angkat = (e) => { if (e.pointerId === jari) jari = null; if (e.pointerType === 'mouse' && e.button === 0 && tahanSejak && performance.now() - tahanSejak > 280) D?.lepas(); tahanSejak = 0; };
             pasang(window, 'pointerup', angkat); pasang(window, 'pointercancel', angkat); pasang(layar, 'contextmenu', (e) => e.preventDefault()); pasang(layar, 'wheel', (e) => { e.preventDefault(); D?.jarak(e.deltaY > 0 ? -0.18 : 0.18); }, { passive: false });
 
-            S.pesan = (t, n) => this.beri(t, n); S.kejadian = (e, b) => this.kabar(e, b); S.gambarPeta = () => this.gambarPeta();
+            S.pesan = (t, n, l) => this.beri(t, n, l); S.kejadian = (e, b) => this.kabar(e, b); S.gambarPeta = () => this.gambarPeta();
             S.tumbang = () => { this.beri('Kamu tumbang! Teman bisa bawa helmmu ke lingkaran setor atau mobil', 'jelek', 6000); S.guncang(1.4); }; S.bangkit = () => this.beri('Kamu bangkit lagi!', 'bagus');
             S.basi = () => this.$wire?.$refresh();
             try { const { buatKurir3D } = await import('./kurir3d'); if (! this.$refs.kanvas?.isConnected) return; D = buatKurir3D(this.$refs.kanvas, cfg, S); if (import.meta.env.DEV || window.__uji) window.__kurir = { D, S }; } catch (e) { console.error(e); this.gagal = true; }
@@ -52,8 +52,8 @@ export default (cfg) => {
             if (k === ' ') e.preventDefault(); if (! turun || e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
             ({ ' ': () => D?.pegang(), e: () => this.kerja(), t: () => D?.lempar(), c: () => this.gantiJongkok(), f: () => this.gantiSenter(), g: () => this.pakaiGaram(), m: () => (this.petaBesar = ! this.petaBesar), h: () => (this.panduan = true) })[k]?.();
         },
-        arah() { S.input.x = (tekan.d ? 1 : 0) - (tekan.a ? 1 : 0); S.input.y = (tekan.s ? 1 : 0) - (tekan.w ? 1 : 0); S.input.lari = !! tekan.lari || this.lari; if (S.input.lari && this.jongkok) { this.gantiJongkok(); if (this.jongkok) this.lari = S.input.lari = false; } },
-        gantiJongkok() { if (this.jongkok && D && ! D.bisaBesar()) return this.beri('Duk! Kepalamu mentok. Keluar dulu dari kolong', 'info', 1800); if (! this.jongkok && this.dorong) D?.kerja(); this.jongkok = S.input.jongkok = ! S.input.jongkok; if (this.jongkok) { this.lari = false; S.input.lari = !! tekan.lari; } }, gantiLari() { this.lari = ! this.lari; if (this.lari && this.jongkok) { this.gantiJongkok(); if (this.jongkok) this.lari = false; } S.input.lari = this.lari; }, gantiSenter() { this.senter = S.senter = ! S.senter; },
+        arah() { S.input.x = (tekan.d ? 1 : 0) - (tekan.a ? 1 : 0); S.input.y = (tekan.s ? 1 : 0) - (tekan.w ? 1 : 0); S.input.lari = ! this.digendong && (!! tekan.lari || this.lari); if (S.input.lari && this.jongkok) { this.gantiJongkok(); if (this.jongkok) this.lari = S.input.lari = false; } },
+        gantiJongkok() { if (this.jongkok && D && ! D.bisaBesar()) return this.beri('Duk! Kepalamu mentok. Keluar dulu dari kolong', 'info', 1800); if (! this.jongkok && this.dorong) D?.kerja(); this.jongkok = S.input.jongkok = ! S.input.jongkok; if (this.jongkok) { this.lari = false; S.input.lari = !! tekan.lari; } }, gantiLari() { if (this.digendong) return; this.lari = ! this.lari; if (this.lari && this.jongkok) { this.gantiJongkok(); if (this.jongkok) this.lari = false; } S.input.lari = this.lari; }, gantiSenter() { this.senter = S.senter = ! S.senter; },
         pakaiGaram() { if (this.garam > 0) D?.garam(); else this.beri('Garammu habis, beli lagi di toko', 'info'); },
         aksiPegang() { D?.pegang(); }, aksiLempar() { D?.lempar(); }, aksiKerja() { this.kerja(); }, kerja() { if (this.jongkok && typeof this.dekat === 'number') { this.gantiJongkok(); if (this.jongkok) return; } D?.kerja(); },
         stikMulai(e) { this.idStik = e.pointerId; e.currentTarget.setPointerCapture(e.pointerId); this.stikGerak(e); },
@@ -65,7 +65,7 @@ export default (cfg) => {
             const n = e.p === cfg.saya ? 'Kamu' : cfg.orang[e.p]?.nama ?? 'Teman', H = cfg.namaHantu;
             if (e.j === 'hancur') this.beri(`${n} mecahin ${b?.nama ?? 'barang'}! 😭`, 'jelek'); else if (e.j === 'setor') this.beri(e.pulang ? 'Target tercapai! Semua ke mobil 🚚' : 'Titik pertama beres! Lanjut ke titik ke-2', 'bagus', 5000);
             else if (e.j === 'kena' && e.p === cfg.saya) { this.luka = 1; S.guncang(1); } else if (e.j === 'tumbang' && e.p !== cfg.saya) this.beri(`${n} tumbang! Bawa helmnya ⛑️ ke lingkaran setor / mobil`, 'jelek', 5000); else if (e.j === 'bangkit' && e.p !== cfg.saya) this.beri(`${n} bangkit lagi!`, 'bagus');
-            else if (e.j === 'nyolong') this.beri(`Tuyul nyolong ${b?.nama ?? 'barang'}! Kejar 👶`, 'jelek'); else if (e.j === 'hantam') this.beri(`${H[e.h]} kena lempar, pingsan!`, 'bagus'); else if (e.j === 'garam') this.beri(`${n} nyebar garam 🧂`, 'info', 1800); else if (e.j === 'pulang') this.beri('Semua selamat, tancap gas!', 'bagus', 5000);
+            else if (e.j === 'lempar' && e.k !== cfg.saya) this.beri(`${n} ngelempar ${cfg.orang[e.k]?.nama ?? 'teman'}! 🤣`, 'info', 1800); else if (e.j === 'nyolong') this.beri(`Tuyul nyolong ${b?.nama ?? 'barang'}! Kejar 👶`, 'jelek'); else if (e.j === 'hantam') this.beri(`${H[e.h]} kena lempar, pingsan!`, 'bagus'); else if (e.j === 'garam') this.beri(`${n} nyebar garam 🧂`, 'info', 1800); else if (e.j === 'pulang') this.beri('Semua selamat, tancap gas!', 'bagus', 5000);
         },
         waktu() { return `${Math.floor(this.sisa / 60)}:${String(this.sisa % 60).padStart(2, '0')}`; },
         gambarPeta() {
