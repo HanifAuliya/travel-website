@@ -78,7 +78,7 @@ export function buatNyaru3D(kanvas, cfg, S) {
     };
     const sedot = () => { const h = ray.intersectObjects([...aku.b.mesh, ...padat], false)[0]; if (h) { const w = warnaDi(h); S.warna = w; S.sedot?.(w); sembur(8, h.point.x, h.point.y, h.point.z, [w], 0.9); } };
     const JARI = [0.018, 0.04, 0.075, 0.13];
-    const oles = (h) => aku.b.kuas(h.point, arahKena(h), JARI[S.ukuran], S.alat === 'hapus' ? '#FFFFFF' : S.warna);
+    const oles = (h) => aku.b.kuas(h, JARI[S.ukuran], S.alat === 'hapus' ? '#FFFFFF' : S.warna);
     const ingat = () => { undo.push(aku.b.simpan()); if (undo.length > 10) undo.shift(); S.bisaUndo?.(true); };
     const modeCat = (y) => { if (y && (sayaPencari || aku.ketemu || S.fase === 'hasil')) return false; S.cat = y; sapu = orbit = null; cincin.visible = false; if (y) { document.exitPointerLock?.(); me.jarak = 1.9; me.vx = me.vz = 0; if (me.n) { me.ka = me.a + Math.PI; me.kp = -0.05; } } else me.jarak = 2.6; ukur(); S.modeCat?.(y); return true; };
 
@@ -99,12 +99,12 @@ export function buatNyaru3D(kanvas, cfg, S) {
         me.nx = sx ? Math.sign(dx) : 0; me.nz = sx ? 0 : Math.sign(dz); me.x = sx ? px + me.nx * 0.11 : me.x; me.z = sx ? me.z : pz + me.nz * 0.11; me.n = 1; me.a = Math.atan2(-me.nx, -me.nz); me.p = 0; me.vy = 0; me.ka = me.a + Math.PI + 0.35; me.kp = -0.1; sembur(10, me.x, me.y + 0.5, me.z, ['#FFFFFF'], 1.2);
     };
     const muter = (d = 1) => { if (sayaPencari || aku.ketemu) return; if (me.n) me.p = beda(me.p + d * Math.PI / 8, 0); else me.a = beda(me.a + d * Math.PI / 8, 0); };
-    const lompat = () => { if (sayaPencari) return semprot(); if (aku.ketemu || S.cat) return; if (me.n) return nempel(); if (! me.udara) { me.vy = 5.1; me.udara = 1; if (me.s > 1 && me.s !== 7) { me.s = 0; S.pose?.(0); } } };
+    const lompat = () => { if (sayaPencari) return semprot(); if (aku.ketemu || S.cat) return; if (me.n) return nempel(); if (! me.udara) { me.vy = 5.1; me.udara = 1; if (me.s > 3) { me.s = 0; S.pose?.(0); } } };
     const toleh = (dx, dy, k = 0.0024) => { me.ka = beda(me.ka - dx * k, 0); me.kp = jepit(me.kp - dy * k, -1.35, sayaPencari || aku.ketemu ? 1.35 : 0.75); };
     const jari = new Map(); let cubit = 0;
     const turun = (e) => {
         if (S.tahan) return; kanvas.setPointerCapture?.(e.pointerId); jari.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, t: performance.now() });
-        if (S.cat) { bidik(e); if (jari.size > 1) { sapu = null; orbit = e.pointerId; cubit = 0; return; } if (e.button === 2) return sedot(); if (S.alat === 'pipet') return sedot(); const h = kenaBadan(); if (! h) { orbit = e.pointerId; return; } ingat(); if (S.alat === 'ember') { aku.b.ember(h.object.userData.bagian, S.warna); sembur(14, h.point.x, h.point.y, h.point.z, [S.warna], 1.4); berubah(); } else { oles(h); sapu = e.pointerId; } return; }
+        if (S.cat) { bidik(e); if (jari.size > 1) { sapu = null; orbit = e.pointerId; cubit = 0; return; } if (e.button === 2) return sedot(); if (S.alat === 'pipet') return sedot(); const h = kenaBadan(); if (! h) { orbit = e.pointerId; return; } ingat(); if (S.alat === 'ember') { aku.b.ember(h, S.warna); sembur(14, h.point.x, h.point.y, h.point.z, [S.warna], 1.4); berubah(); } else { oles(h); sapu = e.pointerId; } return; }
         if (e.pointerType === 'mouse') { if (document.pointerLockElement !== kanvas) { try { kanvas.requestPointerLock()?.catch?.(() => {}); } catch { /* browser menolak: seret buat menengok */ } if (! S.kunciGagal) return; } if (e.button === 0) semprot(); }
     };
     const geserP = (e) => {
@@ -155,7 +155,7 @@ export function buatNyaru3D(kanvas, cfg, S) {
             if (q.kena) { q.kena += dt; q.b.luntur(Math.min(1, q.kena / 0.9)); if (q.kena < 1.6) { q.b.g.scale.setScalar(1 + Math.sin(q.kena * 16) * 0.09 * (1.6 - q.kena)); } else if (q.kena < 3) q.b.g.scale.setScalar(Math.max(0.001, 1 - (q.kena - 1.6) / 0.4)); if (q.kena > 2 && ! q.hilang) { q.hilang = 1; sembur(18, q.x, q.y + 0.4, q.z, ['#FFFFFF', '#56C8F5'], 1.6); } }
             if (S.fase === 'hasil' && q.hilang) { q.hilang = 0; q.kena = 0; } if (S.fase === 'hasil') q.b.g.scale.setScalar(1);
             q.b.g.visible = ! (q === aku && sayaPencari) && ! (q.ketemu && ! q.kena && S.fase !== 'hasil') && ! q.hilang; pasang(q); q.b.gerak(dt, t, { ...q, udara: q === aku && ! me.n && me.udara && me.y > 0.08 ? 1 : 0 });
-            q.l.position.set(q.x, q.y + (q.pencari ? 1.56 : 1.36), q.z); q.l.visible = q !== aku && q.b.g.visible && S.fase !== 'hasil' && (q.pencari || ! sayaPencari || !! q.kena);
+            q.l.position.set(q.x, q.y + (q.pencari ? 1.44 : 1.36), q.z); q.l.visible = q !== aku && q.b.g.visible && S.fase !== 'hasil' && (q.pencari || ! sayaPencari || !! q.kena);
         }
         // Kamera
         if (S.fase === 'hasil') turKamera(dt);

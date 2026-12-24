@@ -28,10 +28,10 @@
         ];
     }
     $caraMain = [
-        ['🦎', 'Badan bunglonmu putih polos. Kamu punya ' . $U::WAKTU_CAT . ' detik buat cari tempat dan ngecat badanmu sampai menyatu sama sekitarnya.'],
-        ['🧗', 'Bunglon bisa nempel! Dekati dinding lalu pencet Nempel. Kamu bisa merayap ke atas dan memutar badan.'],
+        ['🦎', 'Badanmu putih polos. Kamu punya ' . $U::WAKTU_CAT . ' detik buat cari tempat dan ngecat badanmu sampai menyatu sama sekitarnya.'],
+        ['🧗', 'Kamu bisa nempel! Dekati dinding lalu pencet Nempel. Habis itu bisa merayap ke atas dan memutar badan.'],
         ['💉', 'Pakai Pipet buat nyedot warna langsung dari dinding atau benda, lalu sapukan ke badan. Geser di luar badan buat muter pandangan.'],
-        ['🕺', 'Ada 8 pose: bintang, bola, rebah, sampai jungkir. Pilih yang paling cocok sama tempatmu, lalu diam.'],
+        ['🕺', 'Ada 8 pose: bintang, angkat tangan, rebah miring, meringkuk, sampai bungkuk. Pilih yang paling cocok sama tempatmu, lalu diam.'],
         ['🔫', 'Pencari bawa pistol air. Yang kena catnya luntur dan ketahuan. Airnya cuma ' . $U::TANGKI . ' semprotan, ngisinya pelan-pelan.'],
         ['💧', 'Tiap ' . $U::JEDA_TETES . ' detik muncul lingkaran pink di lantai dekat yang sembunyi. Bertahan ' . intdiv($U::WAKTU_CARI, 60) . ' menit? Kamu menang!'],
     ];

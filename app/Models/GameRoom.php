@@ -130,7 +130,7 @@ class GameRoom extends Model
             'Boleh nyelonong ke dapur sebelah buat nyolong bahan atau naruh kulit pisang. Setelah 5 menit, skor terbanyak menang.',
         ]],
         'nyaru' => ['Meccha Chameleon', '3D, lukis badan & sembunyi', '±6 menit sekali main', [
-            'Badan bunglonmu putih polos. Dalam 110 detik cari tempat, nempel di dinding atau berpose, lalu cat badanmu semirip mungkin sama sekitarnya. Warnanya bisa disedot langsung dari dinding.',
+            'Badanmu putih polos. Dalam 110 detik cari tempat, nempel di dinding atau berpose, lalu cat badanmu semirip mungkin sama sekitarnya. Warnanya bisa disedot langsung dari dinding.',
             'Pencari keliling bawa pistol air. Curiga? Semprot! Yang kena catnya luntur dan ketahuan. Airnya terbatas, jadi jangan asal semprot.',
             'Tiap 40 detik muncul tetesan cat di dekat yang sembunyi. Bertahan 4 menit? Yang selamat menang. Semua ketemu? Pencari menang. Di akhir, semua lukisan dipamerkan.',
         ]],
@@ -179,7 +179,7 @@ class GameRoom extends Model
         'bos' => ['Jangan Ketahuan Bos', '😴', 2, 'Pura-pura kerja, padahal main HP, ngemil, atau tidur di kantor 3D! Kumpulin poin santai, tapi begitu bos menoleh semua harus kelihatan kerja. Yang telat kena marah.', Bos::class],
         'pindahan' => ['Pindahan Rumah', '🛋️', 2, 'Dua tim adu pindahan di rumah 3D! Gotong sofa, kasur, sampai piano bareng-bareng lewat pintu sempit dan tangga. Nggak kompak? Nyangkut, atau jatuh.', Pindahan::class],
         'dapur' => ['Dapur Kacau', '🍳', 2, 'Dua tim adu masak di dapur 3D! Potong, masak, cuci piring, lalu antar pesanan sebelum pelanggannya ngambek. Awas gosong, dan awas kulit pisang dari dapur sebelah.', Dapur::class],
-        'nyaru' => ['Nyaru', '🦎', 2, 'Petak umpet pakai cat! Badan bunglonmu putih polos: cat sendiri sampai menyatu sama batik, permen, atau lukisan museum, lalu diam. Pencari keliling bawa pistol air. Lukisanmu cukup mirip?', Nyaru::class],
+        'nyaru' => ['Nyaru', '🦎', 2, 'Petak umpet pakai cat! Badanmu putih polos: cat sendiri sampai menyatu sama batik, permen, atau lukisan museum, lalu diam. Pencari keliling bawa pistol air. Lukisanmu cukup mirip?', Nyaru::class],
         'umpet' => ['Petak Umpet Kantor', '🙈', 2, 'Petak umpet 3D! Menyamar jadi kursi, galon, atau printer, lalu diam di antara barang asli. Pencari harus nebak mana yang palsu. Host bebas milih dari 9 peta, dari kantor sampai rooftop.', Umpet::class],
         'minoritas' => ['Mayoritas Kalah', '🙃', 3, 'Pertanyaan 2 pilihan, semua milih diam-diam. Tapi awas: yang menang justru yang ada di pihak PALING SEDIKIT! Tebak pilihan temen, lalu pilih kebalikannya.', Minoritas::class],
         'sandi' => ['Sandi Kata', '🔐', 4, 'Dua tim adu kode! Juru Kunci kasih petunjuk satu kata + angka, timnya nebak kartu kata yang cocok di papan 5×5. Hati-hati, ada kartu 💣: kena itu langsung kalah!', Sandi::class],

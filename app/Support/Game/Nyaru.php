@@ -9,7 +9,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Nyaru: badan bunglonmu putih polos. Cat sendiri biar menyatu sama dinding atau benda, pilih pose, lalu diam.
+ * Nyaru: badanmu putih polos. Cat sendiri biar menyatu sama dinding atau benda, pilih pose, lalu diam.
  * Pencari keliling bawa pistol air: yang kena, catnya luntur dan ketahuan.
  *
  * Fase: cat (pencari cuma bisa lihat-lihat ruangan kosong) → cari → hasil → selesai. Sekali main satu ronde.
