@@ -2605,7 +2605,7 @@ class GameKumpulTest extends TestCase
         $this->assertSame(2, $kirim($a, ['x' => 16, 'z' => -8, 'g' => 3])['o'][$a->id][14]);
         $this->assertLessThan(100, $lama(3)[7]);
         // Mengecil di luar kolong, atau berdiri di dalamnya, bukan ngumpet
-        $siap('kuping', 6);
+        $siap('kuping', 3.9); // masih di ruangan yang sama: kotak sebelahnya belum tentu ada
         $this->assertSame(0, $kirim($a, ['x' => 13, 'z' => -8, 'g' => 3])['o'][$a->id][14]);
         $this->assertSame(0, $kirim($a, ['x' => 16, 'z' => -8, 'g' => 0])['o'][$a->id][14]);
     }

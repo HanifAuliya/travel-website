@@ -591,7 +591,8 @@ class Kurir extends Aturan
 
     private static function acak(array $s, array &$h, int $minimal = 1): void
     {
-        $jauh = Peta::jarak($s['sel'], $s['pintu'], implode(',', Peta::kotak($h['x'], $h['z'])));
+        $sini = implode(',', Peta::kotak($h['x'], $h['z']));
+        $jauh = Peta::jarak($s['sel'], $s['pintu'], isset($s['sel'][$sini]) ? $sini : '2,-1');
         $pilihan = array_filter($jauh, fn ($j, $k) => $j >= $minimal && $k !== '2,0', ARRAY_FILTER_USE_BOTH) ?: array_diff_key($jauh, ['2,0' => 1]);
         $q = $s['sel'][array_rand($pilihan)];
         $h['tx'] = $q['x'] * Peta::K + random_int(-20, 20) / 10;
