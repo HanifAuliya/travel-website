@@ -40,6 +40,9 @@ Route::post('/game/pindahan/gerak', PindahanGerakController::class)->withoutMidd
 Route::post('/game/dapur/gerak', DapurGerakController::class)->withoutMiddleware('web')->name('game.dapur.gerak');
 Route::post('/game/arena/gerak', \App\Http\Controllers\ArenaGerakController::class)->withoutMiddleware('web')->name('game.arena.gerak');
 Route::post('/game/bos/gerak', \App\Http\Controllers\BosGerakController::class)->withoutMiddleware('web')->name('game.bos.gerak');
+Route::post('/game/nyaru/gerak', \App\Http\Controllers\NyaruGerakController::class)->withoutMiddleware('web')->name('game.nyaru.gerak');
+Route::post('/game/nyaru/kulit', [\App\Http\Controllers\NyaruGerakController::class, 'simpan'])->withoutMiddleware('web')->name('game.nyaru.simpan');
+Route::get('/game/nyaru/kulit/{pemain}', [\App\Http\Controllers\NyaruGerakController::class, 'lihat'])->whereNumber('pemain')->withoutMiddleware('web')->name('game.nyaru.kulit');
 Route::post('/game/umpet/gerak', UmpetGerakController::class)->withoutMiddleware('web')->name('game.umpet.gerak'); // sama kayak Kapal Hantu: tanpa database
 Route::post('/game/kapal/gerak', KapalGerakController::class)->withoutMiddleware('web')->name('game.kapal.gerak'); // sengaja tanpa throttle: limiter-nya nyatet ke database
 

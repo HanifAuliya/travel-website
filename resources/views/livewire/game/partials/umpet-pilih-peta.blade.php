@@ -1,7 +1,7 @@
-{{-- Host milih peta Petak Umpet (di lobi & setelah selesai); yang lain cuma lihat pilihannya --}}
+{{-- Host milih peta Petak Umpet / Nyaru (di lobi & setelah selesai); yang lain cuma lihat pilihannya --}}
 @php
-    $PETA = \App\Support\Game\UmpetPeta::PETA;
-    $dipilih = $room->isi('umpet', [])['pilih'] ?? null;
+    $PETA = $room->jenis === 'nyaru' ? \App\Support\Game\NyaruPeta::PETA : \App\Support\Game\UmpetPeta::PETA;
+    $dipilih = $room->isi($room->jenis, [])['pilih'] ?? null;
     $daftar = ['' => ['nama' => 'Acak', 'emoji' => '🎲', 'latar' => '#FFFFFF']] + $PETA;
 @endphp
 <div class="bg-white rounded-2xl p-5 border-2 border-charcoal-900 shadow-[4px_4px_0_#1E1E1E] mb-8">

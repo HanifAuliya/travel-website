@@ -17,6 +17,7 @@ use App\Support\Game\Kurir;
 use App\Support\Game\Kursi;
 use App\Support\Game\Wabah;
 use App\Support\Game\Minoritas;
+use App\Support\Game\Nyaru;
 use App\Support\Game\Umpet;
 use App\Support\Game\Sandi;
 use App\Support\Game\Telepon;
@@ -128,6 +129,11 @@ class GameRoom extends Model
             'Matang harus cepat diangkat, kelamaan jadi gosong! Piring yang balik kotor harus dicuci dulu.',
             'Boleh nyelonong ke dapur sebelah buat nyolong bahan atau naruh kulit pisang. Setelah 5 menit, skor terbanyak menang.',
         ]],
+        'nyaru' => ['Meccha Chameleon', '3D, lukis badan & sembunyi', '±6 menit sekali main', [
+            'Badan bunglonmu putih polos. Dalam 110 detik cari tempat, nempel di dinding atau berpose, lalu cat badanmu semirip mungkin sama sekitarnya. Warnanya bisa disedot langsung dari dinding.',
+            'Pencari keliling bawa pistol air. Curiga? Semprot! Yang kena catnya luntur dan ketahuan. Airnya terbatas, jadi jangan asal semprot.',
+            'Tiap 40 detik muncul tetesan cat di dekat yang sembunyi. Bertahan 4 menit? Yang selamat menang. Semua ketemu? Pencari menang. Di akhir, semua lukisan dipamerkan.',
+        ]],
         'umpet' => ['Petak umpet & prop hunt', '3D, sembunyi & cari', '±6 menit sekali main', [
             'Host milih petanya. Pencari tutup mata 45 detik. Yang lain jalan-jalan di ruangan 3D dan menyamar jadi barang: kursi, galon, printer, sampai kucing.',
             'Pencari keliling, dekati barang yang mencurigakan, lalu pencet Tangkap. Salah tebak? Tunggu 10 detik dulu baru bisa nangkep lagi.',
@@ -173,6 +179,7 @@ class GameRoom extends Model
         'bos' => ['Jangan Ketahuan Bos', '😴', 2, 'Pura-pura kerja, padahal main HP, ngemil, atau tidur di kantor 3D! Kumpulin poin santai, tapi begitu bos menoleh semua harus kelihatan kerja. Yang telat kena marah.', Bos::class],
         'pindahan' => ['Pindahan Rumah', '🛋️', 2, 'Dua tim adu pindahan di rumah 3D! Gotong sofa, kasur, sampai piano bareng-bareng lewat pintu sempit dan tangga. Nggak kompak? Nyangkut, atau jatuh.', Pindahan::class],
         'dapur' => ['Dapur Kacau', '🍳', 2, 'Dua tim adu masak di dapur 3D! Potong, masak, cuci piring, lalu antar pesanan sebelum pelanggannya ngambek. Awas gosong, dan awas kulit pisang dari dapur sebelah.', Dapur::class],
+        'nyaru' => ['Nyaru', '🦎', 2, 'Petak umpet pakai cat! Badan bunglonmu putih polos: cat sendiri sampai menyatu sama batik, permen, atau lukisan museum, lalu diam. Pencari keliling bawa pistol air. Lukisanmu cukup mirip?', Nyaru::class],
         'umpet' => ['Petak Umpet Kantor', '🙈', 2, 'Petak umpet 3D! Menyamar jadi kursi, galon, atau printer, lalu diam di antara barang asli. Pencari harus nebak mana yang palsu. Host bebas milih dari 9 peta, dari kantor sampai rooftop.', Umpet::class],
         'minoritas' => ['Mayoritas Kalah', '🙃', 3, 'Pertanyaan 2 pilihan, semua milih diam-diam. Tapi awas: yang menang justru yang ada di pihak PALING SEDIKIT! Tebak pilihan temen, lalu pilih kebalikannya.', Minoritas::class],
         'sandi' => ['Sandi Kata', '🔐', 4, 'Dua tim adu kode! Juru Kunci kasih petunjuk satu kata + angka, timnya nebak kartu kata yang cocok di papan 5×5. Hati-hati, ada kartu 💣: kena itu langsung kalah!', Sandi::class],
@@ -229,7 +236,7 @@ class GameRoom extends Model
     public const BARENG = ['kurir'];
 
     /** Game yang dikasih label BARU & dipajang paling atas di halaman pilihan (yang terbaru duluan). */
-    public const BARU = ['kurir', 'gugur', 'wabah', 'kursi', 'galon', 'bos', 'pindahan', 'dapur', 'umpet'];
+    public const BARU = ['nyaru', 'kurir', 'gugur', 'wabah', 'kursi', 'galon', 'bos', 'pindahan', 'dapur', 'umpet'];
 
     /**
      * Game santai (bukan layar penuh): kolom chat di samping, di HP di bawah gamenya. Game lain (GAME_PAPAN) naruh
@@ -238,7 +245,7 @@ class GameRoom extends Model
     public const KOLOM_CHAT = ['penyusup', 'desa', 'gaya', 'truthdare', 'habisin'];
 
     /** Game papan: di layar lebar halamannya lebih lebar & chat jadi panel di samping papan */
-    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon', 'gugur', 'kurir'];
+    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon', 'gugur', 'kurir', 'nyaru'];
 
     public static function buat(string $jenis, bool $online = false): self
     {
@@ -269,7 +276,7 @@ class GameRoom extends Model
     // ---------------------------------------------------------------- jalannya game
 
     /** Data room yang dibawa ke permainan berikutnya */
-    private const DIBAWA = ['kata_dipakai' => true, 'soal_dipakai' => true, 'umpet' => true, 'bos_sesi' => true, 'kapal_pandang' => true, 'kapal_peta' => true, 'kapal_peta_lalu' => true, 'wabah_kali' => true];
+    private const DIBAWA = ['kata_dipakai' => true, 'soal_dipakai' => true, 'umpet' => true, 'nyaru' => true, 'bos_sesi' => true, 'kapal_pandang' => true, 'kapal_peta' => true, 'kapal_peta_lalu' => true, 'wabah_kali' => true];
 
     /** Mulai (atau main lagi). Mengembalikan pesan kalau belum bisa mulai. */
     public function mulai(): ?string

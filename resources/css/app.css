@@ -1237,6 +1237,16 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
 @keyframes gawatDapur { 25% { transform: rotate(-2deg); } 75% { transform: rotate(2deg); } }
 @media (prefers-reduced-motion: reduce) { .kartu-dapur, .kartu-dapur.gawat { animation: none; } }
 
+/* ================================================================ Nyaru */
+.bahaya-nyaru { position: absolute; inset: 0; pointer-events: none; box-shadow: inset 0 0 90px 24px rgb(229 40 50 / .8); transition: opacity .2s; }
+.bidik-nyaru { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px; border: 3px solid #FFF; border-radius: 50%; box-shadow: 0 0 0 2px #22242E, inset 0 0 0 2px #22242E; pointer-events: none; }
+.tuts-nyaru { margin-left: .4rem; padding: 0 .3rem; border-radius: .3rem; background: rgb(30 30 30 / .85); color: #FFF; font-size: .7rem; }
+.geser-nyaru { appearance: none; height: 1.4rem; border-radius: .7rem; border: 2px solid #FFF; }
+.geser-nyaru::-webkit-slider-thumb { appearance: none; width: 1.5rem; height: 1.5rem; border-radius: 50%; background: #FFF; border: 3px solid #1E1E1E; }
+.geser-nyaru::-moz-range-thumb { width: 1.2rem; height: 1.2rem; border-radius: 50%; background: #FFF; border: 3px solid #1E1E1E; }
+.hasil-nyaru { animation: pesanUmpet .45s cubic-bezier(.2, 1.7, .4, 1); }
+@media (prefers-reduced-motion: reduce) { .hasil-nyaru { animation: none; } }
+
 /* ================================================================ Petak Umpet Kantor */
 .panggung-umpet { height: min(78vh, 760px); }
 @media (min-width: 1024px) { .panggung-umpet { height: max(32rem, calc(100vh - 13rem)); } }

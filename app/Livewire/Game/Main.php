@@ -189,13 +189,15 @@ class Main extends Component
         }
     }
 
-    /** Host, Petak Umpet: pilih peta buat main berikutnya (kosong = acak). */
+    /** Host, Petak Umpet & Nyaru: pilih peta buat main berikutnya (kosong = acak). */
     public function pilihPeta(string $peta = ''): void
     {
         $room = $this->room();
         abort_unless($this->sayaHost($room), 403);
         if ($room->status !== 'main' && $room->jenis === 'umpet') {
             Umpet::pilihPeta($room, $peta ?: null);
+        } elseif ($room->status !== 'main' && $room->jenis === 'nyaru') {
+            \App\Support\Game\Nyaru::pilihPeta($room, $peta ?: null);
         }
     }
 

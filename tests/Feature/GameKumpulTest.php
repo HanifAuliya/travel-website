@@ -3278,4 +3278,140 @@ class GameKumpulTest extends TestCase
             $room->fresh()->update(['status' => 'selesai']);
         }
     }
+
+    public function test_nyaru_semua_peta_layak_main(): void
+    {
+        $P = \App\Support\Game\NyaruPeta::class;
+        $js = file_get_contents(resource_path('js/components/nyaru-motif.js'));
+        $aset = file_get_contents(resource_path('js/components/nyaru-aset.js'));
+        [$l, $d] = $P::ukuran();
+        foreach ($P::PETA as $kunci => $info) {
+            $this->assertCount(6, $info['zona']);
+            foreach ($info['zona'] as $z) {
+                foreach (array_filter(array_slice($z, 0, 3)) as $m) {
+                    $this->assertMatchesRegularExpression("/^    {$m[0]}: \(g, N/m", $js, "motif {$m[0]} belum digambar");
+                }
+            }
+            $benda = $P::benda($kunci);
+            foreach ($benda as $i => [$j, , , , $a, $b, $c, $e]) {
+                $this->assertStringContainsString("    $j: (r) =>", $aset, "benda $j belum dibuat");
+                foreach ($P::tembok() as [$a2, $b2, $c2, $e2]) {
+                    $this->assertFalse($a < $c2 - 0.001 && $c > $a2 + 0.001 && $b < $e2 - 0.001 && $e > $b2 + 0.001, "$kunci: $j nembus dinding");
+                }
+                foreach (array_slice($benda, $i + 1) as [$j2, , , , $a2, $b2, $c2, $e2]) {
+                    $this->assertFalse($a < $c2 && $c > $a2 && $b < $e2 && $e > $b2, "$kunci: $j numpuk sama $j2");
+                }
+            }
+            // Semua lantai kosong bisa didatangi dari tempat mulai
+            $s = 0.25;
+            [$x, $z] = $P::mulai(0);
+            $antri = [[(int) round($x / $s), (int) round($z / $s)]];
+            $bisa = [];
+            while ($antri) {
+                [$i, $j] = array_pop($antri);
+                if (isset($bisa["$i,$j"]) || ! $P::kosong($kunci, $i * $s, $j * $s)) {
+                    continue;
+                }
+                $bisa["$i,$j"] = 1;
+                array_push($antri, [$i + 1, $j], [$i - 1, $j], [$i, $j + 1], [$i, $j - 1]);
+            }
+            foreach (range(0, 7) as $n) {
+                $this->assertTrue($P::kosong($kunci, ...$P::mulai($n)), "$kunci: tempat mulai $n ketutup");
+            }
+            for ($i = 1; $i < $l / $s; $i++) {
+                for ($j = 1; $j < $d / $s; $j++) {
+                    $this->assertTrue(isset($bisa["$i,$j"]) || ! $P::kosong($kunci, $i * $s, $j * $s), "$kunci: lantai " . $i * $s . ',' . $j * $s . ' terkurung');
+                }
+            }
+        }
+    }
+
+    public function test_nyaru_alur_lengkap(): void
+    {
+        $U = \App\Support\Game\Nyaru::class;
+        [$room, $o] = $this->room('nyaru', 3);
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('Pilih peta')->assertSee('Rumah Batik');
+        $U::pilihPeta($room, 'batik');
+        $this->assertNull($room->fresh()->mulai());
+        $room = $room->fresh();
+        $this->assertSame(['batik', 'cat'], [$room->isi('peta'), $room->fase]);
+        $o = collect($o)->keyBy('id');
+        $pencari = $o[$room->isi('pencari')[0]];
+        [$a, $b] = $o->except($pencari->id)->values()->all();
+        $this->lihatSebagai($room, $pencari)->assertOk()->assertSee('Hafalin ruangannya')->assertDontSee('Cat badan');
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Cat badan')->assertSee('Cara main Nyaru');
+
+        $gerak = fn ($p, array $isi = []) => $this->postJson('/game/nyaru/gerak', ['t' => $U::token($room, $p->id), ...$isi]);
+        $this->postJson('/game/nyaru/gerak', ['t' => ['x']])->assertForbidden();
+        $this->postJson('/game/nyaru/kulit', ['t' => 'ngawur'])->assertForbidden();
+        $this->assertSame([$pencari->id], array_keys($gerak($pencari)->assertOk()->json('s')));
+        $s = $gerak($a, ['x' => 5, 'y' => 99, 'z' => 5, 'a' => 1, 's' => 77, 'n' => 1, 'tb' => ['x']])->assertOk()->json('s');
+        $this->assertEqualsCanonicalizing([$a->id, $b->id], array_keys($s));
+        $this->assertEquals([5, 3.2, 5, 1, 0, 7, 1], array_slice($s[$a->id], 0, 7));
+
+        // Lukisan badan: cuma gambar 512 × 512, dan pencari belum boleh ngintip
+        $png = function (int $n): string {
+            $baris = str_repeat("\0" . str_repeat("\xFF\x00\x88", $n), $n);
+            $potong = fn ($j, $isi) => pack('N', strlen($isi)) . $j . $isi . pack('N', crc32($j . $isi));
+
+            return 'data:image/png;base64,' . base64_encode("\x89PNG\r\n\x1A\n" . $potong('IHDR', pack('NNCCCCC', $n, $n, 8, 2, 0, 0, 0)) . $potong('IDAT', gzcompress($baris)) . $potong('IEND', ''));
+        };
+        $lukis = fn ($p, $g) => $this->postJson('/game/nyaru/kulit', ['t' => $U::token($room, $p->id), 'g' => $g]);
+        $lihat = fn ($p, $siapa) => $this->get("/game/nyaru/kulit/{$siapa->id}?t=" . $U::token($room, $p->id));
+        foreach (['halo', 'data:image/png;base64,aGFsbw==', $png(64), 'data:text/html;base64,PGI+', null] as $jelek) {
+            $lukis($a, $jelek)->assertStatus(422);
+        }
+        $lukis($pencari, $png(512))->assertStatus(409);
+        $lihat($b, $a)->assertNotFound();
+        $lukis($a, $png(512))->assertOk()->assertJson(['v' => 1]);
+        $lukis($a, $png(512))->assertOk()->assertJson(['v' => 2]);
+        $this->assertSame(2, $gerak($b)->json('s')[$a->id][9]);
+        $lihat($b, $a)->assertOk()->assertHeader('Content-Type', 'image/png');
+        $lihat($pencari, $a)->assertForbidden();
+
+        // Belum fase cari: nggak bisa nangkep. Semua bunglon siap → langsung mulai
+        $room->fresh()->aksi($pencari, 'kena', $a->id);
+        $this->assertSame([], $room->fresh()->isi('ketemu'));
+        $room->fresh()->aksi($a, 'siap', null);
+        $room->fresh()->aksi($pencari, 'siap', null);
+        $this->assertSame('cat', $room->fresh()->fase);
+        $room->fresh()->aksi($b, 'siap', null);
+        $this->assertSame('cari', $room->fresh()->fase);
+        $this->assertCount(3, $gerak($pencari)->json('s'));
+        $lihat($pencari, $a)->assertOk();
+
+        // Kejauhan nggak kena; bunglon nggak bisa nyemprot; dekat baru kena
+        $gerak($pencari, ['x' => 20, 'z' => 13]);
+        $room->fresh()->aksi($pencari, 'kena', $a->id);
+        $room->fresh()->aksi($b, 'kena', $a->id);
+        $this->assertSame([], $room->fresh()->isi('ketemu'));
+        $gerak($pencari, ['x' => 6, 'z' => 6]);
+        $room->fresh()->aksi($pencari, 'kena', $a->id);
+        $this->assertSame([$a->id], $gerak($b)->json('k'));
+        $lukis($a, $png(512))->assertStatus(409);
+        $this->travel($U::WAKTU_CARI + 1)->seconds();
+        $room->fresh()->periksa();
+        $this->assertSame(['hasil', [$b->id]], [$room->fresh()->fase, $room->fresh()->isi('hasil')['selamat']]);
+        $this->travel($U::WAKTU_HASIL + 1)->seconds();
+        $room->fresh()->periksa();
+        $this->assertSame(['selesai', [$b->id]], [$room->fresh()->status, array_values($room->fresh()->isi('pemenang_ids'))]);
+        $this->lihatSebagai($room->fresh(), $a)->assertOk()->assertSee('disemprot');
+
+        // Main lagi: pencarinya gantian, lukisan & token lama hangus; semua ketemu → pencari menang
+        $lama = $U::token($room, $a->id);
+        $room->fresh()->mulai();
+        $room = $room->fresh();
+        $baru = $o[$room->isi('pencari')[0]];
+        $this->postJson('/game/nyaru/gerak', ['t' => $lama, 'x' => 9, 'z' => 9])->assertForbidden();
+        $this->assertNotSame($pencari->id, $baru->id);
+        $this->assertSame(0, $U::versi($room->id, $a->id));
+        $room->lanjut();
+        foreach ($o->except($baru->id) as $p) {
+            $U::simpanPosisi($room->id, $p->id, $U::posisi($room->id, [$baru->id])[$baru->id]);
+            $room->fresh()->aksi($baru, 'kena', $p->id);
+        }
+        $this->assertSame('habis', $room->fresh()->isi('hasil')['sebab']);
+        $room->fresh()->lanjut();
+        $this->assertSame('pencari', $room->fresh()->isi('pemenang'));
+    }
 }

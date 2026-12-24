@@ -20,6 +20,7 @@
         'bos' => ['bg-[#FFD12E] text-charcoal-900', 'text-charcoal-900/80'],
         'pindahan' => ['bg-[#7A5AF8] text-white', 'text-white/90'],
         'dapur' => ['bg-[#FF7A3D] text-white', 'text-white/90'],
+        'nyaru' => ['bg-[#7C3AED] text-white', 'text-white/90'],
         'umpet' => ['bg-[#2BA6A0] text-white', 'text-white/85'],
         'habisin' => ['bg-[#DCE8F5]', 'text-charcoal-800'],
         'ulartangga' => ['bg-[#E3F0D8]', 'text-charcoal-800'],
