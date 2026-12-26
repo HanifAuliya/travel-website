@@ -1274,3 +1274,8 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
 @media (prefers-reduced-motion: reduce) {
     .tombol-samar.dipakai, .pesan-umpet, .detak-umpet, .tutup-umpet, .hasil-umpet, .juara-umpet { animation: none !important; }
 }
+
+/* Rantai Kaki */
+.hitung-rantai { -webkit-text-stroke: 10px #22242E; paint-order: stroke fill; animation: hitungRantai .7s cubic-bezier(.2, 1.7, .4, 1); }
+@keyframes hitungRantai { from { transform: scale(2.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .hitung-rantai { animation: none; } }

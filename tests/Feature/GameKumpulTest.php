@@ -3328,6 +3328,71 @@ class GameKumpulTest extends TestCase
         }
     }
 
+    public function test_rantai_alur_lengkap(): void
+    {
+        $R = \App\Support\Game\Rantai::class;
+        $P = \App\Support\Game\RantaiPeta::class;
+        [$room, $orang] = $this->room('rantai', 3);
+        $R::pilihPeta($room, 'dapur');
+        $room->fresh()->mulai();
+        $room->refresh();
+        $this->assertSame(['manjat', 'dapur'], [$room->fase, $room->isi('peta')]);
+        $this->lihatSebagai($room, $orang[0])->assertOk()->assertSee('Cara main Rantai Kaki');
+        $lapor = function (GamePemain $p, int $pojok, float $turun = 0, int $u = 0, int $n = 1) use ($room, $R, $P) {
+            [$x, $y, $z] = $P::pojok($pojok);
+
+            return $this->postJson('/game/rantai/gerak', ['t' => $R::token($room, $p->id), 'x' => $x, 'y' => $y - $turun, 'z' => $z, 'a' => 0, 'n' => $n, 's' => 0, 'e' => 1, 'u' => $u])->assertOk()->json();
+        };
+        $this->postJson('/game/rantai/gerak', ['t' => 'ngawur'])->assertForbidden();
+        $this->assertSame(1, $lapor($orang[0], 1)['cp']); // titik simpan nyala begitu ada yang nginjak
+        $lapor($orang[0], 1, 9, 0, 0);
+        $this->assertSame(0, $lapor($orang[1], 1)['u']); // masih ada yang di atas: belum balik
+        $lapor($orang[2], 1, 12, 0, 0);
+        $r = $lapor($orang[1], 1, 7, 0, 0);
+        $this->assertSame([1, 1, $orang[2]->id], [$r['u'], $r['cp'], $r['b']]);
+        $this->assertSame(1, $lapor($orang[0], 1, 20, 0, 0)['u']); // laporan basi nggak bikin balik dua kali
+
+        $puncak = $P::puncak('dapur');
+        $lapor($orang[0], $puncak, 0, 1);
+        $this->assertSame(0, $lapor($orang[1], $puncak, 0, 1)['f']); // harus semua sampai
+        $this->assertSame(1, $lapor($orang[2], $puncak, 0, 1)['f']);
+        $room->fresh()->periksa();
+        $this->assertTrue($room->refresh()->isi('hasil')['sampai']);
+        $this->lihatSebagai($room, $orang[0])->assertOk();
+        $room->fresh()->lanjut();
+        $this->assertSame('selesai', $room->refresh()->status);
+        $this->assertEqualsCanonicalizing(collect($orang)->pluck('id')->all(), $room->isi('pemenang_ids'));
+        $this->lihatSebagai($room, $orang[0])->assertOk()->assertSee('Sampai puncak');
+    }
+
+    public function test_rantai_semua_menara_bisa_dipanjat(): void
+    {
+        $P = \App\Support\Game\RantaiPeta::class;
+        foreach (array_keys($P::PETA) as $peta) {
+            $lantai = $P::untukHp($peta)['lantai'];
+            $this->assertGreaterThan(30, count($lantai));
+            foreach (array_slice($lantai, 1) as $i => $b) {
+                $a = $lantai[$i];
+                $terbaik = INF;
+                for ($t = 0; $t < 60; $t += 0.25) { // cari saat paling enak buat lompat
+                    $di = function ($p) use ($t) {
+                        $g = $p[7] ?? [];
+                        $o = isset($g['s']) ? $g['a'] * sin(2 * M_PI * $t / $g['t'] + $g['f']) : 0;
+
+                        return [$p[1] + (($g['s'] ?? '') === 'x' ? $o : 0), $p[2] + (($g['s'] ?? '') === 'y' ? $o : 0), $p[3] + (($g['s'] ?? '') === 'z' ? $o : 0)];
+                    };
+                    [$x1, $y1, $z1] = $di($a);
+                    [$x2, $y2, $z2] = $di($b);
+                    $celah = hypot(max(0, abs($x1 - $x2) - ($a[4] + $b[4]) / 2), max(0, abs($z1 - $z2) - ($a[6] + $b[6]) / 2));
+                    if ($y2 - $y1 <= (isset($a[7]['p']) ? 2.4 : 1.05)) {
+                        $terbaik = min($terbaik, $celah);
+                    }
+                }
+                $this->assertLessThanOrEqual(2.2, $terbaik, "$peta: lantai ke-$i ({$a[0]} ke {$b[0]}) kejauhan");
+            }
+        }
+    }
+
     public function test_nyaru_semua_peta_layak_main(): void
     {
         $P = \App\Support\Game\NyaruPeta::class;
