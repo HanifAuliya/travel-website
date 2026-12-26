@@ -1279,3 +1279,15 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
 .hitung-rantai { -webkit-text-stroke: 10px #22242E; paint-order: stroke fill; animation: hitungRantai .7s cubic-bezier(.2, 1.7, .4, 1); }
 @keyframes hitungRantai { from { transform: scale(2.2); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .hitung-rantai { animation: none; } }
+
+/* Balap Troli */
+.urut-troli { -webkit-text-stroke: 7px #22242E; paint-order: stroke fill; }
+.barang-troli { box-shadow: 0 5px 0 #1E1E1E; transition: transform .1s; }
+.barang-troli.ada { animation: detakUmpet 1s ease-in-out infinite; }
+.barang-troli:active { transform: translateY(4px) scale(.95); }
+.basah-troli, .ngebut-troli { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .5s; }
+.basah-troli.kena { opacity: 1; transition-duration: .08s; }
+.basah-troli span { position: absolute; transform: translate(-50%, -50%); border-radius: 58% 42% 55% 45% / 48% 60% 40% 52%; background: radial-gradient(circle at 32% 28%, rgb(255 255 255 / .85) 0 9%, rgb(120 205 245 / .55) 12% 62%, rgb(60 150 210 / .6) 100%); }
+.ngebut-troli { background: repeating-conic-gradient(from 0deg at 50% 46%, rgb(255 255 255 / .22) 0 1.2deg, transparent 1.2deg 9deg); -webkit-mask-image: radial-gradient(circle at 50% 46%, transparent 42%, #000 78%); mask-image: radial-gradient(circle at 50% 46%, transparent 42%, #000 78%); transition-duration: .15s; }
+.ngebut-troli.jalan { opacity: 1; }
+@media (prefers-reduced-motion: reduce) { .barang-troli.ada { animation: none; } .ngebut-troli { display: none; } }

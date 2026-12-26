@@ -3328,6 +3328,65 @@ class GameKumpulTest extends TestCase
         }
     }
 
+    public function test_troli_alur_lengkap(): void
+    {
+        $U = \App\Support\Game\Troli::class;
+        [$room, $orang] = $this->room('troli', 3);
+        [$a, $b, $c] = $orang;
+        $U::pilihPeta($room, 'pasar');
+        $room->fresh()->mulai();
+        $room->refresh();
+        $this->assertSame(['balap', 'pasar'], [$room->fase, $room->isi('peta')]);
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Cara main Balap Troli');
+        $lapor = fn (GamePemain $p, float $l, array $isi = []) => $this->postJson('/game/troli/gerak', ['t' => $U::token($room, $p->id), 'x' => 1, 'z' => 2, 'a' => 0, 'v' => 9, 'b' => 0, 'd' => 0, 'l' => $l, 's' => 0, 'i' => 0] + $isi)->assertOk()->json();
+        $mundur = function (float $detik) use ($room, $U) { // majukan waktu lomba
+            $U::gudang()->put("troli:info:{$room->id}", ['hijau' => microtime(true) - $detik] + $U::info($room->id), 999);
+        };
+        $this->postJson('/game/troli/gerak', ['t' => 'ngawur'])->assertForbidden();
+        $this->assertEmpty($lapor($a, 0, ['pakai' => ['j' => 'pisang', 'x' => 1, 'z' => 1, 'a' => 0]])['b']); // belum lampu hijau
+
+        $mundur(5);
+        $r = $lapor($a, 0.2, ['pakai' => ['j' => 'pisang', 'x' => 3, 'z' => 4, 'a' => 0]]);
+        $this->assertSame(['pisang', 3, 4], array_slice(current($r['b']), 0, 3));
+        $this->assertCount(1, $lapor($a, 0.2, ['pakai' => ['j' => 'balon', 'x' => 1, 'z' => 1, 'ke' => $a->id]])['b']); // nggak bisa nimpuk diri sendiri
+        $this->assertCount(2, $lapor($a, 0.2, ['pakai' => ['j' => 'balon', 'x' => 1, 'z' => 1, 'ke' => $b->id]])['b']);
+        $this->assertCount(1, $lapor($b, 0.3, ['habis' => key($r['b'])])['b']);
+        $this->assertEmpty($lapor($b, 4)['f']); // kecepetan, nggak masuk akal
+
+        $mundur(100);
+        $this->assertArrayHasKey($b->id, $lapor($b, 4)['f']);
+        $lapor($c, 2.5);
+        $lapor($a, 3.1);
+        $room->fresh()->periksa();
+        $this->assertSame('balap', $room->refresh()->fase);
+        $this->travel(170)->seconds(); // lewat jatah waktu buat nyusul
+        $room->fresh()->periksa();
+        $this->assertSame([$b->id, $a->id, $c->id], $room->refresh()->isi('hasil')['urutan']);
+        $this->lihatSebagai($room, $a)->assertOk();
+        $room->fresh()->lanjut();
+        $this->assertSame([$b->id], $room->refresh()->isi('pemenang_ids'));
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('juara Balap Troli');
+    }
+
+    public function test_troli_lintasan_nggak_numpuk(): void
+    {
+        $P = \App\Support\Game\TroliPeta::class;
+        foreach ($P::PETA as $kunci => $p) {
+            $g = $P::garis($kunci);
+            $n = count($g);
+            $this->assertGreaterThan(150, $n);
+            foreach ($g as $i => [$x, $z]) {
+                [$ax, $az] = $g[($i + $n - 3) % $n];
+                [$bx, $bz] = $g[($i + 3) % $n];
+                $belok = abs(atan2(($x - $ax) * ($bz - $z) - ($z - $az) * ($bx - $x), ($x - $ax) * ($bx - $x) + ($z - $az) * ($bz - $z)));
+                $this->assertLessThan(6 / ($p['lebar'] / 2 + 1.5), $belok, "$kunci: tikungan di titik $i kesempitan");
+                for ($j = $i + 20; $j < min($n, $i + $n - 20); $j++) {
+                    $this->assertGreaterThan($p['lebar'] + 5, hypot($g[$j][0] - $x, $g[$j][1] - $z), "$kunci: lintasan $i & $j terlalu dekat");
+                }
+            }
+        }
+    }
+
     public function test_rantai_alur_lengkap(): void
     {
         $R = \App\Support\Game\Rantai::class;
