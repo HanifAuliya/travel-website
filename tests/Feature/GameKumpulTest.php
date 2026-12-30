@@ -3328,6 +3328,62 @@ class GameKumpulTest extends TestCase
         }
     }
 
+    public function test_runtuh_alur_lengkap(): void
+    {
+        $U = \App\Support\Game\Runtuh::class;
+        [$room, $orang] = $this->room('runtuh', 3);
+        [$a, $b, $c] = $orang;
+        $U::pilihPeta($room, 'es');
+        $room->fresh()->mulai();
+        $room->refresh();
+        $this->assertSame(['main', 'es'], [$room->fase, $room->isi('peta')]);
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Cara main Lantai Runtuh');
+        $lapor = fn (GamePemain $p, array $isi = [], float $x = 0) => $this->postJson('/game/runtuh/gerak', ['t' => $U::token($room, $p->id), 'x' => $x, 'y' => 0, 'z' => 0, 'a' => 0, 'vx' => 0, 'vy' => 0, 'vz' => 0, 's' => 0] + $isi)->assertOk()->json();
+        $this->postJson('/game/runtuh/gerak', ['t' => 'ngawur'])->assertForbidden();
+        $this->assertEmpty($lapor($a, ['i' => [[4, 0]]])['l']); // sebelum aba-aba, lantai belum bisa rontok
+
+        $U::gudang()->put("runtuh:info:{$room->id}", ['hijau' => microtime(true) - 5] + $U::info($room->id), 999);
+        $t = microtime(true);
+        $this->assertCount(2, $lapor($a, ['i' => [[4, $t], [9, $t], [4, $t], [99999, $t], ['x', 1]]])['l']); // dobel & ngawur nggak dihitung
+        $this->assertSame(9, $lapor($b, ['a_l' => 1])['l'][0][0]); // cuma dapat yang belum punya
+        $lapor($c, [], 30);
+        $this->assertEmpty($lapor($a, ['dorong' => [$c->id, 1, 0]])['d']); // kejauhan
+        $this->assertSame([$a->id, $b->id, 1, 0], array_slice($lapor($a, ['dorong' => [$b->id, 5, 0]])['d'][0], 1, 4));
+        $this->assertCount(1, $lapor($a, ['dorong' => [$b->id, 5, 0]])['d']); // masih jeda
+
+        $lapor($c, ['mati' => true]);
+        $room->fresh()->periksa();
+        $this->assertSame('main', $room->refresh()->fase);
+        $this->assertArrayHasKey($a->id, $lapor($a, ['mati' => true])['k']);
+        $room->fresh()->periksa();
+        $this->assertSame([$b->id, $a->id, $c->id], $room->refresh()->isi('hasil')['urutan']);
+        $this->lihatSebagai($room, $a)->assertOk();
+        $room->fresh()->lanjut();
+        $this->assertSame([$b->id], $room->refresh()->isi('pemenang_ids'));
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('bertahan paling lama');
+    }
+
+    public function test_runtuh_arena_cukup_luas_dan_yang_hilang_dianggap_jatuh(): void
+    {
+        $P = \App\Support\Game\RuntuhPeta::class;
+        foreach (array_keys($P::PETA) as $peta) {
+            for ($n = 2; $n <= 8; $n++) {
+                $petak = $P::petak($peta, $n);
+                $this->assertGreaterThan(80 * $n, count($petak) + 60, "$peta untuk $n orang kesempitan");
+                $this->assertCount($n, array_unique($P::muncul($petak, $P::jari($n), $n)));
+                $this->assertLessThanOrEqual($P::jari($n), max(array_column($petak, 3)));
+            }
+        }
+        $U = \App\Support\Game\Runtuh::class;
+        [$room, $orang] = $this->room('runtuh', 2);
+        $room->fresh()->mulai();
+        $room->refresh();
+        $U::gudang()->put("runtuh:info:{$room->id}", ['hijau' => microtime(true) - 30] + $U::info($room->id), 999);
+        $this->postJson('/game/runtuh/gerak', ['t' => $U::token($room, $orang[0]->id), 'x' => 0, 'y' => 0, 'z' => 0])->assertOk();
+        $room->fresh()->periksa();
+        $this->assertSame([$orang[0]->id, $orang[1]->id], $room->refresh()->isi('hasil')['urutan']);
+    }
+
     public function test_troli_alur_lengkap(): void
     {
         $U = \App\Support\Game\Troli::class;
