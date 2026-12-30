@@ -25,7 +25,7 @@ class BolaGerakController extends Controller
             $lama = Bola::posisi($room, [$id], $main)[$id] ?? null;
             Bola::simpanPosisi($room, $id, $main, [
                 'x' => $angka('x', -900, 900), 'y' => $angka('y', -400, 400), 'z' => $angka('z', -900, 900), 'vx' => $angka('vx', -50, 50), 'vy' => $angka('vy', -50, 50), 'vz' => $angka('vz', -50, 50),
-                'l' => max($lama['l'] ?? 0, $angka('l', 0, 1)), 'c' => max($lama['c'] ?? 0, min(($lama['c'] ?? 0) + 1, (int) $angka('c', 0, $cp))), 's' => (int) $angka('s', 0, 63),
+                'l' => max($lama['l'] ?? 0, is_numeric($request->input('l')) ? $angka('l', 0, 1) : 0), 'c' => max($lama['c'] ?? 0, min(($lama['c'] ?? 0) + 1, (int) $angka('c', 0, $cp))), 's' => (int) $angka('s', 0, 63), 'k' => round(max(0, min(1, (float) (is_numeric($request->input('l')) ? $request->input('l') : 0))), 5),
                 'w' => abs(($w = $angka('w', 0, 9e12)) - microtime(true)) < 3 ? $w : microtime(true),
             ]);
         }
@@ -44,7 +44,7 @@ class BolaGerakController extends Controller
         return response()->json([
             'ok' => true, 'n' => round($t, 3), 'f' => (object) $info['finis'], 'tutup' => $info['tutup'], 'sk' => (object) $info['skor'], 'jt' => (object) $info['jatuh'], 'kb' => $info['kabar'],
             'tb' => (object) array_filter($info['tabrak'], fn ($b) => $b[1] === $id && $t - $b[5] < 2),
-            's' => (object) array_map(fn ($p) => [$p['x'], $p['y'], $p['z'], $p['vx'], $p['vy'], $p['vz'], $p['l'], $p['c'], $p['s'], round($p['w'], 3)], array_filter(Bola::posisi($room, $info['ids'], $main), fn ($p) => $t - $p['w'] < 8)),
+            's' => (object) array_map(fn ($p) => [$p['x'], $p['y'], $p['z'], $p['vx'], $p['vy'], $p['vz'], $p['l'], $p['c'], $p['s'], round($p['w'], 3), $p['k']], array_filter(Bola::posisi($room, $info['ids'], $main), fn ($p) => $t - $p['w'] < 8)),
         ]);
     }
 }

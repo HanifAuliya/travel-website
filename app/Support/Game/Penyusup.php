@@ -23,6 +23,18 @@ class Penyusup extends Aturan
 
     public function mulai(GameRoom $room, Collection $pemain): ?string
     {
+        return $this->bagiKata($room, $pemain);
+    }
+
+    /** Ganti kata cuma bisa sebelum ada petunjuk: ronde 1, dan (mode online) belum ada yang giliran nulisnya lewat. */
+    public static function bisaGantiKata(GameRoom $room): bool
+    {
+        return $room->status === 'main' && $room->fase === 'jelaskan' && (int) $room->ronde === 1 && ! $room->isi('petunjuk', []);
+    }
+
+    /** Bagikan pasangan kata + penyusup baru. $oleh = nama yang minta ganti kata. */
+    private function bagiKata(GameRoom $room, Collection $pemain, ?string $oleh = null): ?string
+    {
         $kata = self::pilihKata($room);
         if (! $kata) {
             return 'Bank kata Penyusup masih kosong, isi dulu di admin.';
@@ -37,7 +49,7 @@ class Penyusup extends Aturan
         $room->fase('jelaskan', [
             'warga' => $warga, 'penyusup' => $penyusup, 'kategori' => $kata->kategori, 'kata_dipakai' => [...$room->isi('kata_dipakai', []), $kata->id],
             'urutan' => $pemain->pluck('id')->shuffle()->values()->all(),
-            'petunjuk' => [],
+            'petunjuk' => [], 'ganti_oleh' => $oleh,
         ] + $this->giliranAwal($room));
 
         return null;
@@ -45,6 +57,11 @@ class Penyusup extends Aturan
 
     public function aksi(GameRoom $room, GamePemain $pemain, string $aksi, ?int $target): void
     {
+        if ($aksi === 'ganti_kata' && $pemain->hidup && self::bisaGantiKata($room)) {
+            $this->bagiKata($room, $room->hidup()->get(), $pemain->nama);
+
+            return;
+        }
         if ($aksi === 'vote' && $room->fase === 'vote' && $pemain->hidup && $target !== $pemain->id && $this->targetHidup($room, $target)) {
             $this->simpanPilihan($room, $pemain, 'vote', $target);
             $this->periksa($room);

@@ -134,10 +134,10 @@ class GameRoom extends Model
             'Matang harus cepat diangkat, kelamaan jadi gosong! Piring yang balik kotor harus dicuci dulu.',
             'Boleh nyelonong ke dapur sebelah buat nyolong bahan atau naruh kulit pisang. Setelah 5 menit, skor terbanyak menang.',
         ]],
-        'bola' => ['Hamsterball', '3D, balapan bola', '±2–8 menit, tergantung mode', [
-            'Kamu ada di dalam bola kaca. Gelindingkan sampai garis finis lewat palu ayun, jembatan sempit, kipas, dan papan loncat.',
+        'bola' => ['Hamsterball', '3D, balap rintangan lawan waktu', '±2–12 menit, tergantung mode', [
+            'Kamu ada di dalam bola kaca. Gelindingkan sampai finis sebelum waktunya habis: masuk corong, disedot pipa ke atas, nempel di jalan magnet, meluncur, dan ditembak meriam.',
             'Bolanya berbobot: makin ngebut makin susah direm. Jatuh dari ketinggian bikin bolanya pecah, terus kamu muncul lagi di titik simpan.',
-            'Ada 4 mode: Balapan, Turnamen, Kejar Waktu, dan Arena Seruduk. Host yang pilih mode & lintasannya.',
+            'Mode utamanya Petualangan: 8 level yang makin susah. Ada juga Lawan Waktu, Balapan, dan Arena Seruduk. Host yang pilih.',
         ]],
         'senter' => ['Kejar-kejaran sama hantu', '3D, satu hantu lawan semua', '±3 menit sekali main', [
             'Satu orang jadi hantu yang nggak kelihatan. Yang lain cuma punya senter, dan baterainya terbatas.',
@@ -209,7 +209,7 @@ class GameRoom extends Model
         'bos' => ['Jangan Ketahuan Bos', '😴', 2, 'Pura-pura kerja, padahal main HP, ngemil, atau tidur di kantor 3D! Kumpulin poin santai, tapi begitu bos menoleh semua harus kelihatan kerja. Yang telat kena marah.', Bos::class],
         'pindahan' => ['Pindahan Rumah', '🛋️', 2, 'Dua tim adu pindahan di rumah 3D! Gotong sofa, kasur, sampai piano bareng-bareng lewat pintu sempit dan tangga. Nggak kompak? Nyangkut, atau jatuh.', Pindahan::class],
         'dapur' => ['Dapur Kacau', '🍳', 2, 'Dua tim adu masak di dapur 3D! Potong, masak, cuci piring, lalu antar pesanan sebelum pelanggannya ngambek. Awas gosong, dan awas kulit pisang dari dapur sebelah.', Dapur::class],
-        'bola' => ['Bola Gelinding', '🔮', 2, 'Balapan di dalam bola kaca! Gelindingkan lewat palu ayun, jembatan sempit, dan papan loncat. Ada 4 mode, 6 lintasan, dan 2 arena.', Bola::class],
+        'bola' => ['Bola Gelinding', '🔮', 2, 'Balap rintangan lawan waktu di dalam bola kaca! Masuk corong, disedot pipa, nempel di jalan terbalik, meluncur, sampai ditembak meriam. 8 level dan 2 arena.', Bola::class],
         'senter' => ['Senter Terakhir', '🔦', 2, 'Satu orang jadi hantu yang nggak kelihatan. Yang lain cuma punya senter. Sorot hantunya sampai habis sebelum kalian pingsan semua!', Senter::class],
         'runtuh' => ['Lantai Runtuh', '🏝️', 2, 'Lantai yang kamu injak rontok sebentar kemudian. Loncat, dorong temanmu ke lubang, dan jadi yang terakhir bertahan!', Runtuh::class],
         'troli' => ['Balap Troli', '🏎️', 2, 'Balapan naik troli belanja! Ngepot di lorong supermarket, lempar balon air ke yang di depan, dan tinggalin kulit pisang buat yang di belakang.', Troli::class],

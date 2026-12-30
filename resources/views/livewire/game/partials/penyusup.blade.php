@@ -12,12 +12,20 @@
 
 {{-- Kartu kata rahasia (ketuk buat lihat, biar nggak keintip) --}}
 @if ($saya->kata && ! $selesai)
-    <div x-data="{ lihat: false }" @click="lihat = ! lihat" class="cursor-pointer select-none relative bg-white rounded-3xl p-6 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] -rotate-1 text-center mb-6">
+    <div wire:key="kata-{{ last($room->isi('kata_dipakai', [0])) }}" x-data="{ lihat: false }" @click="lihat = ! lihat" class="cursor-pointer select-none relative bg-white rounded-3xl p-6 border-2 border-charcoal-900 shadow-[6px_6px_0_#1E1E1E] -rotate-1 text-center mb-6">
         <div class="washi-tape washi-tape-sunset"></div>
         <div class="text-[11px] font-extrabold tracking-widest text-stone-500">KATA RAHASIAMU @if ($room->isi('kategori'))· {{ strtoupper($room->isi('kategori')) }}@endif</div>
         <div x-show="lihat" x-cloak class="font-display text-4xl sm:text-5xl font-extrabold text-charcoal-900 my-3">{{ $saya->kata }}</div>
         <div x-show="! lihat" class="font-display text-4xl font-extrabold text-stone-300 my-3">• • • •</div>
         <div class="text-xs font-bold text-stone-500" x-text="lihat ? 'ketuk lagi buat nutup' : 'ketuk buat lihat (jangan sampai keintip!)'"></div>
+        @if ($saya->hidup && \App\Support\Game\Penyusup::bisaGantiKata($room))
+            <div x-data="{ yakin: false }" @click.stop class="mt-4 pt-3 border-t-2 border-dashed border-stone-200">
+                @if ($room->isi('ganti_oleh'))<p class="mb-2 text-xs font-bold text-sunset-600">{{ $room->isi('ganti_oleh') }} minta ganti, ini kata barunya</p>@endif
+                <button type="button" x-show="! yakin" @click="yakin = true" class="px-4 py-2 rounded-xl bg-cream-50 border-2 border-charcoal-900 text-sm font-extrabold">⏭️ Udah pernah kata ini? Ganti</button>
+                <div x-show="yakin" x-cloak class="flex flex-wrap justify-center items-center gap-2"><span class="text-sm font-bold">Kata semua orang diganti &amp; penyusup diacak lagi.</span>
+                    <button type="button" wire:click="aksi('ganti_kata')" class="px-4 py-2 rounded-xl bg-sunset-500 text-white border-2 border-charcoal-900 text-sm font-extrabold">Ya, ganti</button><button type="button" @click="yakin = false" class="px-4 py-2 rounded-xl bg-white border-2 border-charcoal-900 text-sm font-extrabold">Batal</button></div>
+            </div>
+        @endif
         @unless ($saya->hidup)<div class="mt-2 text-sm font-extrabold text-sunset-600">👻 Kamu udah tersingkir. Nonton aja, jangan bocorin ya!</div>@endunless
     </div>
 @endif

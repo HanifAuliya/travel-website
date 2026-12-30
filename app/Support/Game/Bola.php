@@ -9,21 +9,25 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
- * Bola Gelinding: balapan di dalam bola kaca. Mode: balap (1 lintasan), turnamen (4 lintasan, poin dijumlah), waktu (jatah waktu), arena (saling jatuhkan).
+ * Bola Gelinding: rintangan fisika di dalam bola kaca. Mode: petualangan (level 1 sampai 8 berurutan, lawan waktu, poin dijumlah), waktu (1 level, lawan waktu), balap (1 level tanpa batas waktu), arena (saling jatuhkan).
  *
  * Tiap HP ngitung bolanya sendiri; server (cache) nyimpan posisi, urutan finis, serudukan, dan skor arena.
- * Fase: main (termasuk aba-aba) → hasil → (turnamen: main lagi) → selesai.
+ * Fase: main (termasuk aba-aba) → hasil → (petualangan: level berikutnya) → selesai.
  */
 class Bola extends Aturan
 {
     public const MODE = [
-        'balap' => ['nama' => 'Balapan', 'emoji' => '🏁', 'ket' => 'Satu lintasan, siapa cepat dia menang'],
-        'turnamen' => ['nama' => 'Turnamen', 'emoji' => '🏆', 'ket' => '4 lintasan makin susah, poinnya dijumlah'],
-        'waktu' => ['nama' => 'Kejar Waktu', 'emoji' => '⏱️', 'ket' => 'Waktu terus habis, titik simpan nambah detik'],
+        'petualangan' => ['nama' => 'Petualangan', 'emoji' => '🏆', 'ket' => '8 level makin susah, lawan waktu, poinnya dijumlah'],
+        'waktu' => ['nama' => 'Lawan Waktu', 'emoji' => '⏱️', 'ket' => 'Satu level, titik simpan nambah detik'],
+        'balap' => ['nama' => 'Balapan', 'emoji' => '🏁', 'ket' => 'Satu level tanpa batas waktu, siapa cepat'],
         'arena' => ['nama' => 'Arena Seruduk', 'emoji' => '💥', 'ket' => 'Seruduk lawan sampai jatuh dari panggung'],
     ];
 
-    public const BABAK_TURNAMEN = 4;
+    /** Mode yang waktunya terus habis */
+    public const BERPACU = ['petualangan', 'waktu'];
+
+    /** Petualangan: sisa waktu yang dibawa ke level berikutnya, paling banyak segini detik */
+    public const BONUS = 15;
 
     public const POIN = [10, 8, 6, 5, 4, 3, 2, 1];
 
@@ -140,12 +144,12 @@ class Bola extends Aturan
         });
     }
 
-    /** Jam habisnya jatah waktu seorang pemain (mode waktu), dihitung dari titik simpan yang sudah dilewati */
-    public static function habisnya(array $info, ?array $pos): float
+    /** Jam habisnya jatah waktu seorang pemain (mode yang berpacu waktu), dihitung dari titik simpan yang sudah dilewati */
+    public static function habisnya(array $info, ?array $pos, int $id): float
     {
         [$bekal, $tambah] = BolaPeta::jatah($info['peta']);
 
-        return $info['hijau'] + $bekal + $tambah * ($pos['c'] ?? 0);
+        return $info['hijau'] + $bekal + ($info['bonus'][$id] ?? 0) + $tambah * ($pos['c'] ?? 0);
     }
 
     public static function urutan(array $info, array $posisi): array
@@ -163,11 +167,11 @@ class Bola extends Aturan
 
     public function mulai(GameRoom $room, Collection $pemain): ?string
     {
-        $sesi = $room->isi('bola', []) + ['mode' => 'balap', 'pilih' => null, 'lalu' => null];
+        $sesi = $room->isi('bola', []) + ['mode' => 'petualangan', 'pilih' => null, 'lalu' => null];
         $mode = $sesi['mode'];
         $kunci = array_keys(BolaPeta::untuk($mode));
-        if ($mode === 'turnamen') { // acak 4 lintasan, urutannya tetap dari yang gampang
-            $rute = array_values(array_intersect($kunci, collect($kunci)->random(self::BABAK_TURNAMEN)->all()));
+        if ($mode === 'petualangan') { // dari level yang dipilih sampai level terakhir
+            $rute = array_slice($kunci, (int) array_search($sesi['pilih'], $kunci, true));
         } else {
             $rute = [in_array($sesi['pilih'], $kunci, true) ? $sesi['pilih'] : collect($kunci)->reject(fn ($p) => $p === $sesi['lalu'])->random()];
         }
@@ -178,7 +182,7 @@ class Bola extends Aturan
         return null;
     }
 
-    private function babak(GameRoom $room, int $n, array $ids, int $jeda): void
+    private function babak(GameRoom $room, int $n, array $ids, int $jeda, array $bonus = []): void
     {
         $mulai = now()->toIso8601String() . '-' . random_int(100, 999);
         foreach ($ids as $id) {
@@ -186,7 +190,7 @@ class Bola extends Aturan
         }
         self::gudang()->put("bola:info:{$room->id}", [
             'main' => $mulai, 'ids' => $ids, 'mode' => $room->isi('mode'), 'peta' => $room->isi('rute')[$n], 'hijau' => round(microtime(true) + $jeda, 3),
-            'finis' => [], 'tabrak' => [], 'n' => 0, 'skor' => [], 'jatuh' => [], 'jatuhnya' => [], 'kabar' => null, 'tutup' => false,
+            'finis' => [], 'tabrak' => [], 'n' => 0, 'skor' => [], 'jatuh' => [], 'jatuhnya' => [], 'kabar' => null, 'tutup' => false, 'bonus' => $bonus,
         ], now()->addHours(3));
         $room->fase('main', ['mulai_at' => $mulai, 'urutan' => $ids, 'peta' => $room->isi('rute')[$n], 'babak' => $n, 'jeda' => $jeda, 'hasil' => null]);
     }
@@ -219,10 +223,10 @@ class Bola extends Aturan
             return $room->fase_at->copy()->addSeconds(self::WAKTU_HASIL);
         }
         $jeda = $room->isi('jeda', self::JEDA);
-        $batas = $room->fase_at->copy()->addSeconds($jeda + self::lamanya($room->isi('mode', 'balap')) + 1);
+        $batas = $room->fase_at->copy()->addSeconds($jeda + self::lamanya($room->isi('mode', 'petualangan')) + 1);
         $finis = self::info($room->id)['finis'] ?? [];
 
-        return $finis && $room->isi('mode') !== 'waktu' ? $batas->min($room->fase_at->copy()->addSeconds((int) ceil($jeda + min($finis) + self::SISA_FINIS))) : $batas;
+        return $finis && ! in_array($room->isi('mode'), self::BERPACU, true) ? $batas->min($room->fase_at->copy()->addSeconds((int) ceil($jeda + min($finis) + self::SISA_FINIS))) : $batas;
     }
 
     public function aksi(GameRoom $room, GamePemain $pemain, string $aksi, ?int $target, array $isi = []): void {}
@@ -239,16 +243,18 @@ class Bola extends Aturan
             foreach ($urut as $n => $id) {
                 $poin[$id] = ($poin[$id] ?? 0) + (isset($info['finis'][$id]) ? self::POIN[$n] ?? 1 : 0);
             }
+            $bonus = $info['mode'] === 'petualangan' ? collect($info['finis'])->map(fn ($d, $id) => (int) max(0, min(self::BONUS, self::habisnya($info, $pos[$id] ?? null, $id) - $info['hijau'] - $d)))->all() : [];
             $room->fase('hasil', ['poin' => $poin, 'hasil' => [
+                'bonus' => $bonus,
                 'urutan' => $urut, 'finis' => $info['finis'], 'skor' => $info['skor'], 'jatuh' => $info['jatuh'],
                 'jauh' => array_map(fn ($p) => (int) round(min(1, $p['l']) * 100), $pos),
             ]]);
         } elseif ($room->isi('babak', 0) + 1 < count($room->isi('rute', [])) && count(array_intersect($room->isi('urutan', []), $aktif)) > 0) {
-            // turnamen: yang di belakang start duluan
-            $this->babak($room, $room->isi('babak') + 1, array_values(array_reverse(array_intersect($room->isi('hasil')['urutan'], $aktif))), self::JEDA_LANJUT);
+            // petualangan: yang di belakang start duluan
+            $this->babak($room, $room->isi('babak') + 1, array_values(array_reverse(array_intersect($room->isi('hasil')['urutan'], $aktif))), self::JEDA_LANJUT, $room->isi('hasil')['bonus'] ?? []);
         } else {
             $urut = $room->isi('hasil')['urutan'] ?? [];
-            if ($room->isi('mode') === 'turnamen') {
+            if ($room->isi('mode') === 'petualangan') {
                 $poin = $room->isi('poin', []);
                 $lama = array_flip($urut);
                 $urut = array_keys($poin);
@@ -265,9 +271,9 @@ class Bola extends Aturan
         if ($room->fase === 'main' && $room->isi('mode') !== 'arena' && $info = self::info($room->id)) {
             $t = microtime(true);
             $sisa = array_diff(array_intersect($info['ids'], $room->aktif()->pluck('id')->all()), array_keys($info['finis']));
-            if ($info['mode'] === 'waktu') {
+            if (in_array($info['mode'], self::BERPACU, true)) {
                 $pos = self::posisi($room->id, $sisa);
-                $sisa = array_filter($sisa, fn ($id) => $t < self::habisnya($info, $pos[$id] ?? null) + 1.5);
+                $sisa = array_filter($sisa, fn ($id) => $t < self::habisnya($info, $pos[$id] ?? null, $id) + 1.5);
             }
             $beres = ! $sisa;
         }

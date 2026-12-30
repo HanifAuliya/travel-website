@@ -9,7 +9,7 @@ export default function bola(cfg) {
     };
     const lepas = () => { Object.keys(tahan).forEach((k) => (tahan[k] = false)); arah(); };
     return {
-        muat: true, gagal: false, fase: cfg.fase, sentuh: window.matchMedia('(pointer: coarse)').matches, h: { mulai: 99, jalan: 0, sisa: cfg.lama, jatah: 99, no: 1, dari: cfg.urutan.length, laju: 0, ngebut: 1, cp: 0, l: 0, nonton: '', daftar: [] }, pesan: '', nada: 'info', aba: '', panduan: false, putus: false, stik: { x: 0, y: 0 }, usai: '', ket: '', juara: false, mode: cfg.mode,
+        muat: true, gagal: false, fase: cfg.fase, sentuh: window.matchMedia('(pointer: coarse)').matches, h: { mulai: 99, jalan: 0, sisa: cfg.lama, jatah: 99, no: 1, dari: cfg.urutan.length, laju: 0, ngebut: 1, cp: 0, l: 0, nonton: '', daftar: [] }, pesan: '', nada: 'info', aba: '', panduan: false, putus: false, stik: { x: 0, y: 0 }, usai: '', ket: '', juara: false, mode: cfg.mode, berpacu: cfg.jatah[0] < 900,
         async init() {
             aku = this; this.panduan = S.tahan = ! localStorage.getItem(kunciCara);
             Object.assign(S, {

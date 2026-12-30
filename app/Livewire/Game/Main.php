@@ -211,7 +211,7 @@ class Main extends Component
         }
     }
 
-    /** Host, Bola Gelinding: balapan, turnamen, kejar waktu, atau arena. */
+    /** Host, Bola Gelinding: petualangan, lawan waktu, balapan, atau arena. */
     public function pilihModeBola(string $mode): void
     {
         $room = $this->room();

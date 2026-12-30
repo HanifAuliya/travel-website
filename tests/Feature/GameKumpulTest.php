@@ -161,6 +161,29 @@ class GameKumpulTest extends TestCase
         $this->assertSame(4, $room->hidup()->count());
     }
 
+    public function test_penyusup_bisa_ganti_kata_yang_udah_pernah(): void
+    {
+        [$room, [$a]] = $this->room('penyusup', 4);
+        $room->mulai();
+        $room->refresh();
+        $lama = $room->isi('kata_dipakai');
+        $this->lihatSebagai($room, $a)->assertSee('Udah pernah kata ini?');
+        $room->aksi($a, 'ganti_kata');
+        $this->lihatSebagai($room, $a)->assertSee('minta ganti');
+        $room->refresh();
+        $this->assertCount(count($lama) + 1, array_unique($room->isi('kata_dipakai')));
+        $this->assertSame('jelaskan', $room->fase);
+        $this->assertSame(1, $room->pemain()->where('peran', 'penyusup')->where('kata', $room->isi('penyusup'))->count());
+        $this->assertSame(3, $room->pemain()->where('peran', 'warga')->where('kata', $room->isi('warga'))->count());
+
+        $kata = $room->isi('kata_dipakai');
+        $room->lanjut(); // sudah voting: nggak bisa ganti lagi
+        $this->lihatSebagai($room, $a)->assertDontSee('Udah pernah kata ini?');
+        $room->fresh()->aksi($a, 'ganti_kata');
+        $this->assertSame($kata, $room->refresh()->isi('kata_dipakai'));
+        $this->assertGreaterThan(600, \App\Models\GameKata::where('jenis', 'penyusup')->count());
+    }
+
     public function test_penyusup_menang_kalau_bertahan_sampai_tinggal_dua(): void
     {
         [$room] = $this->room('penyusup', 3);
@@ -3333,7 +3356,8 @@ class GameKumpulTest extends TestCase
         $U = \App\Support\Game\Bola::class;
         [$room, $orang] = $this->room('bola', 3);
         [$a, $b, $c] = $orang;
-        $U::pilihPeta($room, 'kamar');
+        $U::pilihMode($room, 'balap');
+        $U::pilihPeta($room->fresh(), 'kamar');
         $room->fresh()->mulai();
         $room->refresh();
         $this->assertSame(['main', 'balap', 'kamar'], [$room->fase, $room->isi('mode'), $room->isi('peta')]);
@@ -3373,22 +3397,31 @@ class GameKumpulTest extends TestCase
         $this->assertSame($b->id, $room->isi('hasil')['urutan'][0]);
     }
 
-    public function test_bola_turnamen_dan_arena(): void
+    public function test_bola_petualangan_dan_arena(): void
     {
         $U = \App\Support\Game\Bola::class;
         [$room, $orang] = $this->room('bola', 2);
         [$a, $b] = $orang;
-        $U::pilihMode($room, 'turnamen');
-        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Arena Seruduk');
+        // Bawaannya Petualangan dari level 1; host boleh mulai dari level lain
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Arena Seruduk')->assertSee('Mulai dari level');
+        $room->fresh()->mulai();
+        $this->assertSame(array_keys(\App\Support\Game\BolaPeta::PETA), $room->refresh()->isi('rute'));
+        $room->update(['status' => 'lobi']);
+        $U::pilihPeta($room, 'salju');
         $room->fresh()->mulai();
         $this->assertCount(4, array_unique($room->refresh()->isi('rute')));
+        $this->assertSame(['salju', 'neon', 'langit', 'luar'], $room->isi('rute'));
         foreach (range(0, 3) as $n) {
             $this->assertSame([$n, $room->isi('rute')[$n]], [$room->isi('babak'), $room->isi('peta')]);
-            $U::gudang()->put("bola:info:{$room->id}", ['finis' => $n ? [$b->id => 30, $a->id => 31] : [$a->id => 30]] + $U::info($room->id), 999);
+            $U::gudang()->put("bola:info:{$room->id}", ['finis' => $n ? [$b->id => 11, $a->id => 12] : [$a->id => 11]] + $U::info($room->id), 999);
             $room->fresh()->lanjut();
             $this->assertSame('hasil', $room->refresh()->fase);
+            $this->assertGreaterThan(0, $room->isi('hasil')['bonus'][$a->id]); // sisa waktu dibawa ke level berikutnya
             $this->lihatSebagai($room, $a)->assertOk();
             $room->fresh()->lanjut();
+            if ($n < 3) {
+                $this->assertSame($room->isi('hasil')['bonus'], $U::info($room->id)['bonus']);
+            }
             $room->refresh();
         }
         $this->assertSame(['selesai', [$a->id => 34, $b->id => 30]], [$room->status, collect($room->isi('poin'))->sortKeys()->all()]);
