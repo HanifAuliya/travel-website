@@ -206,6 +206,18 @@ class Main extends Component
             \App\Support\Game\Runtuh::pilihPeta($room, $peta ?: null);
         } elseif ($room->status !== 'main' && $room->jenis === 'senter') {
             \App\Support\Game\Senter::pilihPeta($room, $peta ?: null);
+        } elseif ($room->status !== 'main' && $room->jenis === 'bola') {
+            \App\Support\Game\Bola::pilihPeta($room, $peta ?: null);
+        }
+    }
+
+    /** Host, Bola Gelinding: balapan, turnamen, kejar waktu, atau arena. */
+    public function pilihModeBola(string $mode): void
+    {
+        $room = $this->room();
+        abort_unless($this->sayaHost($room), 403);
+        if ($room->status !== 'main' && $room->jenis === 'bola') {
+            \App\Support\Game\Bola::pilihMode($room, $mode);
         }
     }
 

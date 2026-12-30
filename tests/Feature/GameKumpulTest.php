@@ -3328,6 +3328,87 @@ class GameKumpulTest extends TestCase
         }
     }
 
+    public function test_bola_balapan_dan_kejar_waktu(): void
+    {
+        $U = \App\Support\Game\Bola::class;
+        [$room, $orang] = $this->room('bola', 3);
+        [$a, $b, $c] = $orang;
+        $U::pilihPeta($room, 'kamar');
+        $room->fresh()->mulai();
+        $room->refresh();
+        $this->assertSame(['main', 'balap', 'kamar'], [$room->fase, $room->isi('mode'), $room->isi('peta')]);
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Cara main Bola Gelinding');
+        $lapor = fn (GamePemain $p, float $l, int $cp, array $isi = []) => $this->postJson('/game/bola/gerak', ['t' => $U::token($room, $p->id), 'x' => 0, 'y' => 0, 'z' => 0, 'l' => $l, 'c' => $cp, 'w' => microtime(true)] + $isi)->assertOk()->json();
+        $mundur = fn (float $detik) => $U::gudang()->put("bola:info:{$room->id}", ['hijau' => microtime(true) - $detik] + $U::info($room->id), 999);
+        $this->postJson('/game/bola/gerak', ['t' => 'ngawur'])->assertForbidden();
+
+        $mundur(50);
+        $this->assertEmpty($lapor($a, 1, 4, ['fin' => 1])['f']); // titik simpannya belum lengkap
+        foreach ([2, 3, 4] as $n) {
+            $lapor($a, 1, $n);
+        }
+        $this->assertArrayHasKey($a->id, $lapor($a, 1, 4, ['fin' => 1])['f']);
+        $lapor($b, 0.3, 1);
+        $lapor($c, 0.7, 1);
+        $this->assertCount(1, $lapor($a, 1, 4, ['tb' => [$b->id, 5, 0, 5]])['f']);
+        $this->assertCount(1, $lapor($b, 0.3, 1)['tb']);
+        $room->fresh()->lanjut();
+        $this->assertSame([$a->id, $c->id, $b->id], $room->refresh()->isi('hasil')['urutan']);
+        $this->lihatSebagai($room, $b)->assertOk();
+        $room->fresh()->lanjut();
+        $this->assertSame([$a->id], $room->refresh()->isi('pemenang_ids'));
+        $this->lihatSebagai($room, $b)->assertOk()->assertSee('juara');
+
+        $U::pilihMode($room, 'waktu');
+        $room->fresh()->mulai();
+        $room->refresh();
+        $mundur(10);
+        $lapor($a, 0.1, 0);
+        $room->fresh()->periksa();
+        $this->assertSame('main', $room->refresh()->fase);
+        $mundur(200); // jatahnya semua habis
+        $lapor($b, 0.4, 1);
+        $room->fresh()->periksa();
+        $this->assertSame('hasil', $room->refresh()->fase);
+        $this->assertSame($b->id, $room->isi('hasil')['urutan'][0]);
+    }
+
+    public function test_bola_turnamen_dan_arena(): void
+    {
+        $U = \App\Support\Game\Bola::class;
+        [$room, $orang] = $this->room('bola', 2);
+        [$a, $b] = $orang;
+        $U::pilihMode($room, 'turnamen');
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Arena Seruduk');
+        $room->fresh()->mulai();
+        $this->assertCount(4, array_unique($room->refresh()->isi('rute')));
+        foreach (range(0, 3) as $n) {
+            $this->assertSame([$n, $room->isi('rute')[$n]], [$room->isi('babak'), $room->isi('peta')]);
+            $U::gudang()->put("bola:info:{$room->id}", ['finis' => $n ? [$b->id => 30, $a->id => 31] : [$a->id => 30]] + $U::info($room->id), 999);
+            $room->fresh()->lanjut();
+            $this->assertSame('hasil', $room->refresh()->fase);
+            $this->lihatSebagai($room, $a)->assertOk();
+            $room->fresh()->lanjut();
+            $room->refresh();
+        }
+        $this->assertSame(['selesai', [$a->id => 34, $b->id => 30]], [$room->status, collect($room->isi('poin'))->sortKeys()->all()]);
+        $this->assertSame([$a->id], $room->isi('pemenang_ids'));
+
+        $U::pilihMode($room, 'arena');
+        $U::pilihPeta($room->fresh(), 'donat');
+        $room->fresh()->mulai();
+        $this->assertSame('donat', $room->refresh()->isi('peta'));
+        $U::gudang()->put("bola:info:{$room->id}", ['hijau' => microtime(true) - 5] + $U::info($room->id), 999);
+        $kirim = fn (GamePemain $p, array $isi) => $this->postJson('/game/bola/gerak', ['t' => $U::token($room, $p->id)] + $isi)->assertOk()->json();
+        $kirim($b, ['tb' => [$a->id, 9, 1, 0]]);
+        $r = $kirim($a, ['jatuh' => 1]);
+        $this->assertSame([1, 1], [$r['sk'][$b->id], $r['jt'][$a->id]]);
+        $this->lihatSebagai($room, $a)->assertOk();
+        $room->fresh()->lanjut();
+        $room->fresh()->lanjut();
+        $this->assertSame([$b->id], $room->refresh()->isi('pemenang_ids'));
+    }
+
     public function test_senter_alur_lengkap(): void
     {
         $U = \App\Support\Game\Senter::class;
