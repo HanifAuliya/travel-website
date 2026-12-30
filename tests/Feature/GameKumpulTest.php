@@ -3328,6 +3328,84 @@ class GameKumpulTest extends TestCase
         }
     }
 
+    public function test_senter_alur_lengkap(): void
+    {
+        $U = \App\Support\Game\Senter::class;
+        [$room, $orang] = $this->room('senter', 3);
+        $U::pilihPeta($room, 'museum');
+        $room->fresh()->mulai();
+        $room->refresh();
+        $this->assertSame(['main', 'museum'], [$room->fase, $room->isi('peta')]);
+        $h = collect($orang)->firstWhere('id', $room->isi('hantu'));
+        [$a, $b] = collect($orang)->reject(fn ($o) => $o->id === $h->id)->values()->all();
+        $this->lihatSebagai($room, $h)->assertOk()->assertSee('Cara main Senter Terakhir');
+        $lapor = fn (GamePemain $p, float $x, array $isi = []) => $this->postJson('/game/senter/gerak', ['t' => $U::token($room, $p->id), 'x' => $x, 'z' => 0, 'a' => 0, 'vx' => 0, 'vz' => 0, 's' => 0, 'w' => microtime(true)] + $isi)->assertOk()->json();
+        $mundur = fn (float $detak, array $isi = []) => $U::gudang()->put("senter:info:{$room->id}", $isi + ['hijau' => microtime(true) - 5, 'detak' => microtime(true) - $detak] + $U::info($room->id), 999);
+        $this->postJson('/game/senter/gerak', ['t' => 'ngawur'])->assertForbidden();
+        $lapor($a, 0);
+        $lapor($b, 10);
+        $this->assertEmpty($lapor($h, 1, ['terkam' => $a->id])['j']); // belum mulai
+
+        $mundur(0.1);
+        $this->assertEmpty($lapor($h, 1, ['terkam' => $b->id])['j']); // kejauhan
+        $this->assertEmpty($lapor($b, 10, ['terkam' => $a->id])['j']); // bukan hantu
+        $this->assertArrayHasKey($a->id, $lapor($h, 1, ['terkam' => $a->id])['j']);
+        for ($i = 0; $i < 7; $i++) { // ditolong 3 detik lebih
+            $mundur(0.5);
+            $r = $lapor($b, 1);
+        }
+        $this->assertEmpty($r['j']);
+        $this->assertEmpty($lapor($h, 1, ['terkam' => $a->id])['j']); // masih kebal
+
+        $mundur(0.5);
+        $kena = $this->postJson('/game/senter/gerak', ['t' => $U::token($room, $b->id), 'x' => 2, 'z' => 0, 's' => 3, 'w' => microtime(true)])->json(); // disorot
+        $this->assertLessThan(100, $kena['h']);
+        $bat = array_key_first($U::info($room->id)['bat']);
+        $mundur(0.1, ['bat' => [$bat => 1]]);
+        $this->assertArrayNotHasKey($bat, $lapor($a, 0, ['bat' => $bat])['b']);
+
+        $mundur(0.1, ['kebal' => []]);
+        $lapor($h, 1, ['terkam' => $a->id]);
+        $this->assertSame('hantu', $lapor($h, 1, ['terkam' => $b->id])['usai']);
+        $room->fresh()->periksa();
+        $this->assertSame('hasil', $room->refresh()->fase);
+        $this->lihatSebagai($room, $a)->assertOk();
+        $room->fresh()->lanjut();
+        $this->assertSame([$h->id], $room->refresh()->isi('pemenang_ids'));
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Hantunya menang');
+
+        $room->fresh()->mulai(); // hantunya gantian; nyawa habis = orang menang
+        $this->assertNotSame($h->id, $room->refresh()->isi('hantu'));
+        $mundur(0.1, ['usai' => 'orang']);
+        $room->fresh()->periksa();
+        $room->fresh()->lanjut();
+        $this->assertCount(2, $room->refresh()->isi('pemenang_ids'));
+    }
+
+    public function test_senter_denah_nyambung_semua(): void
+    {
+        $P = \App\Support\Game\SenterPeta::class;
+        foreach (array_keys($P::PETA) as $kunci) {
+            $d = $P::denah($kunci);
+            $this->assertSame([23], array_values(array_unique(array_map('strlen', $d))), $kunci);
+            $this->assertGreaterThanOrEqual(7, count($P::titik($kunci, 'S')));
+            $this->assertGreaterThanOrEqual(5, count($P::titik($kunci, 'b')));
+            $antre = [[1, array_search(true, array_map(fn ($b) => $b[1] !== '#', $d), true)]];
+            $lihat = [implode(',', $antre[0]) => 1];
+            while ($antre) {
+                [$x, $y] = array_pop($antre);
+                foreach ([[1, 0], [-1, 0], [0, 1], [0, -1]] as [$p, $q]) {
+                    $k = ($x + $p) . ',' . ($y + $q);
+                    if (! isset($lihat[$k]) && ! in_array($d[$y + $q][$x + $p], ['#', 'x'], true)) {
+                        $lihat[$k] = 1;
+                        $antre[] = [$x + $p, $y + $q];
+                    }
+                }
+            }
+            $this->assertCount(strlen(str_replace(['#', 'x'], '', implode('', $d))), $lihat, "$kunci: ada ruangan yang nggak bisa dimasuki");
+        }
+    }
+
     public function test_runtuh_alur_lengkap(): void
     {
         $U = \App\Support\Game\Runtuh::class;

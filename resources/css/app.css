@@ -1291,3 +1291,8 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
 .ngebut-troli { background: repeating-conic-gradient(from 0deg at 50% 46%, rgb(255 255 255 / .22) 0 1.2deg, transparent 1.2deg 9deg); -webkit-mask-image: radial-gradient(circle at 50% 46%, transparent 42%, #000 78%); mask-image: radial-gradient(circle at 50% 46%, transparent 42%, #000 78%); transition-duration: .15s; }
 .ngebut-troli.jalan { opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .barang-troli.ada { animation: none; } .ngebut-troli { display: none; } }
+
+/* Senter Terakhir */
+.detak-umpet-tepi { animation: tepiSenter .8s ease-in-out infinite; }
+@keyframes tepiSenter { 50% { opacity: .45; } }
+@media (prefers-reduced-motion: reduce) { .detak-umpet-tepi { animation: none; } }

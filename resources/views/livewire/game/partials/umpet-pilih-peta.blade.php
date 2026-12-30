@@ -1,6 +1,6 @@
-{{-- Host milih peta Petak Umpet / Nyaru / Rantai Kaki / Balap Troli / Lantai Runtuh (di lobi & setelah selesai); yang lain cuma lihat pilihannya --}}
+{{-- Host milih peta Petak Umpet / Nyaru / Rantai Kaki / Balap Troli / Lantai Runtuh / Senter Terakhir (di lobi & setelah selesai); yang lain cuma lihat pilihannya --}}
 @php
-    $PETA = ['nyaru' => \App\Support\Game\NyaruPeta::PETA, 'rantai' => \App\Support\Game\RantaiPeta::PETA, 'troli' => \App\Support\Game\TroliPeta::PETA, 'runtuh' => \App\Support\Game\RuntuhPeta::PETA][$room->jenis] ?? \App\Support\Game\UmpetPeta::PETA;
+    $PETA = ['nyaru' => \App\Support\Game\NyaruPeta::PETA, 'rantai' => \App\Support\Game\RantaiPeta::PETA, 'troli' => \App\Support\Game\TroliPeta::PETA, 'runtuh' => \App\Support\Game\RuntuhPeta::PETA, 'senter' => \App\Support\Game\SenterPeta::PETA][$room->jenis] ?? \App\Support\Game\UmpetPeta::PETA;
     $dipilih = $room->isi($room->jenis, [])['pilih'] ?? null;
     $daftar = ['' => ['nama' => 'Acak', 'emoji' => '🎲', 'latar' => '#FFFFFF']] + $PETA;
 @endphp

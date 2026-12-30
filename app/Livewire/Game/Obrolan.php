@@ -36,6 +36,7 @@ class Obrolan extends Component
         'kurir' => ['😱', '🤫', 'Sini bantu angkat!', 'Hantu! 🏃', 'Ke mobil!', 'Tolong helmku 😭', 'GG 📦'],
         'pindahan' => ['😂', '😱', 'Kiri! ⬅️', 'Kanan! ➡️', 'Muter dulu 🔄', 'Awas tangga!', 'GG 🏆'],
         'dapur' => ['😂', '🔥', '😱', 'Piring habis! 🍽️', 'Gosong woy!', 'Potongin ayam 🍗', 'GG 🏆'],
+        'senter' => ['🔦', '👻', '😱', 'Dia di sini!', 'Tolongin aku', 'Kumpul di tengah', 'GG 🏆'],
         'runtuh' => ['🏝️', '😂', '😱', 'Siapa yang dorong?!', 'Jangan deket-deket', 'Dadah 👋', 'GG 🏆'],
         'troli' => ['🏎️', '😂', '🍌', 'Siapa yang naruh pisang?!', 'Awas balon!', 'Minggir woy', 'GG 🏆'],
         'rantai' => ['⛓️', '😂', '1, 2, 3 lompat!', 'Tungguin woy', 'Siapa yang kepeleset?!', 'TAHAN!', 'GG 🏆'],
