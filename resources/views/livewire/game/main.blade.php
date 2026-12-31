@@ -98,7 +98,7 @@
 
         {{-- ================= MAIN & HASIL ================= --}}
         @else
-            @if ($room->status === 'main' && ! $saya->hidup && ! $saya->peran && ! $saya->tim)
+            @if ($room->status === 'main' && $room->jenis !== 'pesta' && ! $saya->hidup && ! $saya->peran && ! $saya->tim)
                 <div class="mb-6 rounded-2xl bg-mustard-300 border-2 border-charcoal-900 px-4 py-3 text-sm font-bold">👀 Kamu masuk pas game lagi jalan, jadi nonton dulu ya. Ikut di game berikutnya!</div>
             @endif
 

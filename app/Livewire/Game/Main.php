@@ -95,7 +95,7 @@ class Main extends Component
             try {
                 $pemain = GamePemain::create([
                     'room_id' => $room->id, 'nama' => $nama, 'karakter' => $this->karakter, 'sesi' => $sesi,
-                    'terlihat_at' => now(), 'hidup' => $room->status !== 'main', // telat masuk = nonton dulu
+                    'terlihat_at' => now(), 'hidup' => $room->status !== 'main' || $room->jenis === 'pesta', // telat masuk = nonton dulu (kecuali taman tahun baru)
                 ]);
             } catch (UniqueConstraintViolationException) {
                 $this->addError('karakter', "$nama barusan dipilih orang lain. Pilih karakter lain ya.");

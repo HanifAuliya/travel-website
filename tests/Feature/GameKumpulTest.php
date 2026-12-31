@@ -4456,4 +4456,16 @@ class GameKumpulTest extends TestCase
         $this->assertSame('naga', $hewan['Layali']);
         $this->assertCount(8, $hewan->unique());
     }
+
+    public function test_malam_tahun_baru_yang_telat_langsung_ikut(): void
+    {
+        [$room] = $this->room('pesta', 2);
+        $room->mulai();
+        $telat = Member::query()->orderBy('urutan')->get()[4];
+        Livewire::test(\App\Livewire\Game\Main::class, ['room' => $room->fresh()])->set('karakter', Karakter::kunci($telat))->call('masuk')->assertHasNoErrors();
+        $p = $room->pemain()->where('nama', $telat->name)->first();
+        $this->assertTrue((bool) $p->hidup);
+        $p->update(['hidup' => false]); // yang sudah telanjur masuk sebelum diperbaiki
+        $this->lihatSebagai($room->fresh(), $p)->assertOk()->assertSee('Papan Harapan')->assertDontSee('nonton dulu');
+    }
 }
