@@ -1,7 +1,9 @@
 // Dapur Kacau: model dapur, bahan (mentah / terpotong / matang / gosong), koki, dan ruangannya.
 // Perakitnya sama dengan Petak Umpet: satu benda = satu geometri berwarna = satu draw call.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { cetak } from './orang-aset';
+import { ekorHewan } from './hewan-aset';
 import { Rakit, kakiKecil, teksturLantai } from './umpet-aset';
 
 const H = '#2B2D3A';
@@ -117,8 +119,8 @@ export const modelAlat = (jenis) => buat(`a-${jenis}`, ALAT[jenis]);
 export const modelBahan = (jenis, wujud) => buat(`b-${jenis}-${Math.min(wujud, 2)}`, BAHAN[jenis][Math.min(wujud, 2)] ?? BAHAN[jenis][2] ?? BAHAN[jenis][1] ?? BAHAN[jenis][0]);
 
 /** Koki: badan berwarna tim, celemek, dan topi koki (dipasang terpisah di atas foto). */
-export const koki = (warna) => cetak('koki', warna);
-export const topi = (warna) => cetak('topikoki', warna);
+export const koki = (warna, hewan) => mergeGeometries([cetak('koki', warna), ekorHewan(hewan, warna).translate(0, 0.4, 0)]);
+export const topi = (warna) => cetak('topikoki', warna).scale(0.62, 0.72, 0.62);
 export { kakiKecil };
 
 /** Lantai, dinding, hiasan, sekat tengah. */

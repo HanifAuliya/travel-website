@@ -1,7 +1,8 @@
 // Dapur Kacau: dunia 3D (gerak, aksi masak, animasi, kirim-terima keadaan). Dimuat belakangan oleh dapur.js.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { cetak, pasangLengan, pasangTudung } from './orang-aset';
+import { pasangLengan, pasangTudung } from './orang-aset';
+import { cetakHewan, hewanUntuk } from './hewan-aset';
 import { TIM, TINGGI, kakiKecil, koki, modelAlat, modelBahan, modelMeja, ruangan, topi } from './dapur-aset';
 
 const TUNDA = 0.4;
@@ -172,10 +173,10 @@ export function buatDunia(kanvas, cfg, hook) {
         const [x, z, a] = cfg.awal[id];
         const warna = TIM[o.tim].warna;
         const g = new THREE.Group();
-        const badan = new THREE.Group();
-        badan.add(mesh(koki(warna)));
+        const badan = new THREE.Group(), hewan = hewanUntuk(cfg.orang, id, warna);
+        badan.add(mesh(koki(warna, hewan)));
         const kaki = [-0.12, 0.12].map((kx) => { const k = mesh(kakiKecil(warna)); k.position.x = kx; g.add(k); return k; });
-        const tgn = [-1, 1].map((s) => { const m = mesh(cetak('tangan', warna)); m.scale.x = s; m.userData.s = s; badan.add(m); pasangLengan(badan, m, s, warna, badan.children[0].material); return m; });
+        const tgn = [-1, 1].map((s) => { const m = mesh(cetakHewan('cakar', warna)); m.scale.x = s; m.userData.s = s; badan.add(m); pasangLengan(badan, m, s, warna, badan.children[0].material); return m; });
         const kanvasMuka = document.createElement('canvas');
         kanvasMuka.width = kanvasMuka.height = 192;
         const tex = new THREE.CanvasTexture(kanvasMuka);
@@ -190,7 +191,7 @@ export function buatDunia(kanvas, cfg, hook) {
         lukis();
         if (o.foto) { const img = new Image(); img.onload = () => lukis(img); img.src = o.foto; }
         const muka = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
-        muka.scale.set(0.68, 0.68, 1); pasangTudung(muka, warna, { kuping: false });
+        muka.scale.set(0.68, 0.68, 1); pasangTudung(muka, warna, hewan);
         const tp = mesh(topi(warna));
         const bawa = new THREE.Group();
         badan.add(bawa);
@@ -446,9 +447,9 @@ export function buatDunia(kanvas, cfg, hook) {
         // Foto & topi ikut kepala, termasuk pas jatuh telentang
         const kpl = new THREE.Vector3(0, 1.22 + ayun * 0.03, 0.02).applyEuler(o.g.rotation).add(o.g.position);
         o.muka.position.copy(kpl);
-        o.tp.position.set(kpl.x, kpl.y + 0.27 + ayun * 0.05 + Math.sin(rb * Math.PI) * 0.6, kpl.z - 0.04);
+        o.tp.position.set(kpl.x, kpl.y + 0.4 + ayun * 0.05 + Math.sin(rb * Math.PI) * 0.6, kpl.z - 0.3);
         o.tp.rotation.set(-0.12 - rb * 0.9, o.a, Math.sin(o.langkah) * (jalan ? 0.1 : 0), 'YXZ');
-        o.nama.position.set(o.x, 2.15 - rb * 0.8, o.z);
+        o.nama.position.set(o.x, 2.38 - rb * 0.8, o.z);
         if (o === me) o.nama.material.opacity = jepit(7 - t, 0, 1); // cukup di awal, biar nggak nutupin meja
         if (rb > 0.7 && Math.random() < dt * 9) sembur(1, kpl.x, kpl.y + 0.4, kpl.z, { warna: ['#FFD666'], kec: 0.9, naik: 0.8, umur: 0.7, besar: 0.16 });
     };

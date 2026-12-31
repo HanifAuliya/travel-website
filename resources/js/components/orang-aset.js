@@ -1,5 +1,6 @@
-// Orang-orangan bersama (blender/orang.py): badan, tudung beruang yang selalu menghadap kamera, dan lengan yang menyambung ke tangan.
+// Orang-orangan bersama (blender/orang.py): badan, tudung hewan yang selalu menghadap kamera, dan lengan yang menyambung ke tangan.
 import * as THREE from 'three';
+import { kepalaHewan } from './hewan-aset';
 import ORANG from './model/orang.json';
 import { pencetak } from './cetakan';
 
@@ -10,8 +11,8 @@ export const masuk = (r, nama, w, dua) => { r.bagian.push(cetak(nama, w, dua).to
 const v = new THREE.Vector3(), u = new THREE.Vector3(), s = new THREE.Vector3(), q = new THREE.Quaternion(), putar = new THREE.Quaternion(), BAWAH = new THREE.Vector3(0, -1, 0), Z = new THREE.Vector3(0, 0, 1);
 
 /** Foto muka (sprite) dikasih tudung 3D: ikut geser, membesar, dan miring bareng fotonya. */
-export function pasangTudung(foto, warna, { kuping = true, bahan = null, besar = 1.5 } = {}) {
-    const m = new THREE.Mesh(cetak(kuping ? 'tudung' : 'tudungpolos', warna), bahan ?? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65 }));
+export function pasangTudung(foto, warna, hewan, { bahan = null, besar = 1.55 } = {}) {
+    const m = new THREE.Mesh(kepalaHewan(hewan, warna), bahan ?? new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.65 }));
     m.frustumCulled = false; foto.material.depthTest = true; foto.renderOrder = Math.min(foto.renderOrder, 1);
     m.onBeforeRender = (_, __, kamera) => {
         foto.matrixWorld.decompose(v, q, s); const k = foto.material.opacity < 0.3 ? 0 : besar;

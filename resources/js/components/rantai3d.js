@@ -53,7 +53,7 @@ export function buatRantai3D(kanvas, cfg, S) {
     // ---------------------------------------------------------------- orang
     const orang = {};
     cfg.urutan.forEach((id, n) => {
-        const o = cfg.orang[id]; if (! o) return; const w = A.WARNA[n % A.WARNA.length], P = A.pendaki(w), g = new THREE.Group(), tubuh = new THREE.Group(), badan = new THREE.Group(), q = { id, n, nama: o.nama, w, g, tubuh, badan, buf: [], x: 0, y: 0, z: 0, a: 0, tanah: 1, s: 0, e: 0, fase: 0, balik: 0, laju: 0, vy: 0 };
+        const o = cfg.orang[id]; if (! o) return; const w = A.WARNA[n % A.WARNA.length], P = A.pendaki(w, cfg.orang, id), g = new THREE.Group(), tubuh = new THREE.Group(), badan = new THREE.Group(), q = { id, n, nama: o.nama, w, g, tubuh, badan, buf: [], x: 0, y: 0, z: 0, a: 0, tanah: 1, s: 0, e: 0, fase: 0, balik: 0, laju: 0, vy: 0 };
         badan.position.y = A.PINGGUL; badan.add(jala(P.badan)); q.kepala = new THREE.Group(); q.kepala.position.y = 0.54; q.kepala.add(jala(P.kepala), A.wajah(o, renderer)); badan.add(q.kepala);
         for (const [k, s] of [['lk', 1], ['ln', -1]]) { q[k] = jala(P.lengan); q[k].position.set(s * 0.29, 0.47, 0); badan.add(q[k]); } tubuh.add(badan);
         for (const [k, s] of [['kk', 1], ['kn', -1]]) { q[k] = jala(P.kaki); q[k].position.set(s * 0.125, A.PINGGUL, 0); tubuh.add(q[k]); }
@@ -187,7 +187,7 @@ export function buatRantai3D(kanvas, cfg, S) {
         if (tamat && q.tanah) { const s = Math.abs(Math.sin(t * 6 + q.n)); P.lk = [-2.9, 0.3 + s * 0.3]; P.ln = [-2.9, -0.3 - s * 0.3]; P.by = s * 0.14; }
         const u2 = (o, a, z = 0) => { o.rotation.x += (a - o.rotation.x) * k; o.rotation.z += (z - o.rotation.z) * k; }; u2(q.lk, ...P.lk); u2(q.ln, ...P.ln); u2(q.kk, P.kk); u2(q.kn, P.kn); u2(q.badan, ...P.b); q.badan.position.y += (A.PINGGUL + P.by - q.badan.position.y) * k; q.kepala.rotation.y += (P.kp - q.kepala.rotation.y) * k; q.kepala.rotation.x += (-P.b[0] * 0.6 - q.kepala.rotation.x) * k;
         q.tekan = (q.tekan ?? 0) * Math.exp(-9 * dt); q.g.scale.set(1 + q.tekan * 0.14, 1 - q.tekan * 0.2, 1 + q.tekan * 0.14); q.g.position.set(q.x, q.y + q.balik * 0.05, q.z); q.g.rotation.y = q.a + Math.PI; q.tubuh.rotation.x = q.balik * Math.PI;
-        if (q.label) { q.label.visible = q.g.visible; q.label.position.set(q.x, q.y + (q.balik > 0.5 ? 0.6 : 1.75), q.z); q.label.tulis(TERIAK[q.e]); const j = kamera.position.distanceTo(q.label.position), s = jepit(j / 7, 0.7, 2.2) * (q.e ? 1.25 : 1); q.label.scale.set(1.5 * s, 0.5 * s, 1); }
+        if (q.label) { q.label.visible = q.g.visible; q.label.position.set(q.x, q.y + (q.balik > 0.5 ? 0.6 : 2.1), q.z); q.label.tulis(TERIAK[q.e]); const j = kamera.position.distanceTo(q.label.position), s = jepit(j / 7, 0.7, 2.2) * (q.e ? 1.25 : 1); q.label.scale.set(1.5 * s, 0.5 * s, 1); }
     };
     const pergelangan = (q, v) => v.set(q.x, q.y + 0.17, q.z);
     const gambarRantai = () => {

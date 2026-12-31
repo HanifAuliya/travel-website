@@ -226,6 +226,9 @@ def topikoki():
 
 for f in (gembul, koki, jasbos, sepatu, sarung, tangankulit, lenganjaket, lambda: tudung('tudung', True), lambda: tudung('tudungpolos', False), rambutbos, jaspelaut, seragamkurir, helmkurir, kepalapelaut, anggota, topikoki):
     f()
+if not GAMBAR:  # sudah diganti kostum hewan (hewan.py), cuma dipakai di gambar contoh
+    for k in ('gembul', 'sepatu', 'sarung', 'tudung', 'tudungpolos', 'helm', 'kepalapelaut'):
+        for o in bagian.pop(k): bpy.data.objects.remove(o)
 hasil = simpan('orang.json', PALET, dict(gembul=2800, koki=3000, jasbos=2900, sepatu=620, sarung=260, tangan=520, lengan=380, tudung=2300, tudungpolos=1800, rambutbos=1700, jaspelaut=3000, seragam=2800, helm=2600, kepalapelaut=1100, lenganatas=280, lenganbawah=760, paha=280, betis=620, topikoki=900))
 
 if GAMBAR:

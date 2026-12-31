@@ -1,7 +1,8 @@
 // Pindahan Rumah: dunia 3D. Gerak perabot dihitung server; di sini diputar ulang dengan halus, ditambah animasi & kirim arah dorong.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { cetak, pasangLengan, pasangTudung } from './orang-aset';
+import { pasangLengan, pasangTudung } from './orang-aset';
+import { cetakHewan, hewanUntuk } from './hewan-aset';
 import { TIM, badan, kakiKecil, modelAlat, modelBarang, modelTruk, rumah } from './pindahan-aset';
 
 const PESTA = ['#FF7A59', '#FFD666', '#36E0C8', '#8E6CEF', '#FF5C8A', '#5CC1F2'];
@@ -111,11 +112,11 @@ export function buatDunia(kanvas, cfg, hook) {
     bahanPanah[cfg.tim].color.set('#FFE14D');
     for (const [idTeks, o] of Object.entries(cfg.orang)) {
         const id = Number(idTeks), [x, z, a] = cfg.awal[id], warna = TIM[o.tim].warna;
-        const g = new THREE.Group(), bdn = new THREE.Group();
+        const g = new THREE.Group(), bdn = new THREE.Group(), hewan = hewanUntuk(cfg.orang, id, warna);
         g.rotation.order = 'YXZ';
-        bdn.add(mesh(badan(warna, false)));
+        bdn.add(mesh(badan(hewan, warna, false)));
         const kaki = [-0.12, 0.12].map((kx) => { const k = mesh(kakiKecil(warna)); k.position.x = kx; g.add(k); return k; });
-        const tgn = [-1, 1].map((s) => { const m = mesh(cetak('sarung', warna)); m.scale.x = s; m.userData.s = s; bdn.add(m); pasangLengan(bdn, m, s, warna, bdn.children[0].material); return m; });
+        const tgn = [-1, 1].map((s) => { const m = mesh(cetakHewan('cakar', warna)); m.scale.x = s; m.userData.s = s; bdn.add(m); pasangLengan(bdn, m, s, warna, bdn.children[0].material); return m; });
         const lukis = (img) => (c) => {
             c.save(); c.beginPath(); c.arc(96, 96, 86, 0, 7); c.fillStyle = warna; c.fill(); c.clip();
             if (img) { const s = Math.min(img.width, img.height); c.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 10, 10, 172, 172); } else { c.font = '110px sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(o.emoji || '🙂', 96, 104); }
@@ -124,8 +125,8 @@ export function buatDunia(kanvas, cfg, hook) {
         const muka = kartu(192, 192, lukis(), 0.68);
         muka.material.depthTest = true; muka.material.depthWrite = false; muka.renderOrder = 1;
         if (o.foto) { const img = new Image(); img.onload = () => muka.ulang(lukis(img)); img.src = o.foto; }
-        pasangTudung(muka, warna, { kuping: false });
-        const helm = mesh(modelAlat('helm'));
+        pasangTudung(muka, warna, hewan);
+        const helm = mesh(modelAlat('helm')); helm.scale.setScalar(0.62);
         helm.rotation.order = 'YXZ';
         const panah = new THREE.Mesh(modelAlat('panah'), bahanPanah[o.tim]);
         panah.renderOrder = 4; panah.visible = false;
@@ -407,9 +408,9 @@ export function buatDunia(kanvas, cfg, hook) {
         o.tgn.forEach((m) => { const s = m.userData.s, q = Math.sin(o.langkah + (s > 0 ? 0 : Math.PI)); bawa ? m.position.set(s * 0.2, 0.5 + o.pegang.o.angkat * 0.5, 0.4) : m.position.set(s * 0.33, 0.5 + q * 0.06 * (jalan ? 1 : 0), q * (jalan ? 0.18 : 0)); });
         const kpl = new THREE.Vector3(o.cz * -0.9, 1.22 + ayun * 0.03, o.cx * 0.9).applyEuler(o.g.rotation).add(o.g.position);
         o.muka.position.copy(kpl);
-        o.helm.position.set(kpl.x, kpl.y + 0.27 + Math.sin(rb * Math.PI) * 0.6, kpl.z - 0.2);
+        o.helm.position.set(kpl.x, kpl.y + 0.38 + Math.sin(rb * Math.PI) * 0.6, kpl.z - 0.28);
         o.helm.rotation.set(-0.1 - rb * 0.9 + o.cx * 0.4, o.a, o.cz * 0.4 + Math.sin(o.langkah) * (jalan ? 0.06 : 0));
-        o.nama.position.set(o.x, o.y + 2.0 - rb * 0.8, o.z);
+        o.nama.position.set(o.x, o.y + 2.24 - rb * 0.8, o.z);
         o.nama.material.opacity = o === me ? jepit(8 - t, 0, 1) : bawa ? 0 : 1;
         o.panah.visible = kuat > 0.15;
         if (o.panah.visible) { const arah = Math.atan2(ux, uz); o.panah.position.set(o.x + Math.sin(arah) * 0.4, o.y + 0.08, o.z + Math.cos(arah) * 0.4); o.panah.rotation.y = arah; o.panah.scale.set(1.15, 1, (0.8 + Math.sin(t * 9) * 0.12) * (0.6 + kuat * 0.6)); }

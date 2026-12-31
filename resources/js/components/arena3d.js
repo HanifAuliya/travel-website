@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Rakit, badan, kakiKecil, model, teksturLantai } from './umpet-aset';
-import { cetak, pasangLengan, pasangTudung } from './orang-aset';
+import { pasangLengan, pasangTudung } from './orang-aset';
+import { cetakHewan, hewanUntuk } from './hewan-aset';
 import { GAME } from './arena-game';
 
 export const jepit = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -128,10 +129,10 @@ export function buatDunia(kanvas, cfg, hook) {
     const orang = {};
     A.orang = orang;
     Object.entries(cfg.orang).forEach(([idT, o], i) => {
-        const id = Number(idT), [x, z, a] = cfg.awal[id], warna = o.warna ?? WARNA[i % 8], g = new THREE.Group(), bdn = new THREE.Group();
-        g.rotation.order = 'YXZ'; bdn.add(A.mesh(badan(warna, false)));
+        const id = Number(idT), [x, z, a] = cfg.awal[id], warna = o.warna ?? WARNA[i % 8], g = new THREE.Group(), bdn = new THREE.Group(), hewan = hewanUntuk(cfg.orang, id, warna);
+        g.rotation.order = 'YXZ'; bdn.add(A.mesh(badan(hewan, warna, false)));
         const kaki = [-0.12, 0.12].map((kx) => { const k = A.mesh(kakiKecil(warna)); k.position.x = kx; g.add(k); return k; });
-        const tgn = [-1, 1].map((s) => { const m = A.mesh(cetak('sarung', warna)); m.scale.x = s; m.userData.s = s; bdn.add(m); pasangLengan(bdn, m, s, warna, bdn.children[0].material); return m; });
+        const tgn = [-1, 1].map((s) => { const m = A.mesh(cetakHewan('cakar', warna)); m.scale.x = s; m.userData.s = s; bdn.add(m); pasangLengan(bdn, m, s, warna, bdn.children[0].material); return m; });
         const lukis = (img) => (c) => {
             c.save(); c.beginPath(); c.arc(96, 96, 86, 0, 7); c.fillStyle = warna; c.fill(); c.clip();
             if (img) { const s = Math.min(img.width, img.height); c.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 10, 10, 172, 172); } else { huruf(c, 110); c.fillText(o.emoji || '🙂', 96, 104); }
@@ -139,7 +140,7 @@ export function buatDunia(kanvas, cfg, hook) {
         };
         const muka = kartu(192, 192, lukis(), 0.76, false);
         if (o.foto) { const img = new Image(); img.onload = () => muka.ulang(lukis(img)); img.src = o.foto; }
-        pasangTudung(muka, warna);
+        pasangTudung(muka, warna, hewan);
         const nama = A.tulisan(id === cfg.saya ? 'Kamu' : o.nama, warna, 1.4);
         g.add(bdn); scene.add(g, muka, nama);
         orang[id] = { id, nama: id === cfg.saya ? 'Kamu' : o.nama, tim: o.tim, warna, g, bdn, kaki, tgn, muka, label: nama, x, z, a, y: 0, jalan: 0, langkah: Math.random() * 6, buf: [], telat: 0.25, tunda: 0.3, x_: null, tp: 0, oleng: 0, rebah: 0, tembus: 1, kepala: new THREE.Vector3(), ukuranMuka: 0.76 };
@@ -237,7 +238,7 @@ export function buatDunia(kanvas, cfg, hook) {
         o.tgn.forEach((m) => { const s = m.userData.s, q = Math.sin(o.langkah + (s > 0 ? 0 : Math.PI)); o.angkat ? m.position.set(s * 0.24, 1.0, 0.28) : m.position.set(s * 0.33, 0.5 + q * 0.06, lari ? q * 0.18 : 0); });
         o.kepala.set(-miring * 0.9, 1.24 + ayun * 0.03, lari ? 0.12 : 0).applyEuler(o.g.rotation).multiplyScalar(muncul).add(o.g.position);
         o.muka.position.copy(o.kepala); o.muka.scale.setScalar(o.ukuranMuka * muncul); o.muka.material.rotation = -miring;
-        o.label.position.set(o.x, o.y + 1.98 - rb * 0.7, o.z);
+        o.label.position.set(o.x, o.y + 2.16 - rb * 0.8, o.z);
         o.muka.material.opacity = o.label.material.opacity = o.tembus; o.g.visible = o.tembus > 0.3;
         main.hias?.(o, dt);
     };

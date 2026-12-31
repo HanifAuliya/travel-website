@@ -1,8 +1,7 @@
 // Rantai Kaki: bentuk lantai, hiasan menara, pendaki, dan rantainya. Semua lantai: permukaan atas di y = 0, tengah di 0,0.
 import * as THREE from 'three';
 import { Rakit } from './umpet-aset';
-import KARAKTER from './model/karakter.json';
-import { pencetak } from './cetakan';
+import { cetakHewan, hewanUntuk, kepalaHewan, piyama } from './hewan-aset';
 export { Rakit };
 
 const acak = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
@@ -127,16 +126,16 @@ export function pegas(w, d) { const r = new Rakit(); for (const x of [-1, 1]) fo
 
 // ---------------------------------------------------------------- pendaki (menghadap +z, titik nol di telapak kaki)
 export const WARNA = ['#F2734E', '#3E8FD6', '#35A66F', '#F2B53C', '#9466D4', '#EC6A9C', '#2FB3B0', '#8C6A4A'];
-// Bentuknya dibuat di Blender (blender/karakter.py).
-const cetak = pencetak(KARAKTER);
-export const pendaki = (w) => ({ badan: cetak('badan', w), kepala: cetak('kepala', w), lengan: cetak('lengan', w), kaki: cetak('kaki', w) });
+// Kostum hewan dari Blender (blender/hewan.py). Kepalanya dibesarkan biar lucu.
+const BESAR = 1.2;
+export const pendaki = (w, orang, id) => { const h = hewanUntuk(orang, id, w); return { badan: piyama(h, w), kepala: kepalaHewan(h, w).translate(0, 0.28, 0).scale(BESAR, BESAR, BESAR), lengan: cetakHewan('lengan', w), kaki: cetakHewan('kaki', w) }; };
 export const PINGGUL = 0.47;
 
 export function wajah(o, renderer) { // foto di muka, atau muka gambar kalau nggak ada
     const c = document.createElement('canvas'); c.width = c.height = 256; const g = c.getContext('2d'), t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy();
     const polos = () => { g.fillStyle = '#F6D3B3'; g.beginPath(); g.arc(128, 128, 126, 0, 7); g.fill(); g.fillStyle = '#2B2D3A'; for (const x of [84, 172]) { g.beginPath(); g.ellipse(x, 116, 13, 19, 0, 0, 7); g.fill(); } g.strokeStyle = '#2B2D3A'; g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.arc(128, 142, 34, 0.35, 2.8); g.stroke(); }; polos();
     if (o.foto) { const i = new Image(); i.onload = () => { g.clearRect(0, 0, 256, 256); g.save(); g.beginPath(); g.arc(128, 128, 124, 0, 7); g.clip(); const s = Math.min(i.width, i.height); g.drawImage(i, (i.width - s) / 2, (i.height - s) * 0.2, s, s, 0, 0, 256, 256); g.restore(); g.strokeStyle = '#FFFFFF'; g.lineWidth = 8; g.beginPath(); g.arc(128, 128, 122, 0, 7); g.stroke(); t.needsUpdate = true; }; i.src = o.foto; }
-    const lebar = 1.75, geo = new THREE.SphereGeometry(0.33, 24, 18, Math.PI / 2 - lebar / 2, lebar, Math.PI / 2 - lebar / 2 + 0.02, lebar); geo.scale(1, 1, 0.98); geo.translate(0, 0.28, 0.0);
+    const lebar = 1.75, geo = new THREE.SphereGeometry(0.33, 24, 18, Math.PI / 2 - lebar / 2, lebar, Math.PI / 2 - lebar / 2 + 0.02, lebar); geo.scale(1, 1, 0.98); geo.translate(0, 0.28, 0.0); geo.scale(BESAR, BESAR, BESAR);
     const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: t, transparent: true, roughness: 0.7 })); return m;
 }
 

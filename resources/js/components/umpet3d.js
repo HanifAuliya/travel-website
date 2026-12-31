@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { badan, kakiKecil, model, ruangan } from './umpet-aset';
 import { pasangTudung } from './orang-aset';
+import { hewanUntuk } from './hewan-aset';
 
 const JARAK = 1.9; // jarak nangkep di HP (server lebih longgar, karena posisi orang lain kelihatan telat)
 const TUNDA = 0.45;
@@ -176,11 +177,11 @@ export function buatDunia(kanvas, cfg, hook) {
         const [x, z, a] = cfg.awal[id] ?? [...pusat, 0];
         const g = new THREE.Group();
         const mat = id === cfg.saya && ! pencari ? bahanHantu : bahan;
-        const tubuh = new THREE.Mesh(badan(o.warna, pencari, true), mat);
+        const hewan = hewanUntuk(cfg.orang, id, o.warna), tubuh = new THREE.Mesh(badan(hewan, o.warna, pencari, true), mat);
         const kaki = [-0.12, 0.12].map((kx) => { const k = new THREE.Mesh(kakiKecil(o.warna), mat); k.position.x = kx; g.add(k); k.castShadow = true; return k; });
         tubuh.castShadow = true;
         const muka = kepala(o);
-        muka.position.y = 1.32; pasangTudung(muka, o.warna, mat === bahanHantu ? { bahan: mat } : {});
+        muka.position.y = 1.32; pasangTudung(muka, o.warna, hewan, mat === bahanHantu ? { bahan: mat } : {});
         g.add(tubuh, muka);
         const nama = papanNama(o.nama, o.warna);
         scene.add(g, nama);
@@ -511,7 +512,7 @@ export function buatDunia(kanvas, cfg, hook) {
         }
         // Nama yang nyamar cuma kelihatan sama sesama yang sembunyi (dan pas hasil dibuka)
         o.nama.visible = (o.g.visible && ! kena) || Boolean(jadiBarang && (! sayaPencari || st.fase === 'hasil'));
-        const tinggi = jadiBarang ? (o.samar.m.geometry.boundingBox ?? (o.samar.m.geometry.computeBoundingBox(), o.samar.m.geometry.boundingBox)).max.y + 0.3 : 1.86;
+        const tinggi = jadiBarang ? (o.samar.m.geometry.boundingBox ?? (o.samar.m.geometry.computeBoundingBox(), o.samar.m.geometry.boundingBox)).max.y + 0.3 : 2.05;
         o.nama.scale.set(1.28 + luas * 1.5, 0.32 + luas * 0.375, 1);
         o.nama.position.set(o.x, tinggi + luas * 0.3 + (st.fase === 'hasil' && jadiBarang ? Math.abs(Math.sin(t * 4)) * 0.22 : 0), o.z);
     };
