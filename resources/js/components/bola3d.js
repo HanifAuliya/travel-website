@@ -1,4 +1,5 @@
 // Bola Gelinding: dunia 3D, bola pemain, serudukan, kamera, jaringan. Bentuk lintasan & fisika di bola-lintasan.js.
+import { longgar, santai } from './laju';
 import * as THREE from 'three';
 import { warnaPemain } from './hewan-aset';
 import * as A from './bola-aset';
@@ -53,7 +54,7 @@ export function buatBola3D(kanvas, cfg, S) {
     // ---------------------------------------------------------------- jaringan
     let geser = cfg.sekarang - performance.now() / 1000, geserMau = geser, rttKecil = 9, tutup = false, gagal = 0, finis = {}, skor = {}, jatuhN = {}, kabarN = -1, tbN = -1, tamat = false, kirimTb = null, kirimJt = false, pilot = null, guncang = 0, tonton = null; const jam = () => performance.now() / 1000 + geser, nama = (id) => cfg.orang[id]?.nama ?? '?', waktuku = (c = me.c) => cfg.hijau + cfg.jatah[0] + cfg.jatah[1] * c;
     async function kirim() {
-        if (tutup) return; const t0 = performance.now(); let jeda = 115; const tb = kirimTb, jt = kirimJt; kirimTb = null; kirimJt = false;
+        if (tutup) return; const t0 = performance.now(); let jeda = santai() ? 700 : 115 * longgar(cfg.urutan.length); const tb = kirimTb, jt = kirimJt; kirimTb = null; kirimJt = false;
         try {
             const f = (v) => +v.toFixed(3), r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ t: cfg.token, x: f(me.x), y: f(me.y), z: f(me.z), vx: f(me.vx), vy: f(me.vy), vz: f(me.vz), l: +me.l.toFixed(5), c: me.c, s: (me.pecah > 0 ? 1 : 0) | (me.habis ? 2 : 0) | (me.napak > 0 ? 4 : 0) | (me.ngebut > JEDA_N - 0.6 ? 8 : 0) | (me.rel ? 16 : 0) | (me.tembak || me.rel?.tembak ? 32 : 0), w: f(jam()), ...(tb ? { tb } : {}), ...(jt ? { jatuh: 1 } : {}), ...(me.usai && ! finis[cfg.saya] ? { fin: 1 } : {}) }), signal: AbortSignal.timeout(6000) });
             if (r.status === 403) { jeda = 1500; throw 0; } if (! r.ok) throw 0; const h = await r.json(), t1 = performance.now(), rtt = (t1 - t0) / 1000; if (tutup) return;

@@ -23,6 +23,8 @@ export default ({ sayaId, batas }) => ({
     async segarkan() {
         // Panel yang lagi nggak kelihatan (layar kecil / tab chat lain) nggak usah nanya ke server
         if (document.hidden || this.sibuk || this.$el.offsetParent === null) return;
+        // Lagi main game 3D: nanya setengahnya aja, servernya dipakai buat posisi pemain
+        if ((this.giliran = ! this.giliran) && document.querySelector('.panggung-umpet canvas, .panggung-kurir canvas, .panggung-kapal canvas')) return;
         this.sibuk = true;
         try {
             this.tambah(await this.$wire.ambil(this.terakhir));

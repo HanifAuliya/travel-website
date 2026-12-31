@@ -1,4 +1,5 @@
 // Mesin 3D bersama game lari-larian: Wabah Bersin, Rebutan Kursi, Rebut Galon. Yang khas tiap game ada di arena-game.js.
+import { longgar, santai } from './laju';
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Rakit, badan, kakiKecil, model, teksturLantai } from './umpet-aset';
@@ -183,7 +184,7 @@ export function buatDunia(kanvas, cfg, hook) {
         } catch { /* coba lagi */ }
         if (! aksi) diJalan--;
     };
-    const jadwal = () => { if (mati) return; if (diJalan < 3 && performance.now() - terakhir >= (me.jalan ? 130 : 165)) kirim(); tKirim = setTimeout(jadwal, 30); };
+    const jadwal = () => { if (mati) return; if (diJalan < 3 && performance.now() - terakhir >= (santai() ? 700 : (me.jalan ? 130 : 165) * longgar(Object.keys(orang).length))) kirim(); tKirim = setTimeout(jadwal, 30); };
     A.siap = (nama) => (A.st?.jeda?.[nama] ?? 0) <= A.kini();
     A.sisa = (nama) => Math.max(0, Math.ceil((A.st?.jeda?.[nama] ?? 0) - A.kini()));
     A.aksi = kirim;

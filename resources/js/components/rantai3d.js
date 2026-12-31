@@ -1,6 +1,7 @@
 // Rantai Kaki: dunia 3D, gerakan sendiri, tarikan rantai, dan jaringan.
 // Tiap HP ngitung badannya sendiri. Yang gelantungan ngikut ke tetangga yang (lebih dekat ke) orang yang masih berdiri;
 // yang berdiri cuma keseret pelan. Jadi nggak ada dua HP yang rebutan mindahin orang yang sama.
+import { longgar, santai } from './laju';
 import * as THREE from 'three';
 import { warnaPemain } from './hewan-aset';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -154,7 +155,7 @@ export function buatRantai3D(kanvas, cfg, S) {
     // ---------------------------------------------------------------- jaringan
     let gagal = 0;
     async function kirim() {
-        if (tutup) return; const t0 = performance.now(); let jeda = 135;
+        if (tutup) return; const t0 = performance.now(); let jeda = santai() ? 700 : 135 * longgar(cfg.urutan.length);
         try {
             const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ t: cfg.token, x: +me.x.toFixed(3), y: +me.y.toFixed(3), z: +me.z.toFixed(3), a: +Math.atan2(Math.sin(me.a), Math.cos(me.a)).toFixed(3), n: me.tanah ? 1 : 0, s: me.tahan ? 1 : me.manjat && me.gantung ? 3 : me.gantung ? 2 : 0, e: me.e, u, w: +jam().toFixed(3) }), signal: AbortSignal.timeout(6000) });
             if (r.status === 403) { jeda = 1500; throw 0; } if (! r.ok) throw 0; const d = await r.json(), t1 = performance.now(), rtt = (t1 - t0) / 1000; if (tutup) return;

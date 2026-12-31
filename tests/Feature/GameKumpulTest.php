@@ -4007,4 +4007,15 @@ class GameKumpulTest extends TestCase
         $room->fresh()->lanjut();
         $this->assertSame('pencari', $room->fresh()->isi('pemenang'));
     }
+
+    /** Jalur ringan di public/index.php: hasilnya harus sama dengan rute biasa, tanpa menyalakan Laravel penuh */
+    public function test_jalur_ringan_gerak(): void
+    {
+        foreach (['genset' => 403, 'umpet' => 403, 'arena' => 403, 'ngawur' => 404] as $game => $kode) {
+            $kode === 404 ?: $this->assertFileExists(app_path('Http/Controllers/' . ucfirst($game) . 'GerakController.php'));
+            $skrip = '$_SERVER["REQUEST_METHOD"]="POST";$_SERVER["REQUEST_URI"]="/game/' . $game . '/gerak";$_SERVER["HTTP_ACCEPT"]="application/json";$_POST=["t"=>"x"];require "public/index.php";echo "|",http_response_code(),"|",class_exists("Livewire\\\\Livewire",false)?"penuh":"ringan";';
+            $keluar = \Illuminate\Support\Facades\Process::path(base_path())->run([PHP_BINARY, '-r', $skrip])->output();
+            $this->assertStringContainsString("|$kode|" . ($kode === 403 ? 'ringan' : ''), $keluar);
+        }
+    }
 }

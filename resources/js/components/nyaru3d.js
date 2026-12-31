@@ -1,4 +1,5 @@
 // Nyaru: dunia 3D, gerakan, kuas, pistol air & jaringan. Aturan menang-kalah ada di server (Nyaru.php).
+import { longgar, santai } from './laju';
 import * as THREE from 'three';
 import { RINGAN } from './kapal3d';
 import { ruangan, buat, pistol } from './nyaru-aset';
@@ -60,7 +61,7 @@ export function buatNyaru3D(kanvas, cfg, S) {
     const kirim = async () => {
         if (mati) return; const b = { t: cfg.token, x: bulat(me.x), y: bulat(me.y), z: bulat(me.z), a: bulat(me.a), p: bulat(me.p), s: me.s, n: me.n, g: me.g, w: jam(), tb: me.tb };
         try { const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify(b) }); if (r.ok) { terima(await r.json()); S.sambung?.(true); } else S.sambung?.(false); } catch { S.sambung?.(false); }
-        if (! mati) tKirim = setTimeout(kirim, S.fase === 'cat' ? 260 : 150);
+        if (! mati) tKirim = setTimeout(kirim, santai() ? 700 : (S.fase === 'cat' ? 260 : 150) * longgar(Object.keys(orang).length));
     };
     const unggah = () => { clearTimeout(tKulit); tKulit = setTimeout(async () => { if (kulitJalan) return unggah(); kulitJalan = true; const n = kirimKulit; let g = aku.b.canvas.toDataURL('image/png'); if (g.length > cfg.maksKulit * 1.3) g = aku.b.canvas.toDataURL('image/webp', 0.86); try { const r = await fetch(cfg.urlSimpan, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ t: cfg.token, g }) }); if (r.ok) { aku.v = (await r.json()).v; if (n === kirimKulit) S.tersimpan?.(true); } else if (r.status !== 409) unggah(); } catch { unggah(); } kulitJalan = false; }, 700); };
     const berubah = () => { kirimKulit++; aku.v ||= 1; S.tersimpan?.(false); unggah(); };

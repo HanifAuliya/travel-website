@@ -1,5 +1,6 @@
 // Balap Troli: dunia, fisika troli sendiri, barang jahil, jaringan.
 // Troli orang lain TIDAK diputar ulang telat: posisinya ditebak maju dari kecepatan & belokannya, lalu selisihnya dihaluskan.
+import { longgar, santai } from './laju';
 import * as THREE from 'three';
 import { warnaPemain } from './hewan-aset';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -95,7 +96,7 @@ export function buatTroli3D(kanvas, cfg, S) {
     let geser = cfg.sekarang - performance.now() / 1000, geserMau = geser, rttKecil = 9, tutup = false, gagal = 0, guncang = 0, finis = {}, lombaTutup = false, pilot = null; const jam = () => performance.now() / 1000 + geser;
     const tanda = () => (me.spin > 0 ? 1 : 0) | (me.gas > 0 ? 2 : 0) | (me.lindung > 0 ? 4 : 0) | (me.drift ? 8 : 0) | (me.basah > 0 ? 16 : 0) | (me.finis ? 32 : 0);
     async function kirim() {
-        if (tutup) return; const t0 = performance.now(); let jeda = 125; const p = kirimPakai, hb = kirimHabis; kirimPakai = kirimHabis = null;
+        if (tutup) return; const t0 = performance.now(); let jeda = santai() ? 700 : 125 * longgar(cfg.urutan.length); const p = kirimPakai, hb = kirimHabis; kirimPakai = kirimHabis = null;
         try {
             const r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ t: cfg.token, x: +me.x.toFixed(3), z: +me.z.toFixed(3), a: +sudut(me.h).toFixed(3), v: +me.v.toFixed(2), b: +(me.belok ?? 0).toFixed(3), d: +(me.geserMuka ?? 0).toFixed(3), l: +Math.min(cfg.putaran + 0.4, me.l).toFixed(4), s: tanda(), i: me.item, w: +jam().toFixed(3), ...(p ? { pakai: p } : {}), ...(hb ? { habis: hb } : {}) }), signal: AbortSignal.timeout(6000) });
             if (r.status === 403) { jeda = 1500; throw 0; } if (! r.ok) throw 0; const d = await r.json(), t1 = performance.now(), rtt = (t1 - t0) / 1000; if (tutup) return;

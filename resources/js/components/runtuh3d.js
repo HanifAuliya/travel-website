@@ -1,5 +1,6 @@
 // Lantai Runtuh: dunia, fisika badan sendiri, petak yang rontok, dorongan, jaringan.
 // Jam rontok tiap petak dihitung dari jam server, jadi rontoknya bareng di semua layar. Pemain lain ditebak maju dari kecepatannya, bukan diputar telat.
+import { longgar, santai } from './laju';
 import * as THREE from 'three';
 import { warnaPemain } from './hewan-aset';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
@@ -51,7 +52,7 @@ export function buatRuntuh3D(kanvas, cfg, S) {
     // ---------------------------------------------------------------- waktu & jaringan
     let geser = cfg.sekarang - performance.now() / 1000, geserMau = geser, rttKecil = 9, tutup = false, gagal = 0; const jam = () => performance.now() / 1000 + geser, waktu = () => beku ?? jam();
     async function kirim() {
-        if (tutup) return; const t0 = performance.now(); let jeda = 110; const i = antre.splice(0, 24), d = kirimDorong, k = kirimMati; kirimDorong = null;
+        if (tutup) return; const t0 = performance.now(); let jeda = santai() ? 700 : 110 * longgar(cfg.urutan.length); const i = antre.splice(0, 24), d = kirimDorong, k = kirimMati; kirimDorong = null;
         try {
             const f = (v) => +v.toFixed(3), r = await fetch(cfg.url, { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' }, body: JSON.stringify({ t: cfg.token, x: f(me.x), y: f(Math.max(-79, me.y)), z: f(me.z), a: f(sudut(me.a)), vx: f(me.vx), vy: f(me.vy), vz: f(me.vz), s: (me.tanah ? 1 : 0) | (me.oleng > 0 ? 2 : 0) | (me.mati ? 4 : 0) | (me.aniDorong > 0 ? 8 : 0) | (me.siapDobel ? 0 : 16), w: f(jam()), a_l: punya, ...(i.length ? { i } : {}), ...(d ? { dorong: d } : {}), ...(k ? { mati: true } : {}) }), signal: AbortSignal.timeout(6000) });
             if (r.status === 403) { jeda = 1500; throw 0; } if (! r.ok) throw 0; const h = await r.json(), t1 = performance.now(), rtt = (t1 - t0) / 1000; if (tutup) return;

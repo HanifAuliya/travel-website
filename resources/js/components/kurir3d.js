@@ -1,5 +1,6 @@
 // Kurir Angker: dunia 3D, fisika barang, dan jaringan. Barang & gerobak yang kupegang dihitung di sini 60×/detik
 // lalu dilaporkan; punya orang lain & hantu cuma digambar dari laporan server (Kurir.php).
+import { longgar, santai } from './laju';
 import * as THREE from 'three';
 import { tekstur, lenganAtas, lenganBawah, paha, betis, panggang, Rakit, bubut, kapsul, PINGGUL, RINGAN } from './kapal3d';
 import { hewanUntuk, warnaHewan, warnaPemain } from './hewan-aset';
@@ -221,7 +222,7 @@ export function buatKurir3D(kanvas, cfg, S) {
             if (no > noTerima && ! mati) { noTerima = no; terima(j.k, j.n); }
         } catch { rusak = [...R, ...rusak].slice(0, 6); aksi ??= A; lontar ??= L; if (++gagalBeruntun > 4) S.putus = true; } finally { diJalan--; }
     };
-    const jadwal = () => { if (mati) return; if (diJalan < 3 && performance.now() - terakhir >= (gagalBeruntun ? 700 : me.g || me.pg >= 0 || me.dr >= 0 || me.gn || me.y > 0 ? (nomor.length > 5 ? 150 : 125) : 190)) kirim(); tKirim = setTimeout(jadwal, 30); };
+    const jadwal = () => { if (mati) return; if (diJalan < 3 && performance.now() - terakhir >= longgar(Object.keys(cfg.orang).length) * (santai() ? 600 : gagalBeruntun ? 700 : me.g || me.pg >= 0 || me.dr >= 0 || me.gn || me.y > 0 ? (nomor.length > 5 ? 150 : 125) : 190)) kirim(); tKirim = setTimeout(jadwal, 30); };
     cfg.barang.forEach((j, i) => buatBarang(i, j, cfg.awal.b[i]?.[7])); terima(cfg.awal, 0);
     kereta.forEach((g) => Object.assign(g, g.buf[0])); hantu.forEach((h) => Object.assign(h, { x: h.buf[0].x, z: h.buf[0].z, a: h.buf[0].a }));
     jadwal();
