@@ -275,6 +275,31 @@ class Main extends Component
         return true;
     }
 
+    /** Malam Tahun Baru: tempel harapan di papan. */
+    public function tulisHarapan(string $isi): ?string
+    {
+        $room = $this->room();
+        $saya = $this->saya();
+
+        return $saya && $room->jenis === 'pesta' ? \App\Support\Game\Pesta::tulisHarapan($room, $saya, $isi) : 'Masuk room dulu ya.';
+    }
+
+    /** Semua kertas di papan, diminta layar tiap papannya berubah. */
+    public function daftarHarapan(): array
+    {
+        $saya = $this->saya();
+
+        return $saya && $this->room()->jenis === 'pesta' ? \App\Support\Game\Pesta::daftarHarapan($saya) : [];
+    }
+
+    public function hapusHarapan(int $id): void
+    {
+        $room = $this->room();
+        if (($saya = $this->saya()) && $room->jenis === 'pesta') {
+            \App\Support\Game\Pesta::hapusHarapan($room, $saya, $id);
+        }
+    }
+
     public function hapusTitipan(int $id): void
     {
         $room = $this->room();

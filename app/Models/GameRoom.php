@@ -24,6 +24,7 @@ use App\Support\Game\Bola;
 use App\Support\Game\Genset;
 use App\Support\Game\Harga;
 use App\Support\Game\Paling;
+use App\Support\Game\Pesta;
 use App\Support\Game\Stop;
 use App\Support\Game\Pulau;
 use App\Support\Game\Senter;
@@ -184,6 +185,11 @@ class GameRoom extends Model
             'Pencari keliling, dekati barang yang mencurigakan, lalu pencet Tangkap. Salah tebak? Tunggu 10 detik dulu baru bisa nangkep lagi.',
             'Tiap 30 detik daerah tempat orang sembunyi disorot cahaya. Ada yang bertahan sampai waktu habis? Yang selamat menang. Semua ketemu? Pencari menang. Main lagi, pencarinya gantian.',
         ]],
+        'pesta' => ['Tempat nongkrong 3D', 'Santai, bukan lomba', 'bebas, sepuasnya', [
+            'Jalan-jalan di tepi danau: naik biang lala dan kapal bebek, berenang, main piano, atau duduk di api unggun.',
+            'Tulis harapanmu di papan, nyalain lilin, lepas lampion, dan luncurin kembang api sendiri.',
+            'Jam 10 malam WITA hitungannya habis: pesta kembang api, tulisan 2027, dan MANGGATAR di langit!',
+        ]],
         'stop' => ['Tantangan stopwatch', 'Adu insting waktu', '3–6 menit', [
             'Jamnya jalan, lalu angkanya hilang. Hitung sendiri di kepala dan pencet STOP pas di detik yang diminta.',
             'Tiap ronde targetnya ganti dan ada gangguannya: jamnya bohong, oleng, atau tombolnya kabur.',
@@ -248,6 +254,7 @@ class GameRoom extends Model
         'rantai' => ['Rantai Kaki', '⛓️', 2, 'Satu tim dirantai kakinya, lalu manjat menara bareng. Satu orang kepeleset, semuanya ketarik! Janjian lompat, tahan yang jatuh, dan jangan saling nyalahin.', Rantai::class],
         'nyaru' => ['Nyaru', '🦎', 2, 'Petak umpet pakai cat! Badanmu putih polos: cat sendiri sampai menyatu sama batik, permen, atau lukisan museum, lalu diam. Pencari keliling bawa pistol air. Lukisanmu cukup mirip?', Nyaru::class],
         'umpet' => ['Petak Umpet Kantor', '🙈', 2, 'Petak umpet 3D! Menyamar jadi kursi, galon, atau printer, lalu diam di antara barang asli. Pencari harus nebak mana yang palsu. Host bebas milih dari 9 peta, dari kantor sampai rooftop.', Umpet::class],
+        'pesta' => ['Malam Tahun Baru', '🎆', 1, 'Rayain tahun baru bareng di tepi danau! Hitung mundur, pesta kembang api, papan harapan, lampion, biang lala, kapal bebek, sampai piano.', Pesta::class],
         'stop' => ['Stop di 10', '⏱️', 2, 'Hitungan jalan, lalu angkanya hilang. Berani berhenti pas di detik ke-10? Tiap ronde targetnya ganti, dan jamnya makin ngaco.', Stop::class],
         'harga' => ['Tebak Harga', '🏷️', 2, 'Seblak berapa? Galon berapa? Helm berapa? Semua nebak diam-diam, yang paling dekat dapat poin. Bisa pakai jajanan langganan kalian sendiri.', Harga::class],
         'paling' => ['Siapa Paling', '👀', 3, 'Siapa yang paling mungkin telat ke nikahannya sendiri? Semua milih satu teman diam-diam, lalu dibuka barengan. Tebakanmu sama dengan suara terbanyak? Dapat poin!', Paling::class],
@@ -303,10 +310,10 @@ class GameRoom extends Model
     public const TIM = ['galon', 'pindahan', 'dapur', 'sandi', 'gaya'];
 
     /** Semua orang satu tim melawan gamenya. */
-    public const BARENG = ['rantai', 'kurir'];
+    public const BARENG = ['pesta', 'rantai', 'kurir'];
 
     /** Game yang dikasih label BARU & dipajang paling atas di halaman pilihan (yang terbaru duluan). */
-    public const BARU = ['stop', 'harga', 'paling', 'pulau', 'genset', 'bola', 'senter', 'runtuh', 'troli', 'rantai', 'nyaru', 'kurir', 'gugur', 'wabah', 'kursi', 'galon', 'bos', 'pindahan', 'dapur', 'umpet'];
+    public const BARU = ['pesta', 'stop', 'harga', 'paling', 'pulau', 'genset', 'bola', 'senter', 'runtuh', 'troli', 'rantai', 'nyaru', 'kurir', 'gugur', 'wabah', 'kursi', 'galon', 'bos', 'pindahan', 'dapur', 'umpet'];
 
     /**
      * Game santai (bukan layar penuh): kolom chat di samping, di HP di bawah gamenya. Game lain (GAME_PAPAN) naruh
@@ -315,7 +322,7 @@ class GameRoom extends Model
     public const KOLOM_CHAT = ['penyusup', 'desa', 'gaya', 'truthdare', 'habisin'];
 
     /** Game papan: di layar lebar halamannya lebih lebar & chat jadi panel di samping papan */
-    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon', 'gugur', 'kurir', 'nyaru', 'rantai', 'troli', 'runtuh', 'senter', 'bola', 'genset', 'pulau', 'paling', 'stop', 'harga'];
+    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon', 'gugur', 'kurir', 'nyaru', 'rantai', 'troli', 'runtuh', 'senter', 'bola', 'genset', 'pulau', 'paling', 'stop', 'harga', 'pesta'];
 
     public static function buat(string $jenis, bool $online = false): self
     {

@@ -45,6 +45,7 @@ class Obrolan extends Component
         'rantai' => ['⛓️', '😂', '1, 2, 3 lompat!', 'Tungguin woy', 'Siapa yang kepeleset?!', 'TAHAN!', 'GG 🏆'],
         'nyaru' => ['🦎', '😂', '👀', 'Itu tembok kok napas', 'Lukisan apaan itu 😭', 'Mirip banget!', 'GG 🏆'],
         'umpet' => ['🙈', '😂', '👀', 'Galonnya gerak!', 'Itu kursi mencurigakan', 'Salah woy 😭', 'GG 🏆'],
+        'pesta' => ['🎆', '🥹', '🤍', 'Selamat tahun baru!', 'Naik biang lala yuk', 'Foto bareng!', 'Sini di api unggun'],
         'stop' => ['⏱️', '😂', '😭', 'Kecepetan!', 'Jamnya bohong!', 'Tombolku kabur', 'Pas banget 😎'],
         'harga' => ['🏷️', '😂', '😱', 'Mahal amat!', 'Di tempatku lebih murah', 'Belinya di mana?!', 'Ketipu 😭'],
         'paling' => ['👀', '😂', '😭', 'Itu kamu banget!', 'Fitnah!', 'Kok aku lagi?!', 'Ngaku aja'],

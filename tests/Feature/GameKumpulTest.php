@@ -4338,4 +4338,76 @@ class GameKumpulTest extends TestCase
             $this->assertStringContainsString("|$kode|" . ($kode === 403 ? 'ringan' : ''), $keluar);
         }
     }
+
+    public function test_malam_tahun_baru_jam_sepuluh_wita_dan_boleh_masuk_belakangan(): void
+    {
+        $P = \App\Support\Game\Pesta::class;
+        $this->assertSame([1798725600.0, 2027], $P::puncak(\Illuminate\Support\Carbon::parse('2026-12-31 12:00', 'Asia/Jakarta')));
+        $this->assertSame([1798725600.0, 2027], $P::puncak(\Illuminate\Support\Carbon::parse('2027-01-01 01:00', 'Asia/Makassar'))); // sesudah lewat tetap acara tadi malam
+        $this->assertSame(2028, $P::puncak(\Illuminate\Support\Carbon::parse('2027-01-02 01:00', 'Asia/Makassar'))[1]);
+
+        [$room] = $this->room('pesta', 3);
+        $this->assertNull($room->mulai());
+        [$a, $b, $c] = $room->pemain()->orderBy('id')->get()->all();
+        $tok = $P::token($room, $a, false);
+        $P::token($room, $b, true);
+        $P::token($room, $b, true);
+        $info = $P::info($room->id);
+        $this->assertCount(2, $info['orang']);
+        $this->assertSame('naga', $info['orang'][$b->id][1]);
+        $this->assertNotSame('naga', $info['orang'][$a->id][1]);
+
+        $kirim = fn (array $e, int $n = 0) => $this->postJson('/game/pesta/gerak', ['t' => $tok, 'x' => 1, 'y' => 0, 'z' => 999, 'a' => 0, 'vx' => 0, 'vz' => 0, 's' => 1, 'k' => 0, 'w' => microtime(true), 'n' => $n, 'e' => $e])->assertOk()->json();
+        $r = $kirim([['kembang', [9, 2, 5, -500]], ['lilin', [3]], ['lampion', ['  Semoga   sehat ', 0, 0]], ['nada', [[0, 0], [40, 120]]], ['ngawur', [1]], ['nada', 'x']]);
+        $this->assertSame(['kembang', 'lilin', 'lampion', 'nada'], array_column($r['e'], 2));
+        $this->assertEquals([5, 2, 5, -90], $r['e'][0][3]);
+        $this->assertSame('Semoga sehat', $r['e'][2][3][0]);
+        $this->assertSame([[0, 0], [23, 120]], $r['e'][3][3]);
+        $this->assertSame([3], $r['lilin']);
+        $this->assertEquals(120, $r['s'][$a->id][2]);
+        $this->assertSame([], $kirim([['kembang', [0, 0, 0, 0]]], $r['e'][3][0])['e']); // terlalu cepat menembak lagi
+        $this->postJson('/game/pesta/gerak', ['t' => 'palsu'])->assertForbidden();
+
+        $P::token($room, $c, false); // datang belakangan
+        $this->assertCount(3, $kirim([])['o']);
+        $hewan = array_column($P::info($room->id)['orang'], 1);
+        $this->assertCount(3, array_unique($hewan));
+    }
+
+    public function test_malam_tahun_baru_papan_harapan_tersimpan_dan_host_bisa_putar_ulang(): void
+    {
+        $P = \App\Support\Game\Pesta::class;
+        [$room] = $this->room('pesta', 2);
+        $room->mulai();
+        [$a, $b] = $room->pemain()->orderBy('id')->get()->all();
+        $P::token($room, $a, false);
+        $this->assertNotNull($P::tulisHarapan($room, $a, ' '));
+        for ($i = 0; $i < 6; $i++) {
+            $this->assertNull($P::tulisHarapan($room, $a, "Harapan $i <b>" . str_repeat('x', 200)));
+        }
+        $this->assertNotNull($P::tulisHarapan($room, $a, 'Kelebihan'));
+        $semua = $P::daftarHarapan($b);
+        $this->assertCount(6, $semua);
+        $this->assertSame(120, mb_strlen($semua[0][2]));
+        $this->assertFalse($semua[0][4]);
+        $P::hapusHarapan($room, $b, $semua[0][0]); // punya orang lain
+        $this->assertCount(6, $P::daftarHarapan($a));
+        $P::hapusHarapan($room, $a, $semua[0][0]);
+        $this->assertCount(5, $P::daftarHarapan($a));
+        $this->assertNotEmpty($room->fresh()->isi('papan'));
+
+        $bukanHost = $room->host_id === $a->id ? $b : $a;
+        $room->fresh()->aksi($bukanHost, 'putar', null);
+        $this->assertSame(0, $P::info($room->id)['putar']);
+        $room->fresh()->aksi($room->pemain()->find($room->host_id), 'putar', null);
+        $this->assertGreaterThan(microtime(true), $P::info($room->id)['putar']);
+
+        $this->lihatSebagai($room->fresh(), $a)->assertSee('Papan Harapan')->assertSee('Harapan 1');
+        $room->fresh()->lanjut();
+        $this->assertSame('selesai', $room->fresh()->status);
+        $this->lihatSebagai($room->fresh(), $a)->assertSee('Harapan 1');
+        $room->pemain()->delete();
+        $room->fresh()->delete();
+        $this->assertSame(5, \App\Models\Harapan::count());
+    }
 }

@@ -45,6 +45,7 @@ Route::post('/game/pulau/gerak', \App\Http\Controllers\PulauGerakController::cla
 Route::post('/game/genset/gerak', \App\Http\Controllers\GensetGerakController::class)->withoutMiddleware('web')->name('game.genset.gerak');
 Route::post('/game/senter/gerak', \App\Http\Controllers\SenterGerakController::class)->withoutMiddleware('web')->name('game.senter.gerak');
 Route::post('/game/runtuh/gerak', \App\Http\Controllers\RuntuhGerakController::class)->withoutMiddleware('web')->name('game.runtuh.gerak');
+Route::post('/game/pesta/gerak', \App\Http\Controllers\PestaGerakController::class)->withoutMiddleware('web')->name('game.pesta.gerak');
 Route::post('/game/troli/gerak', \App\Http\Controllers\TroliGerakController::class)->withoutMiddleware('web')->name('game.troli.gerak');
 Route::post('/game/rantai/gerak', \App\Http\Controllers\RantaiGerakController::class)->withoutMiddleware('web')->name('game.rantai.gerak');
 Route::post('/game/nyaru/gerak', \App\Http\Controllers\NyaruGerakController::class)->withoutMiddleware('web')->name('game.nyaru.gerak');

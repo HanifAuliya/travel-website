@@ -20,6 +20,7 @@ class Cara
         'runtuh' => 'Stik kiri buat jalan, geser layar buat menengok, tombol kanan buat Loncat dan Dorong.',
         'senter' => 'Stik kiri buat jalan dan belok, geser layar buat mengarahkan senter, tombol kanan buat nyalakan senter atau nerkam.',
         'troli' => 'Di HP trolinya ngegas sendiri. Kamu tinggal belok, ngepot, dan pencet kotak barang.',
+        'pesta' => 'Stik kiri buat jalan, geser layar buat menengok. Dekati sesuatu, nanti muncul tombolnya di kanan bawah.',
         'nyaru' => 'Stik kiri buat jalan, geser layar buat menengok. Waktu ngecat: sapu di badan buat ngecat, geser di luar badan buat muter, cubit buat mendekat.',
         'umpet' => 'Stik di kiri bawah buat jalan, tombol di kanan bawah buat nangkep atau kabur.',
         'dapur' => 'Stik di kiri bawah buat jalan, tombol di kanan bawah buat semua aksi.',
@@ -56,13 +57,13 @@ class Cara
             'bola' => ['' => self::bola($room->isi('bola', [])['mode'] ?? 'petualangan')],
             'bos' => ['' => self::bos(Bos::TARGET * max(1, $room->aktif()->count() - (($room->isi('bos_sesi', [])['pilih'] ?? 'pemain') === 'komputer' ? 0 : 1)))],
             'genset' => ['Kalau kamu harus kabur' => self::genset(false), 'Kalau kamu jadi Si Ijuk' => self::genset(true)],
-            'dapur', 'kurir', 'nyaru', 'pindahan', 'pulau', 'rantai', 'runtuh', 'senter', 'troli', 'umpet' => ['' => self::$j()],
+            'dapur', 'kurir', 'nyaru', 'pesta', 'pindahan', 'pulau', 'rantai', 'runtuh', 'senter', 'troli', 'umpet' => ['' => self::$j()],
             default => ['' => array_map(fn ($t, $i) => [['1️⃣', '2️⃣', '3️⃣'][$i], $t], GameRoom::KENALAN[$j][3], array_keys(GameRoom::KENALAN[$j][3]))],
         };
         $tombol = match ($j) {
             'genset' => ['Yang kabur' => self::tombolGenset(false), 'Si Ijuk' => self::tombolGenset(true)],
             'nyaru' => ['Yang sembunyi' => self::tombolNyaru(false), 'Pencari' => self::tombolNyaru(true)],
-            'bola', 'kurir', 'pulau', 'rantai', 'runtuh', 'senter', 'troli' => ['' => self::{'tombol'.ucfirst($j)}()],
+            'bola', 'kurir', 'pesta', 'pulau', 'rantai', 'runtuh', 'senter', 'troli' => ['' => self::{'tombol'.ucfirst($j)}()],
             default => isset(self::TOMBOL[$j]) ? ['' => self::TOMBOL[$j]] : [],
         };
 
@@ -241,6 +242,23 @@ class Cara
             ['🪜', 'Di tangga lebih gampang tegang. Kalau dilepas di tengah tangga, barangnya meluncur sampai bawah!'],
             ['🏆', 'Nilai barang ikut turun kalau lecet. Tim yang beres duluan dapat +'.$U::BONUS_DULUAN.', lalu tim lain dikasih '.$U::SISA_AKHIR.' detik terakhir. Skor terbanyak menang.'],
         ];
+    }
+
+    public static function pesta(): array
+    {
+        return [
+            ['🎆', 'Jam 10 malam WITA di sini jadi tahun baru. Hitungannya ada di pojok atas dan di jam besar tengah taman.'],
+            ['📝', 'Datangi papan harapan, lalu tulis harapanmu. Tulisannya tersimpan, jadi bisa dibaca lagi tahun depan.'],
+            ['🎡', 'Naik biang lala, kapal bebek (muat berdua), atau berenang di danau.'],
+            ['🎹', 'Duduk di piano lalu mainkan. Semua orang ikut dengar.'],
+            ['🕯️', 'Nyalain lilin di dermaga, lepas lampion ke langit, dan duduk bareng di api unggun.'],
+            ['🎇', 'Mau kembang api sendiri? Pilih bentuk dan warnanya, luncurin kapan aja.'],
+        ];
+    }
+
+    public static function tombolPesta(): array
+    {
+        return [['W A S D', 'jalan / berenang / dayung'], ['Mouse', 'menengok'], ['E / Klik', 'pakai yang ada di dekatmu'], ['Spasi', 'loncat / turun'], ['1 2 3 4', 'joget'], ['F', 'kembang api'], ['L', 'lampion'], ['C', 'mode foto'], ['H', 'panduan ini']];
     }
 
     public static function pulau(): array
