@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Rakit, badan, model, teksturLantai } from './umpet-aset';
+import { cetak, pasangLengan, pasangTudung } from './orang-aset';
 
 const H = '#2B2D3A', P = '#FFFDF7', KULIT = '#FFD9B8';
 const WARNA = ['#FF7A59', '#36B5A8', '#8E6CEF', '#F2A900', '#FF5C8A', '#3E8DE0', '#5FAE4B', '#B5794A'];
@@ -160,7 +161,7 @@ export function buatDunia(kanvas, cfg, hook) {
     const mangkuk = new Rakit().t(0.21, 0.12, 0.17, '#E8483F', 0, 0, 0).t(0.215, 0.215, 0.03, P, 0, 0.16, 0).t(0.18, 0.18, 0.02, '#F2B55C', 0, 0.165, 0).b(0.06, '#FFF3D0', 0.06, 0.19, 0.03, [1, 0.6, 1]).b(0.03, '#FF9F1C', 0.06, 0.215, 0.03).b(0.04, '#5FAE4B', -0.07, 0.19, 0.06, [1, 0.4, 1]).jadi();
     const sumpit = new Rakit().k(0.018, 0.42, 0.018, '#8F5C36', -0.02, 0, 0, 0.004).k(0.018, 0.42, 0.018, '#8F5C36', 0.02, 0, 0, 0.004).k(0.05, 0.16, 0.03, '#FFD98A', 0, -0.12, 0, 0.012).jadi();
     const bantal = new Rakit().k(0.62, 0.15, 0.42, '#BFD6FF', 0, 0, 0, 0.07).jadi();
-    const tangan = new Rakit().b(0.085, KULIT, 0, 0, 0).jadi();
+    const tangan = cetak('tangan');
     const kertas = new Rakit().k(0.34, 0.02, 0.26, P, 0, 0, 0, 0.004).k(0.22, 0.004, 0.02, '#8FB8D8', 0, 0.02, -0.05, 0.001).k(0.22, 0.004, 0.02, '#8FB8D8', 0, 0.02, 0.02, 0.001).jadi();
     const bola = new THREE.IcosahedronGeometry(0.11, 0);
     const orang = {};
@@ -175,10 +176,10 @@ export function buatDunia(kanvas, cfg, hook) {
         const kt = mesh(kertas); kt.position.set(0.52, 0.815, 0.5); kt.rotation.y = -0.2; g.add(kt);
         const gelas = mesh(new Rakit().t(0.07, 0.06, 0.14, warna, 0, 0, 0).c(0.045, 0.014, warna, 0.08, 0.07, 0, [0, 0, 0]).jadi()); gelas.position.set(0.66, 0.815, 0.22); g.add(gelas);
         const bdn = new THREE.Group(); bdn.position.set(0, 0.32, -0.42); bdn.add(mesh(badan(warna, false))); g.add(bdn);
-        const tgn = [-1, 1].map((s) => { const m = mesh(tangan); m.userData.s = s; g.add(m); return m; });
+        const tgn = [-1, 1].map((s) => { const m = mesh(tangan); m.scale.x = s; m.userData.s = s; g.add(m); pasangLengan(bdn, m, s, warna, bdn.children[0].material); return m; });
         const alat = { hp: mesh(hape), ngemil: mesh(mangkuk), tidur: mesh(bantal) };
         const sp = mesh(sumpit); Object.values(alat).forEach((m) => g.add(m)); g.add(sp);
-        const muka = wajah(o, warna, 0.86);
+        const muka = wajah(o, warna, 0.86); pasangTudung(muka, warna);
         const nama = tulisan(id === cfg.saya ? 'Kamu' : o.nama, id === cfg.saya ? '#1E1E1E' : warna, 1.5);
         nama.position.set(x, 0.42, z + 0.85);
         const saku = tulisan('+0', '#2FAE66', 1.25);
@@ -198,11 +199,10 @@ export function buatDunia(kanvas, cfg, hook) {
     bos.position.set(0, TB, ZB);
     const kursiBos = rakit((r) => r.k(0.95, 1.15, 0.2, '#5A2E22', 0, 0.5, -0.42, 0.09).k(0.9, 0.18, 0.8, '#6E3A2B', 0, 0.42, 0, 0.07).k(0.14, 0.12, 0.6, '#5A2E22', -0.48, 0.72, 0, 0.05).k(0.14, 0.12, 0.6, '#5A2E22', 0.48, 0.72, 0, 0.05).t(0.06, 0.06, 0.36, H, 0, 0.06).k(0.9, 0.06, 0.12, H, 0, 0.02).k(0.12, 0.06, 0.9, H, 0, 0.02));
     const tubuh = new THREE.Group();
-    const jas = mesh(badan('#34384F', false)); jas.scale.setScalar(1.35);
-    tubuh.add(jas, rakit((r) => r.k(0.2, 0.42, 0.04, P, 0, 0.58, 0.32, 0.02).k(0.09, 0.34, 0.05, '#E8483F', 0, 0.6, 0.335, 0.02).k(0.12, 0.08, 0.06, '#E8483F', 0, 0.94, 0.33, 0.02)));
-    const rambut = rakit((r) => r.b(0.47, o2(cfg), 0, 0, 0));
-    function o2(c) { return c.orang[c.bos] ? '#4A3428' : '#5A4338'; }
-    const tgnBos = [-1, 1].map((s) => { const m = mesh(tangan); m.scale.setScalar(1.5); m.userData.s = s; tubuh.add(m); return m; });
+    const jas = mesh(cetak('jasbos')); jas.scale.setScalar(1.35);
+    tubuh.add(jas);
+    const rambut = mesh(cetak('rambutbos'));
+    const tgnBos = [-1, 1].map((s) => { const m = mesh(tangan); m.scale.set(1.5 * s, 1.5, 1.5); m.userData.s = s; tubuh.add(m); pasangLengan(jas, m, s, '#34384F', jas.material, { dua: '#F3F5F8' }); return m; });
     tubuh.position.y = 0.38;
     bos.add(kursiBos, tubuh, rambut);
     const mejaBos = rakit((r) => r.k(2.5, 0.12, 0.8, '#7A4A22', 0, 0.78, 0, 0.04).k(0.6, 0.78, 0.7, '#8F5C36', -0.9, 0, 0, 0.03).k(0.6, 0.78, 0.7, '#8F5C36', 0.9, 0, 0, 0.03).k(0.7, 0.45, 0.05, H, 0, 0.98, -0.1, 0.03).k(0.08, 0.12, 0.08, H, 0, 0.88, -0.1).t(0.09, 0.08, 0.16, P, 0.85, 0.9, 0.1).k(0.4, 0.14, 0.3, P, -0.85, 0.9, 0.05, 0.01));

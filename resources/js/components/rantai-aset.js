@@ -1,6 +1,8 @@
 // Rantai Kaki: bentuk lantai, hiasan menara, pendaki, dan rantainya. Semua lantai: permukaan atas di y = 0, tengah di 0,0.
 import * as THREE from 'three';
 import { Rakit } from './umpet-aset';
+import KARAKTER from './model/karakter.json';
+import { pencetak } from './cetakan';
 export { Rakit };
 
 const acak = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
@@ -125,24 +127,9 @@ export function pegas(w, d) { const r = new Rakit(); for (const x of [-1, 1]) fo
 
 // ---------------------------------------------------------------- pendaki (menghadap +z, titik nol di telapak kaki)
 export const WARNA = ['#F2734E', '#3E8FD6', '#35A66F', '#F2B53C', '#9466D4', '#EC6A9C', '#2FB3B0', '#8C6A4A'];
-const rakit = (f) => { const r = new Rakit(); f(r); return r.jadi(); };
-export const pendaki = (w) => {
-    const tua = '#' + new THREE.Color(w).multiplyScalar(0.62).getHexString(), KREM = '#F6D3B3';
-    return {
-        badan: rakit((r) => { // pusat di pinggul
-            r.b(0.27, w, 0, 0.27, 0, [1.05, 1.22, 0.9]).b(0.245, tua, 0, 0.03, 0, [1.05, 0.62, 0.9]).c(0.245, 0.035, '#3A3F4D', 0, 0.08, 0).k(0.1, 0.09, 0.05, '#FFC93C', 0, 0.035, 0.225, 0.02);
-            r.k(0.035, 0.34, 0.02, '#FFFFFF', 0, 0.14, 0.232, 0.01).k(0.36, 0.4, 0.2, '#C98B50', 0, 0.12, -0.29, 0.09).k(0.26, 0.17, 0.09, '#B0733B', 0, 0.14, -0.41, 0.04).t(0.085, 0.085, 0.46, '#5F9C8E', 0, 0.52, -0.3, [0, 0, Math.PI / 2], 14);
-            for (const s of [-1, 1]) r.c(0.17, 0.028, '#7A4E27', s * 0.14, 0.3, 0.02, [0, Math.PI / 2, 0]).k(0.03, 0.09, 0.03, '#7A4E27', s * 0.14, 0.5, -0.3, 0.01);
-            r.c(0.15, 0.06, '#FFFFFF', 0, 0.56, 0, [Math.PI / 2, 0, 0]);
-        }),
-        kepala: rakit((r) => { // pusat di leher
-            r.b(0.3, KREM, 0, 0.29, 0, [1, 1, 0.96]).b(0.318, w, 0, 0.36, -0.035, [1, 0.88, 1]).c(0.285, 0.055, '#FFFFFF', 0, 0.44, 0.02, [Math.PI / 2 - 0.28, 0, 0]).b(0.09, '#FFFFFF', 0, 0.67, -0.05);
-            for (const s of [-1, 1]) r.b(0.065, KREM, s * 0.295, 0.27, 0.03).b(0.1, w, s * 0.285, 0.33, -0.02, [0.5, 1.2, 1]);
-        }),
-        lengan: rakit((r) => r.tambah(new THREE.CapsuleGeometry(0.075, 0.24, 6, 14), w, 0, -0.15, 0).c(0.078, 0.022, '#FFFFFF', 0, -0.29, 0).b(0.088, '#3A3F4D', 0, -0.37, 0.01, [1, 1.1, 1]).b(0.035, '#3A3F4D', 0.06, -0.35, 0.05)),
-        kaki: rakit((r) => r.tambah(new THREE.CapsuleGeometry(0.095, 0.2, 6, 14), tua, 0, -0.14, 0).c(0.1, 0.03, '#C9D0DA', 0, -0.29, 0).k(0.2, 0.13, 0.31, '#7A4E27', 0, -0.45, 0.045, 0.06).k(0.21, 0.045, 0.33, '#2F2B2A', 0, -0.47, 0.045, 0.02).k(0.09, 0.02, 0.05, '#FFE3B0', 0, -0.33, 0.1, 0.008)),
-    };
-};
+// Bentuknya dibuat di Blender (blender/karakter.py).
+const cetak = pencetak(KARAKTER);
+export const pendaki = (w) => ({ badan: cetak('badan', w), kepala: cetak('kepala', w), lengan: cetak('lengan', w), kaki: cetak('kaki', w) });
 export const PINGGUL = 0.47;
 
 export function wajah(o, renderer) { // foto di muka, atau muka gambar kalau nggak ada

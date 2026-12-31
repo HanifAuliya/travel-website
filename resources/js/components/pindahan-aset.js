@@ -54,7 +54,6 @@ const simpanan = {};
 const buat = (kunci, f) => (simpanan[kunci] ??= (() => { const r = new Rakit(); f(r); return r.jadi(); })());
 export const modelBarang = (j) => buat(`b-${j}`, BARANG[j]);
 export const modelAlat = (j) => buat(`a-${j}`, ALAT[j]);
-export const tangan = (w) => buat(`t-${w}`, (r) => r.b(0.09, w, 0, 0, 0));
 /** Truk bak terbuka; pintu belakangnya menghadap −x. Tengah-bawah di titik nol. */
 export const modelTruk = (tim) => buat(`truk-${tim}`, (r) => {
     const w = TIM[tim];

@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Rakit as RakitDasar } from './umpet-aset';
+import { masuk } from './orang-aset';
 import { tekstur, papanKayu, BAHAN } from './kapal-tekstur';
 
 // HP: bentuknya sama, segitiganya jauh lebih sedikit
@@ -148,18 +149,15 @@ const TOPI = [
     (r, a, b) => { bubut(r, [[0.315, 0], [0.325, 0.08], [0.4, 0.14], [0.41, 0.17], [0.36, 0.22], [0, 0.25]], '#F6F1E4'); bubut(r, [[0.32, 0], [0.332, 0.01], [0.334, 0.075], [0.32, 0.085]], '#22314F'); r.tambah(new THREE.SphereGeometry(0.27, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#1C2233', 0, -0.015, 0.22, [0.2, 0, 0], [1, 0.14, 0.85]).b(0.05, EMAS, 0, 0.13, 0.36, [1, 1, 0.5]); }, // topi kapten
 ];
 const kepala = (a, b, jenis) => (r) => {
-    r.b(0.315, a, 0, 0, -0.02, [1, 1.02, 0.95]).c(0.287, 0.032, b, 0, -0.01, 0.13, [0, 0, 0]);
+    masuk(r, 'kepalapelaut', a, b);
     const t = new Rakit(); TOPI[jenis % TOPI.length](t, a, b); const g = t.jadi(); g.rotateX(-0.42); g.translate(0, 0.115, -0.055); r.bagian.push(g);
 };
-const jas = (a, b) => (r) => { // titik nol di pinggul
-    bubut(r, [[0, -0.12], [0.255, -0.13], [0.262, -0.11], [0.235, 0], [0.205, 0.1], [0.212, 0.22], [0.225, 0.33], [0.2, 0.42], [0.12, 0.48], [0, 0.5]], a, 0, 0, 0, undefined, [1, 1, 0.86], 26);
-    lempeng(r, [[-0.055, 0.1], [0.055, 0.1], [0.085, 0.42], [-0.085, 0.42]], 0.02, P, 0, 0, 0.165, [0, 0, 0]); [-1, 1].forEach((m) => { lempeng(r, [[m * 0.045, 0.12], [m * 0.13, 0.4], [m * 0.075, 0.45], [m * 0.05, 0.3]], 0.018, b, 0, 0, 0.178); [0.17, 0.25, 0.33].forEach((y) => r.b(0.017, EMAS, m * 0.115, y, 0.183)); r.b(0.075, b, m * 0.215, 0.385, 0, [1, 0.5, 1]).c(0.07, 0.012, EMAS, m * 0.215, 0.37, 0); r.k(0.09, 0.07, 0.02, b, m * 0.15, -0.04, 0.17, 0.01, [0, m * 0.6, 0]); });
-    r.tambah(new THREE.TorusGeometry(0.212, 0.03, 8, 26), TUA, 0, 0.08, 0, [Math.PI / 2, 0, 0], [1, 1, 0.88]).k(0.1, 0.085, 0.025, EMAS, 0, 0.038, 0.19, 0.012).k(0.055, 0.04, 0.03, TUA, 0, 0.06, 0.193, 0.006); r.tambah(new THREE.TorusGeometry(0.125, 0.045, 8, 20), b, 0, 0.455, 0, [Math.PI / 2 - 0.12, 0, 0]);
-};
-const lenganAtas = (a) => (r) => bubut(r, [[0, 0.055], [0.05, 0.04], [0.078, -0.01], [0.07, -0.12], [0.062, -0.21], [0.03, -0.25], [0, -0.255]], a, 0, 0, 0, undefined, undefined, 14);
-const lenganBawah = (a, b, kanan) => (r) => { bubut(r, [[0, 0.04], [0.045, 0.025], [0.062, 0], [0.064, -0.13]], a, 0, 0, 0, undefined, undefined, 14); bubut(r, [[0.06, -0.12], [0.084, -0.125], [0.09, -0.19], [0.06, -0.195]], b, 0, 0, 0, undefined, undefined, 14); r.b(0.058, KULIT, 0, -0.235, 0, [0.85, 1, 1.05]); [-0.034, -0.011, 0.012, 0.035].forEach((z) => kapsul(r, 0.0155, 0.035, KULIT, 0, -0.285, z)); kapsul(r, 0.017, 0.035, KULIT, kanan * -0.03, -0.245, 0.055, [-0.7, 0, 0]); };
-const paha = (r) => bubut(r, [[0, 0.06], [0.07, 0.04], [0.095, -0.02], [0.085, -0.14], [0.07, -0.22], [0.03, -0.26], [0, -0.265]], CELANA, 0, 0, 0, undefined, undefined, 14);
-const betis = (r) => { bubut(r, [[0, 0.05], [0.05, 0.035], [0.07, 0], [0.066, -0.06]], CELANA, 0, 0, 0, undefined, undefined, 14); bubut(r, [[0.066, -0.05], [0.09, -0.045], [0.092, -0.09], [0.074, -0.12], [0.07, -0.2], [0.075, -0.26]], BOT, 0, 0, 0, undefined, undefined, 14); r.b(0.085, BOT, 0, -0.225, 0.045, [0.92, 0.62, 1.5]).b(0.085, '#1E130B', 0, -0.268, 0.045, [0.95, 0.2, 1.52]).k(0.05, 0.035, 0.012, EMAS, 0, -0.085, 0.09, 0.005); };
+// Badan & anggota geraknya dari Blender (blender/orang.py); sendinya: pinggul, lutut, pundak, siku
+const jas = (a, b) => (r) => masuk(r, 'jaspelaut', a, b);
+const lenganAtas = (a) => (r) => masuk(r, 'lenganatas', a);
+const lenganBawah = (a, b) => (r) => masuk(r, 'lenganbawah', a, b);
+const paha = (r) => masuk(r, 'paha');
+const betis = (r) => masuk(r, 'betis');
 const bilah = (r) => { const t = []; for (let i = 0; i <= 14; i++) { const y = i / 14; t.push([Math.sin(y * 13) * 0.018 * (1 - y * 0.6) + 0.032 * (1 - y), y * 0.42]); } for (let i = 14; i >= 0; i--) { const y = i / 14; t.push([Math.sin(y * 13) * 0.018 * (1 - y * 0.6) - 0.032 * (1 - y), y * 0.42]); } lempeng(r, t, 0.01, '#DCE6EF', 0, 0.05, -0.005); r.k(0.13, 0.024, 0.035, EMAS, 0, 0.03, 0, 0.01); bubut(r, [[0, -0.13], [0.026, -0.12], [0.03, -0.1], [0.018, -0.06], [0.024, 0], [0.018, 0.035], [0, 0.035]], TUA, 0, 0, 0, undefined, undefined, 12); };
 /** Cahaya "dipanggang" ke warna titik: buat tangan sendiri, biar bentuknya kebaca tapi nggak silau kena lentera */
 const panggang = (g) => { const n = g.attributes.normal, c = g.attributes.color, L = new THREE.Vector3(0.45, 0.65, 0.6).normalize(); for (let i = 0; i < n.count; i++) { const q = 0.42 + 0.62 * Math.max(0, n.getX(i) * L.x + n.getY(i) * L.y + n.getZ(i) * L.z); c.setXYZ(i, c.getX(i) * q, c.getY(i) * q * 0.94, c.getZ(i) * q * 0.86); } return g; };

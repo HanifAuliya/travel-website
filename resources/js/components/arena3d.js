@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Rakit, badan, kakiKecil, model, teksturLantai } from './umpet-aset';
+import { cetak, pasangLengan, pasangTudung } from './orang-aset';
 import { GAME } from './arena-game';
 
 export const jepit = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -129,8 +130,8 @@ export function buatDunia(kanvas, cfg, hook) {
     Object.entries(cfg.orang).forEach(([idT, o], i) => {
         const id = Number(idT), [x, z, a] = cfg.awal[id], warna = o.warna ?? WARNA[i % 8], g = new THREE.Group(), bdn = new THREE.Group();
         g.rotation.order = 'YXZ'; bdn.add(A.mesh(badan(warna, false)));
-        const kaki = [-0.12, 0.12].map((kx) => { const k = A.mesh(kakiKecil('#2B2D3A')); k.position.x = kx; g.add(k); return k; });
-        const tgn = [-1, 1].map((s) => { const m = A.rakit((r) => r.b(0.09, '#FFD9B8', 0, 0, 0)); m.userData.s = s; bdn.add(m); return m; });
+        const kaki = [-0.12, 0.12].map((kx) => { const k = A.mesh(kakiKecil(warna)); k.position.x = kx; g.add(k); return k; });
+        const tgn = [-1, 1].map((s) => { const m = A.mesh(cetak('sarung', warna)); m.scale.x = s; m.userData.s = s; bdn.add(m); pasangLengan(bdn, m, s, warna, bdn.children[0].material); return m; });
         const lukis = (img) => (c) => {
             c.save(); c.beginPath(); c.arc(96, 96, 86, 0, 7); c.fillStyle = warna; c.fill(); c.clip();
             if (img) { const s = Math.min(img.width, img.height); c.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 10, 10, 172, 172); } else { huruf(c, 110); c.fillText(o.emoji || '🙂', 96, 104); }
@@ -138,6 +139,7 @@ export function buatDunia(kanvas, cfg, hook) {
         };
         const muka = kartu(192, 192, lukis(), 0.76, false);
         if (o.foto) { const img = new Image(); img.onload = () => muka.ulang(lukis(img)); img.src = o.foto; }
+        pasangTudung(muka, warna);
         const nama = A.tulisan(id === cfg.saya ? 'Kamu' : o.nama, warna, 1.4);
         g.add(bdn); scene.add(g, muka, nama);
         orang[id] = { id, nama: id === cfg.saya ? 'Kamu' : o.nama, tim: o.tim, warna, g, bdn, kaki, tgn, muka, label: nama, x, z, a, y: 0, jalan: 0, langkah: Math.random() * 6, buf: [], telat: 0.25, tunda: 0.3, x_: null, tp: 0, oleng: 0, rebah: 0, tembus: 1, kepala: new THREE.Vector3(), ukuranMuka: 0.76 };

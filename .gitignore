@@ -33,3 +33,5 @@ Thumbs.db
 
 # Paket deploy manual (dibuat lokal, berisi vendor & media)
 /deploy-manual
+
+__pycache__/

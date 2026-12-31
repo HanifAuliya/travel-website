@@ -1,6 +1,7 @@
 // Dapur Kacau: model dapur, bahan (mentah / terpotong / matang / gosong), koki, dan ruangannya.
 // Perakitnya sama dengan Petak Umpet: satu benda = satu geometri berwarna = satu draw call.
 import * as THREE from 'three';
+import { cetak } from './orang-aset';
 import { Rakit, kakiKecil, teksturLantai } from './umpet-aset';
 
 const H = '#2B2D3A';
@@ -116,13 +117,8 @@ export const modelAlat = (jenis) => buat(`a-${jenis}`, ALAT[jenis]);
 export const modelBahan = (jenis, wujud) => buat(`b-${jenis}-${Math.min(wujud, 2)}`, BAHAN[jenis][Math.min(wujud, 2)] ?? BAHAN[jenis][2] ?? BAHAN[jenis][1] ?? BAHAN[jenis][0]);
 
 /** Koki: badan berwarna tim, celemek, dan topi koki (dipasang terpisah di atas foto). */
-export function koki(warna) {
-    const r = new Rakit();
-    r.tambah(new THREE.CapsuleGeometry(0.25, 0.32, 6, 18), warna, 0, 0.52, 0).k(0.36, 0.4, 0.08, P, 0, 0.3, 0.2, 0.04, [-0.05, 0, 0]).k(0.16, 0.1, 0.02, warna, 0, 0.38, 0.25, 0.01).c(0.24, 0.022, P, 0, 0.52).b(0.05, '#FFD66B', 0, 0.72, 0.22);
-    return r.jadi();
-}
-export const topi = () => buat('topi', (r) => { r.t(0.21, 0.19, 0.17, P, 0, 0); [[0, 0.3, 0, 0.2], [0.13, 0.25, 0.04, 0.14], [-0.13, 0.25, 0.04, 0.14], [0.02, 0.25, 0.14, 0.14], [0, 0.25, -0.13, 0.14]].forEach(([x, y, z, s]) => r.b(s, '#FFFFFF', x, y, z)); r.c(0.205, 0.014, '#E3E8F0', 0, 0.03); });
-export const tangan = (warna) => buat(`t-${warna}`, (r) => r.b(0.085, warna, 0, 0, 0));
+export const koki = (warna) => cetak('koki', warna);
+export const topi = (warna) => cetak('topikoki', warna);
 export { kakiKecil };
 
 /** Lantai, dinding, hiasan, sekat tengah. */

@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { Rakit, bubut, kapsul, lempeng, tekstur, papanKayu, PERABOT as KAPAL, RINGAN } from './kapal3d';
 import { PERABOT as KANTOR } from './umpet-aset';
+import { masuk } from './orang-aset';
 
 const H = '#2B2D3A', P = '#F4ECDC', KAYU = '#8A5A34', TUA = '#4E301C', EMAS = '#F2B632', BESI = '#59606E', KACA = '#BFE3E8', MERAH = '#B5303A';
 const TAU = Math.PI * 2, keliling = (n, f) => { for (let i = 0; i < n; i++) f(i * TAU / n, i); };
@@ -78,17 +79,8 @@ export const gerobak = () => buat('gerobak', (r) => {
 });
 
 // ---------------------------------------------------------------- kurir (pemain)
-export const badanKurir = (w) => (r) => { // titik nol di pinggul
-    bubut(r, [[0, -0.12], [0.235, -0.13], [0.245, -0.1], [0.225, 0], [0.215, 0.12], [0.225, 0.3], [0.2, 0.42], [0.12, 0.48], [0, 0.5]], w, 0, 0, 0, undefined, [1, 1, 0.86], 24);
-    [0.06, 0.24].forEach((y) => r.tambah(new THREE.TorusGeometry(0.222, 0.022, 6, 24), '#F2F7C8', 0, y, 0, [Math.PI / 2, 0, 0], [1, 1, 0.87])); [-1, 1].forEach((s) => r.k(0.05, 0.34, 0.03, '#F2F7C8', s * 0.11, 0.1, 0.17, 0.01, [-0.06, 0, 0]));
-    r.k(0.34, 0.36, 0.22, '#C08A4E', 0, 0.04, -0.28, 0.02).k(0.07, 0.365, 0.225, '#E8CF9C', 0, 0.04, -0.281, 0.006).k(0.345, 0.04, 0.225, '#A5713B', 0, 0.2, -0.281, 0.006); // paket di punggung
-    r.tambah(new THREE.TorusGeometry(0.12, 0.04, 8, 20), H, 0, 0.455, 0, [Math.PI / 2 - 0.1, 0, 0]);
-};
-export const kepalaKurir = (w) => (r) => {
-    r.b(0.3, w, 0, 0, -0.02, [1, 1.02, 0.95]).c(0.285, 0.028, H, 0, -0.01, 0.13, [0, 0, 0]);
-    r.tambah(new THREE.SphereGeometry(0.335, RINGAN ? 14 : 24, 10, 0, TAU, 0, Math.PI / 2), w, 0, 0.06, -0.03, [-0.22, 0, 0], [1, 0.9, 1.02]).tambah(new THREE.TorusGeometry(0.335, 0.022, 6, 28), P, 0, 0.06, -0.03, [Math.PI / 2 - 0.22, 0, 0]).k(0.07, 0.03, 0.5, P, 0, 0.32, -0.08, 0.014, [-0.22, 0, 0]);
-    r.t(0.06, 0.07, 0.07, H, 0, 0.19, 0.27, [Math.PI / 2 - 0.1, 0, 0], 16).t(0.05, 0.05, 0.075, '#FFF3C4', 0, 0.19, 0.275, [Math.PI / 2 - 0.1, 0, 0], 16);
-};
+export const badanKurir = (w) => (r) => masuk(r, 'seragam', w); // titik nol di pinggul
+export const kepalaKurir = (w) => (r) => masuk(r, 'helm', w);
 
 // ---------------------------------------------------------------- hantu: tiap bagian terpisah biar bisa bergerak
 export const HANTU = {

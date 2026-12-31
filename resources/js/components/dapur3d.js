@@ -1,7 +1,8 @@
 // Dapur Kacau: dunia 3D (gerak, aksi masak, animasi, kirim-terima keadaan). Dimuat belakangan oleh dapur.js.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import { TIM, TINGGI, kakiKecil, koki, modelAlat, modelBahan, modelMeja, ruangan, tangan, topi } from './dapur-aset';
+import { cetak, pasangLengan, pasangTudung } from './orang-aset';
+import { TIM, TINGGI, kakiKecil, koki, modelAlat, modelBahan, modelMeja, ruangan, topi } from './dapur-aset';
 
 const TUNDA = 0.4;
 const H = '#2B2D3A';
@@ -173,8 +174,8 @@ export function buatDunia(kanvas, cfg, hook) {
         const g = new THREE.Group();
         const badan = new THREE.Group();
         badan.add(mesh(koki(warna)));
-        const kaki = [-0.12, 0.12].map((kx) => { const k = mesh(kakiKecil(H)); k.position.x = kx; g.add(k); return k; });
-        const tgn = [-1, 1].map((s) => { const m = mesh(tangan(TIM[o.tim].muda)); m.userData.s = s; badan.add(m); return m; });
+        const kaki = [-0.12, 0.12].map((kx) => { const k = mesh(kakiKecil(warna)); k.position.x = kx; g.add(k); return k; });
+        const tgn = [-1, 1].map((s) => { const m = mesh(cetak('tangan', warna)); m.scale.x = s; m.userData.s = s; badan.add(m); pasangLengan(badan, m, s, warna, badan.children[0].material); return m; });
         const kanvasMuka = document.createElement('canvas');
         kanvasMuka.width = kanvasMuka.height = 192;
         const tex = new THREE.CanvasTexture(kanvasMuka);
@@ -189,8 +190,8 @@ export function buatDunia(kanvas, cfg, hook) {
         lukis();
         if (o.foto) { const img = new Image(); img.onload = () => lukis(img); img.src = o.foto; }
         const muka = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, toneMapped: false }));
-        muka.scale.set(0.68, 0.68, 1);
-        const tp = mesh(topi());
+        muka.scale.set(0.68, 0.68, 1); pasangTudung(muka, warna, { kuping: false });
+        const tp = mesh(topi(warna));
         const bawa = new THREE.Group();
         badan.add(bawa);
         g.add(badan);

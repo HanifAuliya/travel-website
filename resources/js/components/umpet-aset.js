@@ -1,6 +1,7 @@
 // Petak Umpet Kantor: semua model 3D dirakit dari bentuk dasar di sini (nggak ada file aset yang diunduh).
 // Tiap model digabung jadi SATU geometri berwarna per-titik, jadi satu benda = satu draw call (ringan di HP).
 // Titik (0,0,0) model = tengah-bawah. Muka depan menghadap +z.
+import { cetak, masuk } from './orang-aset';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -301,16 +302,14 @@ export const PERABOT = {
 };
 
 /** Badan pemain (tanpa kaki & kepala foto). */
-export function badan(warna, pencari) {
-    const r = new Rakit();
-    r.tambah(new THREE.CapsuleGeometry(0.24, 0.34, 6, 18), warna, 0, 0.52, 0).k(0.34, 0.05, 0.05, P, 0, 0.62, 0.225, 0.02).b(0.07, warna, -0.29, 0.52, 0.04, [0.9, 1.5, 0.9], [0, 0, -0.35]).b(0.07, warna, 0.29, 0.52, 0.04, [0.9, 1.5, 0.9], [0, 0, 0.35]);
-    if (pencari) r.c(0.15, 0.025, '#C9A227', 0.42, 0.72, 0.16, [0, 0, 0]).t(0.13, 0.13, 0.012, '#CFF1FF', 0.42, 0.714, 0.16, [Math.PI / 2, 0, 0]).t(0.022, 0.028, 0.24, '#7A4A22', 0.36, 0.37, 0.14, [0, 0, -0.25]);
+/** lengan = true: lengan & sarung tangan ikut nempel (buat game yang tangannya nggak digerakkan sendiri). */
+export function badan(warna, pencari, lengan = false) {
+    const r = masuk(new Rakit(), 'gembul', warna);
+    if (lengan) [-1, 1].forEach((s) => { const pegang = pencari && s > 0, l = cetak('lengan', warna).toNonIndexed(), t = cetak('sarung', warna).toNonIndexed(); if (s < 0) t.rotateZ(Math.PI); t.rotateX(1.2); l.rotateX(pegang ? -0.55 : 0).rotateZ(s * (pegang ? 0.32 : 0.36)).translate(s * 0.2, 0.77, 0); t.translate(s * (pegang ? 0.33 : 0.325), pegang ? 0.5 : 0.47, pegang ? 0.17 : 0.01); r.bagian.push(l, t); });
+    if (pencari) r.c(0.15, 0.025, '#C9A227', 0.42, 0.78, 0.2, [0, 0, 0]).t(0.13, 0.13, 0.012, '#CFF1FF', 0.42, 0.774, 0.2, [Math.PI / 2, 0, 0]).t(0.022, 0.028, 0.24, '#7A4A22', 0.36, 0.43, 0.18, [0, 0, -0.25]);
     return r.jadi();
 }
-
-export function kakiKecil(warna) {
-    return new Rakit().b(0.1, warna, 0, 0.07, 0.03, [0.9, 0.65, 1.3]).jadi();
-}
+export const kakiKecil = (warna) => cetak('sepatu', warna);
 
 const simpanan = {};
 export function model(jenis) {
