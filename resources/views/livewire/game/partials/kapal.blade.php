@@ -11,6 +11,7 @@
     $WARNA = [['#E5484D', '#B32D33'], ['#3E63DD', '#2A46A8'], ['#30A46C', '#1F7A4F'], ['#F5B700', '#C48F00'], ['#8E4EC6', '#6A3597'], ['#E93D82', '#B42863'], ['#12A594', '#0B7A6D'], ['#F76B15', '#C2500B']];
     $namaDari = fn ($id) => $id === $saya->id ? 'Kamu' : ($pemain->firstWhere('id', $id)?->nama ?? '?');
     $warnaDari = fn ($id) => $WARNA[($data['warna'][$id] ?? 0) % 8];
+    $hewanDari = fn ($id) => $hewan($pemain->firstWhere('id', $id)) ?? ['kucing', 'hiu', 'katak', 'bebek', 'dino', 'kelinci', 'koala', 'beruang'][($data['warna'][$id] ?? 0) % 8];
     $progres = $K::progres($data);
     $rapat = $data['rapat'] ?? null;
     $usir = $data['usir'] ?? null;
@@ -24,7 +25,7 @@
         }
         $k = $tokoh($p);
         $orang[$id] = [
-            'nama' => $id === $saya->id ? 'Kamu' : $p->nama, 'warna' => $warnaDari($id), 'foto' => $k['foto'], 'emoji' => $k['emoji'],
+            'nama' => $id === $saya->id ? 'Kamu' : $p->nama, 'warna' => $warnaDari($id), 'hewan' => $hewanDari($id), 'foto' => $k['foto'], 'emoji' => $k['emoji'],
             // Yang masih hidup nggak tahu siapa yang udah jadi hantu (kecuali lihat mayatnya)
             'hidup' => (bool) $p->hidup, 'keluar' => (bool) $p->keluar,
             'teman' => $sayaPenyusup && in_array($id, $data['penyusup'] ?? [], true),
@@ -111,7 +112,7 @@
                                                 'bg-stone-400/60 opacity-60' => ! $p->hidup || $p->keluar,
                                                 'ring-4 ring-[#F5B700]' => $pilihanku === $id])>
                                     <span class="relative shrink-0">
-                                        @include('livewire.game.partials.kapal.awak', ['w' => $w, 'k' => $tokoh($p), 'ukuran' => 'w-11 h-12', 'mati' => ! $p->hidup])
+                                        @include('livewire.game.partials.kapal.awak', ['w' => $w, 'h' => $hewanDari($id), 'k' => $tokoh($p), 'ukuran' => 'w-11 h-12', 'mati' => ! $p->hidup])
                                     </span>
                                     <span class="min-w-0">
                                         <span class="block font-extrabold text-sm truncate">{{ $namaDari($id) }}</span>
@@ -152,7 +153,7 @@
                 <div wire:key="kapal-usir-{{ $room->ronde }}" class="absolute inset-0 z-30 overflow-hidden laut-usir grid place-items-center">
                     @if ($u)
                         <div class="tercebur">
-                            @include('livewire.game.partials.kapal.awak', ['w' => $warnaDari($u->id), 'k' => $tokoh($u), 'ukuran' => 'w-24 h-28', 'mati' => false])
+                            @include('livewire.game.partials.kapal.awak', ['w' => $warnaDari($u->id), 'h' => $hewanDari($u->id), 'k' => $tokoh($u), 'ukuran' => 'w-24 h-28', 'mati' => false])
                         </div>
                     @endif
                     <div class="relative text-center text-white px-6 mt-40">
@@ -185,7 +186,7 @@
                                 @php $p = $pemain->firstWhere('id', $id); @endphp
                                 @continue(! $p)
                                 <div class="flex flex-col items-center w-20">
-                                    @include('livewire.game.partials.kapal.awak', ['w' => $warnaDari($id), 'k' => $tokoh($p), 'ukuran' => 'w-14 h-16', 'mati' => ! $p->hidup])
+                                    @include('livewire.game.partials.kapal.awak', ['w' => $warnaDari($id), 'h' => $hewanDari($id), 'k' => $tokoh($p), 'ukuran' => 'w-14 h-16', 'mati' => ! $p->hidup])
                                     <span class="mt-1 text-xs font-extrabold truncate max-w-full">{{ $namaDari($id) }}</span>
                                     <span class="text-[10px] font-extrabold {{ in_array($id, $data['penyusup'], true) ? 'text-[#FF6B6B]' : 'text-[#7EE0A6]' }}">{{ in_array($id, $data['penyusup'], true) ? '🗡️ Penyusup' : '⚓ Awak' }}</span>
                                 </div>

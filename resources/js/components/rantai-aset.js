@@ -1,7 +1,7 @@
 // Rantai Kaki: bentuk lantai, hiasan menara, pendaki, dan rantainya. Semua lantai: permukaan atas di y = 0, tengah di 0,0.
 import * as THREE from 'three';
 import { Rakit } from './umpet-aset';
-import { cetakHewan, hewanUntuk, kepalaHewan, piyama } from './hewan-aset';
+import { cetakHewan, hewanUntuk, kepalaHewan, piyama, warnaHewan } from './hewan-aset';
 export { Rakit };
 
 const acak = (n) => { const s = Math.sin(n * 127.1 + 11.7) * 43758.5453; return s - Math.floor(s); };
@@ -128,7 +128,7 @@ export function pegas(w, d) { const r = new Rakit(); for (const x of [-1, 1]) fo
 export const WARNA = ['#F2734E', '#3E8FD6', '#35A66F', '#F2B53C', '#9466D4', '#EC6A9C', '#2FB3B0', '#8C6A4A'];
 // Kostum hewan dari Blender (blender/hewan.py). Kepalanya dibesarkan biar lucu.
 const BESAR = 1.2;
-export const pendaki = (w, orang, id) => { const h = hewanUntuk(orang, id, w); return { badan: piyama(h, w), kepala: kepalaHewan(h, w).translate(0, 0.28, 0).scale(BESAR, BESAR, BESAR), lengan: cetakHewan('lengan', w), kaki: cetakHewan('kaki', w) }; };
+export const pendaki = (w, orang, id) => { const h = hewanUntuk(orang, id, w); w = warnaHewan(h, w); return { badan: piyama(h, w), kepala: kepalaHewan(h, w).translate(0, 0.28, 0).scale(BESAR, BESAR, BESAR), lengan: cetakHewan('lengan', w), kaki: cetakHewan('kaki', w) }; };
 export const PINGGUL = 0.47;
 
 export function wajah(o, renderer) { // foto di muka, atau muka gambar kalau nggak ada

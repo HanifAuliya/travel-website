@@ -18,7 +18,7 @@
             'sel' => $s['sel'], 'pintu' => (object) $s['pintu'], 'tembok' => $denah['tembok'], 'perabot' => $denah['perabot'], 'kolong' => $PETA::KOLONG, 'setor' => array_map(fn ($z) => ['x' => $z['x'], 'z' => $z['z'], 'butuh' => $z['butuh']], $s['setor']),
             'barang' => array_column($s['barang'], 'j'), 'jenis' => $PETA::BARANG, 'ruang' => array_map(fn ($r) => $r[0], $PETA::RUANG), 'hantu' => array_column($s['h'], 'j'), 'namaHantu' => array_map(fn ($h) => $h[0], $U::HANTU),
             'beli' => (object) array_map(fn ($b) => (object) $b, $data['beli']), 'awal' => $U::untukHp($s),
-            'orang' => (object) collect($s['o'])->keys()->mapWithKeys(fn ($id) => [$id => ($p = $orang($id)) ? ['nama' => $id === $saya->id ? 'Kamu' : $p->nama, 'keluar' => (bool) $p->keluar, 'foto' => $tokoh($p)['foto'], 'emoji' => $tokoh($p)['emoji']] : ['nama' => '?', 'keluar' => true, 'foto' => null, 'emoji' => '🙂']])->all(),
+            'orang' => (object) collect($s['o'])->keys()->mapWithKeys(fn ($id) => [$id => ($p = $orang($id)) ? ['nama' => $id === $saya->id ? 'Kamu' : $p->nama, 'keluar' => (bool) $p->keluar, 'hewan' => $hewan($p), 'foto' => $tokoh($p)['foto'], 'emoji' => $tokoh($p)['emoji']] : ['nama' => '?', 'keluar' => true, 'foto' => null, 'emoji' => '🙂']])->all(),
         ];
     }
     $caraMain = [
@@ -109,7 +109,7 @@
             </div>
 
             {{-- Atas kiri: peta & teman --}}
-            <div class="absolute top-2 left-2 sm:top-3 sm:left-3 space-y-1.5">
+            <div class="kiri-kurir absolute top-2 left-2 sm:top-3 sm:left-3 space-y-1.5">
                 <button type="button" @click="petaBesar = ! petaBesar; $el.blur()" aria-label="Peta" class="block rounded-2xl bg-[#14121C]/80 border-2 border-white/30 p-1"><canvas x-ref="peta" :class="petaBesar ? 'w-64 h-64 sm:w-96 sm:h-96' : 'w-20 h-20 sm:w-36 sm:h-36'"></canvas></button>
                 <div class="hidden sm:block text-xs font-extrabold bg-[#14121C]/70 rounded-lg px-2 py-0.5 w-fit" x-text="ruang"></div>
                 <template x-for="t in teman" :key="t.id"><div class="flex items-center gap-1.5 text-[11px] sm:text-xs font-extrabold bg-[#14121C]/70 rounded-lg px-2 py-0.5 w-fit"><span class="w-2.5 h-2.5 rounded-full" :style="`background:${t.warna}`"></span><span class="max-w-20 truncate" x-text="t.nama"></span><span x-text="t.mati ? '⛑️' : pulang && t.pulang ? '🚚' : ''"></span><span x-show="! t.mati" class="w-9 h-1.5 rounded bg-white/25 overflow-hidden"><span class="block h-full bg-[#7CFFA8]" :style="`width:${t.hp}%`"></span></span></div></template>
@@ -134,7 +134,7 @@
             <div x-show="tamat" x-cloak x-transition.opacity.duration.700ms class="absolute inset-0 grid place-items-center text-center bg-[#14121C]/85"><div class="spanduk-kapal"><div class="text-7xl" x-text="tamat === 'beres' ? '🚚' : '👻'"></div><p class="font-display text-3xl font-extrabold" x-text="{ beres: 'Malam ini beres!', tumbang: 'Semua tumbang…', waktu: 'Waktu habis…', berhenti: 'Diakhiri' }[tamat]"></p></div></div>
 
             {{-- Bawah: nyawa, tenaga, suara --}}
-            <div x-show="! mati" class="absolute left-3 pointer-events-none space-y-1" :class="sentuh ? 'bottom-36 w-28' : 'bottom-3 w-52'">
+            <div x-show="! mati" class="absolute left-3 pointer-events-none space-y-1" :class="sentuh ? 'nyawa-kurir bottom-36 w-28' : 'bottom-3 w-52'">
                 <div class="flex items-center gap-1.5 text-xs font-extrabold"><span>❤️</span><span class="flex-1 h-3 rounded-full bg-black/60 border border-white/40 overflow-hidden"><span class="block h-full transition-all" :class="hp / maks > .35 ? 'bg-[#E5484D]' : 'bg-[#FF5A4E] kedip-bahaya'" :style="`width:${hp / maks * 100}%`"></span></span><span class="tabular-nums w-7" x-text="hp"></span></div>
                 <div class="flex items-center gap-1.5 text-xs font-extrabold"><span>👟</span><span class="flex-1 h-2 rounded-full bg-black/60 border border-white/40 overflow-hidden"><span class="block h-full" :class="lelah ? 'bg-stone-400' : 'bg-[#FFD86B]'" :style="`width:${tenaga}%`"></span></span><span class="w-7"></span></div>
                 <div class="flex items-center gap-1.5 text-xs font-extrabold"><span>👂</span><span class="flex gap-0.5 items-end"><template x-for="i in 6" :key="i"><span class="w-2 rounded-sm transition-all" :style="`height:${4 + i * 2}px;background:${suara * 2 >= i ? (i > 4 ? '#FF5A4E' : i > 2 ? '#FFD86B' : '#7CFFA8') : 'rgba(255,255,255,.22)'}`"></span></template></span><span x-text="jongkok ? 'Senyap' : suara >= 2 ? 'Berisik!' : ''"></span></div>

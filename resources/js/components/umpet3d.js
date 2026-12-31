@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { badan, kakiKecil, model, ruangan } from './umpet-aset';
 import { pasangTudung } from './orang-aset';
-import { hewanUntuk } from './hewan-aset';
+import { hewanUntuk, warnaHewan } from './hewan-aset';
 
 const JARAK = 1.9; // jarak nangkep di HP (server lebih longgar, karena posisi orang lain kelihatan telat)
 const TUNDA = 0.45;
@@ -177,8 +177,8 @@ export function buatDunia(kanvas, cfg, hook) {
         const [x, z, a] = cfg.awal[id] ?? [...pusat, 0];
         const g = new THREE.Group();
         const mat = id === cfg.saya && ! pencari ? bahanHantu : bahan;
-        const hewan = hewanUntuk(cfg.orang, id, o.warna), tubuh = new THREE.Mesh(badan(hewan, o.warna, pencari, true), mat);
-        const kaki = [-0.12, 0.12].map((kx) => { const k = new THREE.Mesh(kakiKecil(o.warna), mat); k.position.x = kx; g.add(k); k.castShadow = true; return k; });
+        const hewan = hewanUntuk(cfg.orang, id, o.warna), kulit = warnaHewan(hewan, o.warna), tubuh = new THREE.Mesh(badan(hewan, kulit, pencari, true), mat);
+        const kaki = [-0.12, 0.12].map((kx) => { const k = new THREE.Mesh(kakiKecil(kulit), mat); k.position.x = kx; g.add(k); k.castShadow = true; return k; });
         tubuh.castShadow = true;
         const muka = kepala(o);
         muka.position.y = 1.32; pasangTudung(muka, o.warna, hewan, mat === bahanHantu ? { bahan: mat } : {});

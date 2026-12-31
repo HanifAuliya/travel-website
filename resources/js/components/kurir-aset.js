@@ -3,8 +3,7 @@
 import * as THREE from 'three';
 import { Rakit, bubut, kapsul, lempeng, tekstur, papanKayu, PERABOT as KAPAL, RINGAN } from './kapal3d';
 import { PERABOT as KANTOR } from './umpet-aset';
-import { masuk } from './orang-aset';
-import { ekorHewan, kepalaHewan } from './hewan-aset';
+import { ekorHewan, kepalaHewan, masukHewan } from './hewan-aset';
 
 const H = '#2B2D3A', P = '#F4ECDC', KAYU = '#8A5A34', TUA = '#4E301C', EMAS = '#F2B632', BESI = '#59606E', KACA = '#BFE3E8', MERAH = '#B5303A';
 const TAU = Math.PI * 2, keliling = (n, f) => { for (let i = 0; i < n; i++) f(i * TAU / n, i); };
@@ -80,7 +79,7 @@ export const gerobak = () => buat('gerobak', (r) => {
 });
 
 // ---------------------------------------------------------------- kurir (pemain)
-export const badanKurir = (w, hewan) => (r) => masuk(r, 'seragam', w).bagian.push(ekorHewan(hewan, w).toNonIndexed()); // titik nol di pinggul
+export const badanKurir = (w, hewan) => (r) => masukHewan(masukHewan(r, 'bajukurir'), 'piyama', w).bagian.push(ekorHewan(hewan, w).scale(1, 0.45, 1).toNonIndexed()); // titik nol di pinggul
 export const kepalaKurir = (w, hewan) => (r) => r.bagian.push(kepalaHewan(hewan, w).scale(1.15, 1.15, 1.15).toNonIndexed());
 
 // ---------------------------------------------------------------- hantu: tiap bagian terpisah biar bisa bergerak

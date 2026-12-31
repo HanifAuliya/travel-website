@@ -21,10 +21,10 @@
             'game' => $game, 'saya' => $saya->id, 'token' => $U::token($room, $saya->id), 'url' => route('game.arena.gerak'), 'fase' => $fase,
             'ukuran' => $U::UKURAN, 'halangan' => $U::HALANGAN,
             'awal' => (object) collect($ids)->mapWithKeys(fn ($id) => [$id => [$isiSekarang['p'][$id]['x'] ?? 5, $isiSekarang['p'][$id]['z'] ?? 5, $isiSekarang['p'][$id]['a'] ?? 0]])->all(),
-            'orang' => (object) collect($ids)->mapWithKeys(function ($id) use ($orang, $tokoh, $tim, $warnaTim) {
+            'orang' => (object) collect($ids)->mapWithKeys(function ($id) use ($hewan, $orang, $tokoh, $tim, $warnaTim) {
                 $k = $orang($id) ? $tokoh($orang($id)) : ['foto' => null, 'emoji' => '🙂'];
 
-                return [$id => ['nama' => $orang($id)?->nama ?? '?', 'foto' => $k['foto'], 'emoji' => $k['emoji'], 'tim' => $tim[$id] ?? 0, 'warna' => $warnaTim[$tim[$id] ?? 0] ?? null]];
+                return [$id => ['nama' => $orang($id)?->nama ?? '?', 'hewan' => $hewan($orang($id)), 'foto' => $k['foto'], 'emoji' => $k['emoji'], 'tim' => $tim[$id] ?? 0, 'warna' => $warnaTim[$tim[$id] ?? 0] ?? null]];
             })->all(),
         ] + match ($game) {
             'wabah' => ['masker' => $U::MASKER, 'jarak' => $U::JARAK, 'ngebut' => $U::NGEBUT],

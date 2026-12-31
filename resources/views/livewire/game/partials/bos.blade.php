@@ -17,10 +17,10 @@
         $config = [
             'saya' => $saya->id, 'namaSaya' => $saya->nama, 'sayaBos' => $sayaBos, 'bos' => $bos, 'karyawan' => $karyawan, 'token' => $U::token($room, $saya->id), 'url' => route('game.bos.gerak'), 'fase' => $fase,
             'santai' => $U::SANTAI, 'gerak' => $U::GERAK,
-            'orang' => (object) collect([$bos, ...$karyawan])->filter(fn ($id) => $orang($id))->mapWithKeys(function ($id) use ($orang, $tokoh) {
+            'orang' => (object) collect([$bos, ...$karyawan])->filter(fn ($id) => $orang($id))->mapWithKeys(function ($id) use ($hewan, $orang, $tokoh) {
                 $k = $tokoh($orang($id));
 
-                return [$id => ['nama' => $orang($id)->nama, 'foto' => $k['foto'], 'emoji' => $k['emoji']]];
+                return [$id => ['nama' => $orang($id)->nama, 'hewan' => $hewan($orang($id)), 'foto' => $k['foto'], 'emoji' => $k['emoji']]];
             })->all(),
         ];
     }

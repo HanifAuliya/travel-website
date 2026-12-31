@@ -1,4 +1,6 @@
 @php
+    // Layali selalu jadi naga kuning; yang lain dibagi di layar (hewan-aset.js) sesuai warna
+    $hewan = fn ($p) => $p && str_starts_with(mb_strtolower($karakterList[$p->karakter]['nama'] ?? $p->nama), 'layali') ? 'naga' : null;
     $tokoh = fn ($p) => $karakterList[$p->karakter] ?? ['nama' => $p->nama, 'emoji' => '🙂', 'foto' => null];
     [$namaGame, $emojiGame, $minPemain, $ringkasan] = $room->info();
     $miring = ['-rotate-1', 'rotate-1', '-rotate-[0.5deg]', 'rotate-[0.5deg]', '-rotate-1'];

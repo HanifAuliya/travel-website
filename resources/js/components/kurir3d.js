@@ -2,7 +2,7 @@
 // lalu dilaporkan; punya orang lain & hantu cuma digambar dari laporan server (Kurir.php).
 import * as THREE from 'three';
 import { tekstur, lenganAtas, lenganBawah, paha, betis, panggang, Rakit, bubut, kapsul, PINGGUL, RINGAN } from './kapal3d';
-import { hewanUntuk } from './hewan-aset';
+import { hewanUntuk, warnaHewan } from './hewan-aset';
 import { BARANG, HANTU, WARNA, buat, gerobak, badanKurir, kepalaKurir, bangunan } from './kurir-aset';
 
 const jepit = (v, a, b) => Math.max(a, Math.min(b, v)), putar = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), bulat = (v) => Math.round(v * 100) / 100;
@@ -100,11 +100,11 @@ export function buatKurir3D(kanvas, cfg, S) {
     const kerucut = new THREE.ConeGeometry(0.9, 3.4, 20, 1, true); kerucut.translate(0, -1.7, 0); kerucut.rotateX(-Math.PI / 2);
     const tokoh = {}, nomor = Object.keys(cfg.orang).map(Number);
     nomor.forEach((id, urut) => {
-        const o = cfg.orang[id], warna = WARNA[urut % WARNA.length], hewan = hewanUntuk(cfg.orang, id, warna); o.warna = warna; if (id === cfg.saya) return;
+        const o = cfg.orang[id], warna = WARNA[urut % WARNA.length], hewan = hewanUntuk(cfg.orang, id, warna), kulit = warnaHewan(hewan, warna); o.warna = warna; if (id === cfg.saya) return;
         const g = new THREE.Group(), bdn = new THREE.Group(), kpl = new THREE.Group(), m = (k, f, i) => { const q = new THREE.Mesh(buat(k, f), bahan); q.castShadow = true; i.add(q); return q; }, sendi = (i, x, y, z) => { const q = new THREE.Group(); q.position.set(x, y, z); i.add(q); return q; };
-        m(`badan-${warna}${hewan}`, badanKurir(warna, hewan), bdn); m(`kepala-${warna}${hewan}`, kepalaKurir(warna, hewan), kpl); g.add(kpl);
-        const kaki = [-1, 1].map((s) => { const a = sendi(bdn, s * 0.1, -0.03, 0), b = sendi(a, 0, -0.23, 0); m('paha', paha, a); m('betis', betis, b); return [a, b]; });
-        const tangan = [-1, 1].map((s) => { const a = sendi(bdn, s * 0.245, 0.35, 0), b = sendi(a, 0, -0.22, 0); m(`la-${warna}`, lenganAtas(warna), a); m(`lb-${warna}${s}`, lenganBawah(warna, '#2B2D3A', s), b); return [a, b, s]; });
+        m(`badan-${warna}${hewan}`, badanKurir(kulit, hewan), bdn); m(`kepala-${warna}${hewan}`, kepalaKurir(warna, hewan), kpl); g.add(kpl);
+        const kaki = [-1, 1].map((s) => { const a = sendi(bdn, s * 0.125, -0.03, 0), b = sendi(a, 0, -0.23, 0); m(`ph-${kulit}`, paha(kulit), a); m(`bt-${kulit}`, betis(kulit), b); return [a, b]; });
+        const tangan = [-1, 1].map((s) => { const a = sendi(bdn, s * 0.27, 0.37, 0), b = sendi(a, 0, -0.22, 0); m(`la-${kulit}`, lenganAtas(kulit), a); m(`lb-${kulit}`, lenganBawah(kulit), b); return [a, b, s]; });
         const lukis = (img) => (c) => { c.save(); c.beginPath(); c.arc(96, 96, 90, 0, 7); c.fillStyle = '#F2C29B'; c.fill(); c.clip(); if (img) { const s = Math.min(img.width, img.height); c.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 6, 6, 180, 180); } else { huruf(c, 110); c.fillText(o.emoji || '🙂', 96, 104); } c.restore(); };
         const tm = tekstur(192, 192, lukis()), wajah = new THREE.Mesh(gWajah, new THREE.MeshStandardMaterial({ map: tm, transparent: true, emissive: '#FFFFFF', emissiveMap: tm, emissiveIntensity: 0.35 })); wajah.position.set(0, -0.012, 0.335); wajah.scale.setScalar(1.07); kpl.add(wajah);
         if (o.foto) { const img = new Image(); img.onload = () => { const c = tm.image.getContext('2d'); c.clearRect(0, 0, 192, 192); lukis(img)(c); tm.needsUpdate = true; }; img.src = o.foto; }
@@ -121,11 +121,11 @@ export function buatKurir3D(kanvas, cfg, S) {
         q.bdn.position.y = PINGGUL - 0.05 * jl * Math.abs(Math.sin(w)) * (1 - jm) - j * 0.47 + jm * jl * Math.abs(goyang) * 0.035 + (1 - jl) * n * 0.006; q.bdn.rotation.set(0.12 * jl * (1 - jm), Math.sin(w) * 0.1 * jl, jm * jl * goyang * 0.24);
         q.bdn.scale.set(1 - j * 0.4, 1 - j * 0.74 + jm * n * 0.012, 1 - j * 0.4);
         q.kaki.forEach(([a, b], i) => { const f = w + i * Math.PI; a.rotation.x = -Math.sin(f) * 0.68 * jl * (1 - jm * 0.4) - jm * 1.4; b.rotation.x = Math.max(0.04, Math.cos(f)) * 1.05 * jl * (1 - jm) + jm * 0.1; if (gd > 0.01) a.rotation.x += (1.1 + (i ? ronta : -ronta) * 0.6) * gd; });
-        q.tangan.forEach(([a, b, m], i) => { const f = w + i * Math.PI; if (pegang) { a.rotation.set(-1.25 + q.pt * -0.7, 0, m * 0.12); b.rotation.x = -0.3; } else { a.rotation.set(Math.sin(f) * 0.62 * jl + (i ? -0.5 : 0), 0, m * 0.18); b.rotation.x = -(0.28 + 0.62 * jl); } if (jm > 0.01) a.rotation.z += m * jm * (0.75 + Math.sin(w * 2 + i) * 0.35 * jl + n * 0.08); if (gd > 0.01) a.rotation.z += m * gd * (0.7 + (i ? ronta : -ronta) * 0.4); });
+        q.tangan.forEach(([a, b, m], i) => { const f = w + i * Math.PI; if (pegang) { a.rotation.set(-1.25 + q.pt * -0.7, 0, m * 0.12); b.rotation.x = -0.3; } else { a.rotation.set(Math.sin(f) * 0.62 * jl + (i ? -0.5 : 0), 0, m * 0.25); b.rotation.x = -(0.28 + 0.62 * jl); } if (jm > 0.01) a.rotation.z += m * jm * (0.75 + Math.sin(w * 2 + i) * 0.35 * jl + n * 0.08); if (gd > 0.01) a.rotation.z += m * gd * (0.7 + (i ? ronta : -ronta) * 0.4); });
         // Kepala nggak ikut gepeng: besar sebelah badannya yang mungil, manggut-manggut sambil jalan
         q.bdn.updateMatrix(); q.kpl.position.set(0, 0.85, 0.01).applyMatrix4(q.bdn.matrix); q.kpl.scale.setScalar(1 - j * 0.5); q.kpl.rotation.set(-q.pt * 0.8 + q.bdn.rotation.x, q.bdn.rotation.y, -jm * jl * goyang * 0.3 + jm * (1 - jl) * Math.sin(t * 1.7 + q.id) * 0.1);
         q.g.rotation.x = Math.sin(t * 2.3 + q.id) * 0.1 * gd; q.g.rotation.z = Math.sin(t * 3.1 + q.id) * 0.2 * gd;
-        q.label.position.y = 2 - jm * 1.12; q.sorot.position.y = 1.5 - jm * 1.22;
+        q.label.position.y = 2.25 - jm * 1.12; q.sorot.position.y = 1.5 - jm * 1.22;
     };
 
     // ---------------------------------------------------------------- hantu

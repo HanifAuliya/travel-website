@@ -17,7 +17,7 @@
         $config = $status + [
             'saya' => $saya->id, 'token' => $U::token($room, $saya->id), 'url' => route('game.troli.gerak'), 'peta' => $peta, 'panjang' => count($peta['garis']) * 2, 'urutan' => $urutan, 'putaran' => $U::PUTARAN,
             'hijau' => $info['hijau'] ?? microtime(true), 'sekarang' => round(microtime(true), 3), 'posisi' => $U::posisi($room->id, [$saya->id])[$saya->id] ?? null,
-            'orang' => (object) collect($urutan)->filter(fn ($id) => $orang($id))->mapWithKeys(fn ($id) => [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'foto' => $tokoh($orang($id))['foto']]])->all(),
+            'orang' => (object) collect($urutan)->filter(fn ($id) => $orang($id))->mapWithKeys(fn ($id) => [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'hewan' => $hewan($orang($id)), 'foto' => $tokoh($orang($id))['foto']]])->all(),
         ];
     }
     $caraMain = [
@@ -65,7 +65,7 @@
             <div class="absolute top-2 right-2 sm:top-3 sm:right-3 flex flex-col items-end gap-1.5">
                 <div class="flex items-center gap-1.5"><button type="button" @click="bukaPanduan()" class="rounded-xl bg-white text-charcoal-900 border-2 border-charcoal-900 px-2.5 py-1 text-xs font-extrabold">❓<span class="hidden sm:inline"> Cara main</span></button><div class="rounded-xl px-2.5 py-1 font-display font-extrabold text-lg leading-none tabular-nums" :class="sisa <= 45 && h.mulai < 0 ? 'bg-red-600' : 'bg-[#22242E]'" x-text="h.mulai < 0 ? waktu(sisa) : 'Siap'"></div></div>
                 @php [$mx, $mz, $lx, $lz] = [min($xs) - 9, min($zs) - 9, max($xs) - min($xs) + 18, max($zs) - min($zs) + 18]; @endphp
-                <svg viewBox="{{ $mx }} {{ $mz }} {{ $lx }} {{ $lz }}" class="w-24 sm:w-36 max-h-36 rounded-xl bg-[#22242E]/75 pointer-events-none" aria-hidden="true"><polygon points="{{ collect($peta['garis'])->filter(fn ($p, $i) => $i % 3 === 0)->map(fn ($p) => $p[0] . ',' . $p[1])->join(' ') }}" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round"/>
+                <svg viewBox="{{ $mx }} {{ $mz }} {{ $lx }} {{ $lz }}" class="peta-troli w-24 sm:w-36 max-h-36 rounded-xl bg-[#22242E]/75 pointer-events-none" aria-hidden="true"><polygon points="{{ collect($peta['garis'])->filter(fn ($p, $i) => $i % 3 === 0)->map(fn ($p) => $p[0] . ',' . $p[1])->join(' ') }}" fill="none" stroke="#FFFFFF" stroke-width="7" stroke-linejoin="round"/>
                     @for ($i = 0; $i < 8; $i++)<circle r="5.5" stroke="#22242E" stroke-width="1.5" :cx="h.titik[{{ $i }}]?.[1] ?? -999" :cy="h.titik[{{ $i }}]?.[2] ?? -999" :fill="h.titik[{{ $i }}]?.[3] ?? '#FFF'"/>@endfor
                 </svg>
             </div>

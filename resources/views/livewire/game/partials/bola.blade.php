@@ -25,7 +25,7 @@
         $config = $status + [
             'saya' => $saya->id, 'token' => $U::token($room, $saya->id), 'url' => route('game.bola.gerak'), 'mode' => $kunciMode, 'peta' => $data['peta'], 'urutan' => $urutan, 'lama' => $U::lamanya($kunciMode), 'jatah' => $berpacu ? [$P::jatah($data['peta'])[0] + ($info['bonus'][$saya->id] ?? 0), $P::jatah($data['peta'])[1]] : [999, 0],
             'hijau' => $info['hijau'] ?? microtime(true), 'sekarang' => round(microtime(true), 3), 'posisi' => $U::posisi($room->id, [$saya->id])[$saya->id] ?? null,
-            'orang' => (object) collect($urutan)->filter(fn ($id) => $orang($id))->mapWithKeys(fn ($id) => [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'foto' => $tokoh($orang($id))['foto']]])->all(),
+            'orang' => (object) collect($urutan)->filter(fn ($id) => $orang($id))->mapWithKeys(fn ($id) => [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'hewan' => $hewan($orang($id)), 'foto' => $tokoh($orang($id))['foto']]])->all(),
         ];
     }
     $caraMain = array_merge([

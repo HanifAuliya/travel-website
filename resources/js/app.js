@@ -27,6 +27,7 @@ import { teleponIsi } from './components/telepon';
 import { angkaPilih, angkaBuka } from './components/angka';
 import { minorPilih, minorBuka } from './components/minoritas';
 import petakUmpet from './components/umpet';
+import layarHp from './components/layar-hp';
 import nyaru from './components/nyaru';
 import rantai from './components/rantai';
 import troli from './components/troli';
@@ -101,6 +102,7 @@ Livewire.hook('commit', ({ succeed }) => succeed(() => queueMicrotask(() => {
 document.addEventListener('DOMContentLoaded', () => {
     setupReveal();
     setupCountdownChip();
+    layarHp();
 });
 
 Livewire.start();

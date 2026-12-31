@@ -1296,3 +1296,19 @@ section[id]:not(#top):not(:has(.peta-leaflet)) {
 .detak-umpet-tepi { animation: tepiSenter .8s ease-in-out infinite; }
 @keyframes tepiSenter { 50% { opacity: .45; } }
 @media (prefers-reduced-motion: reduce) { .detak-umpet-tepi { animation: none; } }
+
+/* ================= Game 3D di HP: layar penuh mendatar (layar-hp.js) ================= */
+.tombol-layar-hp { position: fixed; z-index: 75; left: 50%; bottom: .75rem; transform: translateX(-50%); padding: .55rem .9rem; border-radius: 1rem; background: #FFD666; color: #1E1E1E; font-weight: 800; font-size: .8rem; border: 2px solid #1E1E1E; box-shadow: 0 3px 0 #1E1E1E; }
+html.layar-hp, html.layar-hp body { overflow: hidden; overscroll-behavior: none; }
+html.layar-hp .tombol-layar-hp { bottom: 0; left: 11.2rem; transform: none; width: 2.4rem; height: 1.9rem; padding: 0; border-radius: .8rem .8rem 0 0; border-bottom: 0; background: rgb(20 18 28 / .55); color: #fff; border-color: rgb(255 255 255 / .35); box-shadow: none; }
+html.layar-hp :is(.panggung-umpet, .panggung-kurir, .panggung-kapal) { position: fixed !important; inset: 0; z-index: 60; width: auto; height: auto !important; margin: 0 !important; border: 0; border-radius: 0; box-shadow: none; touch-action: none; user-select: none; -webkit-user-select: none; }
+html.layar-hp-putar body { position: fixed; top: 0; left: 0; width: var(--hp-t); height: var(--hp-l); min-height: 0; transform-origin: 0 0; transform: translateX(var(--hp-l)) rotate(90deg); }
+html.layar-hp .fixed.inset-0 > * { max-height: calc(100% - 1rem); }
+html.layar-hp-putar .fixed.inset-0 > * { max-height: calc(var(--hp-l) - 1rem) !important; overflow-y: auto; }
+html.layar-hp .fixed.inset-0 > div { max-width: min(44rem, 92%); }
+html.layar-hp .fixed.inset-0 > div > button:last-child { position: sticky; bottom: 0; }
+html.layar-hp .kiri-kurir { display: grid; grid-template-columns: auto auto; justify-content: start; align-content: start; column-gap: .4rem; row-gap: .2rem; }
+html.layar-hp .kiri-kurir > * { margin-block: 0; grid-column: 2; } html.layar-hp .kiri-kurir > button { grid-column: 1; grid-row: 1 / 10; align-self: start; }
+html.layar-hp .nyawa-kurir { left: 14rem; bottom: .75rem; }
+html.layar-hp [x-ref="stik"] { bottom: .9rem; }
+html.layar-hp .peta-troli { position: absolute; right: 9.5rem; top: 0; width: 6rem; }

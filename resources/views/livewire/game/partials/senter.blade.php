@@ -16,7 +16,7 @@
         $config = $status + [
             'saya' => $saya->id, 'hantu' => $data['hantu'], 'token' => $U::token($room, $saya->id), 'url' => route('game.senter.gerak'), 'peta' => $data['peta'], 'denah' => $P::denah($data['peta']), 'kotak' => $P::KOTAK, 'titikBat' => $P::titik($data['peta'], 'b'),
             'urutan' => $urutan, 'muncul' => (object) ($info['muncul'] ?? array_fill_keys($urutan, [0, 0])), 'waktu' => $U::WAKTU, 'bangun' => $U::BANGUN, 'hijau' => $info['hijau'] ?? microtime(true), 'sekarang' => round(microtime(true), 3), 'posisi' => $U::posisi($room->id, [$saya->id])[$saya->id] ?? null,
-            'orang' => (object) collect($urutan)->filter(fn ($id) => $orang($id))->mapWithKeys(fn ($id) => [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'foto' => $tokoh($orang($id))['foto']]])->all(),
+            'orang' => (object) collect($urutan)->filter(fn ($id) => $orang($id))->mapWithKeys(fn ($id) => [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'hewan' => $hewan($orang($id)), 'foto' => $tokoh($orang($id))['foto']]])->all(),
         ];
     }
     $caraMain = [

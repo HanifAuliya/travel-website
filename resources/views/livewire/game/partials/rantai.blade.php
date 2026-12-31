@@ -18,7 +18,7 @@
             'cp' => $info['cp'], 'u' => $info['u'], 'awal' => $info['awal'], 'sekarang' => round(microtime(true), 3),
             'muncul' => array_map(fn ($i) => array_map(fn ($n) => $P::muncul($i, $n), array_keys($urutan)), range(0, $puncak)),
             'posisi' => (object) array_map(fn ($p) => [$p['x'], $p['y'], $p['z'], $p['a']], array_filter($U::posisi($room->id, $urutan), fn ($p) => $p['u'] === $info['u'])),
-            'orang' => (object) collect($urutan)->filter(fn ($id) => $orang($id))->mapWithKeys(fn ($id) => [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'foto' => $tokoh($orang($id))['foto']]])->all(),
+            'orang' => (object) collect($urutan)->filter(fn ($id) => $orang($id))->mapWithKeys(fn ($id) => [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'hewan' => $hewan($orang($id)), 'foto' => $tokoh($orang($id))['foto']]])->all(),
         ];
     }
     $caraMain = [

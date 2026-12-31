@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Rakit, badan, model, teksturLantai } from './umpet-aset';
 import { cetak, pasangLengan, pasangTudung } from './orang-aset';
-import { cetakHewan, hewanUntuk } from './hewan-aset';
+import { cetakHewan, hewanUntuk, warnaHewan } from './hewan-aset';
 
 const H = '#2B2D3A', P = '#FFFDF7', KULIT = '#FFD9B8';
 const WARNA = ['#FF7A59', '#36B5A8', '#8E6CEF', '#F2A900', '#FF5C8A', '#3E8DE0', '#5FAE4B', '#B5794A'];
@@ -169,15 +169,15 @@ export function buatDunia(kanvas, cfg, hook) {
     bahanKini = bahanOrang;
     ids.forEach((id, i) => {
         const o = cfg.orang[id] ?? { nama: '…', emoji: '👤' };
-        const [x, z] = tempat[i], warna = WARNA[i % WARNA.length], hewan = hewanUntuk(cfg.orang, id, warna), g = new THREE.Group();
+        const [x, z] = tempat[i], warna = WARNA[i % WARNA.length], hewan = hewanUntuk(cfg.orang, id, warna), kulit = warnaHewan(hewan, warna), g = new THREE.Group();
         g.position.set(x, 0, z);
         const kursi = mesh(model('kursi')); kursi.position.z = -0.62; g.add(kursi);
         const mj = mesh(meja); mj.position.z = 0.35; g.add(mj);
         const lp = mesh(laptop); lp.position.set(-0.3, 0.815, 0.36); lp.rotation.y = 0.12; g.add(lp);
         const kt = mesh(kertas); kt.position.set(0.52, 0.815, 0.5); kt.rotation.y = -0.2; g.add(kt);
         const gelas = mesh(new Rakit().t(0.07, 0.06, 0.14, warna, 0, 0, 0).c(0.045, 0.014, warna, 0.08, 0.07, 0, [0, 0, 0]).jadi()); gelas.position.set(0.66, 0.815, 0.22); g.add(gelas);
-        const bdn = new THREE.Group(); bdn.position.set(0, 0.32, -0.42); bdn.add(mesh(badan(hewan, warna, false))); g.add(bdn);
-        const tgn = [-1, 1].map((s) => { const m = mesh(cetakHewan('cakar', warna)); m.scale.x = s; m.userData.s = s; g.add(m); pasangLengan(bdn, m, s, warna, bdn.children[0].material); return m; });
+        const bdn = new THREE.Group(); bdn.position.set(0, 0.32, -0.42); bdn.add(mesh(badan(hewan, kulit, false))); g.add(bdn);
+        const tgn = [-1, 1].map((s) => { const m = mesh(cetakHewan('cakar', kulit)); m.scale.x = s; m.userData.s = s; g.add(m); pasangLengan(bdn, m, s, kulit, bdn.children[0].material); return m; });
         const alat = { hp: mesh(hape), ngemil: mesh(mangkuk), tidur: mesh(bantal) };
         const sp = mesh(sumpit); Object.values(alat).forEach((m) => g.add(m)); g.add(sp);
         const muka = wajah(o, warna, 0.86); pasangTudung(muka, warna, hewan);

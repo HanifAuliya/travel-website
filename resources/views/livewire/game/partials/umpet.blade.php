@@ -29,10 +29,10 @@
             'waktuCari' => $U::WAKTU_CARI, 'jedaSorot' => $U::JEDA_SOROT, 'jedaKabur' => $U::JEDA_KABUR,
             // Pencari nggak dikasih posisi yang sembunyi dari sini; nanti dari endpoint gerak setelah fase cari
             'awal' => (object) collect($U::posisi($room->id, $sayaPencari ? $pencari : $urutan))->map(fn ($p) => [$p['x'], $p['z'], $p['a']])->all(),
-            'orang' => collect($urutan)->filter(fn ($id) => $orang($id) && ! $orang($id)->keluar)->mapWithKeys(function ($id) use ($orang, $tokoh, $saya, $WARNA, $urutan) {
+            'orang' => collect($urutan)->filter(fn ($id) => $orang($id) && ! $orang($id)->keluar)->mapWithKeys(function ($id) use ($hewan, $orang, $tokoh, $saya, $WARNA, $urutan) {
                 $k = $tokoh($orang($id));
 
-                return [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'warna' => $WARNA[array_search($id, $urutan, true) % 8], 'foto' => $k['foto'], 'emoji' => $k['emoji']]];
+                return [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'warna' => $WARNA[array_search($id, $urutan, true) % 8], 'hewan' => $hewan($orang($id)), 'foto' => $k['foto'], 'emoji' => $k['emoji']]];
             })->all(),
         ];
     }

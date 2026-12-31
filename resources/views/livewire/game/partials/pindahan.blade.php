@@ -20,10 +20,10 @@
             'tembok' => (object) [1 => $U::tembok(1), 2 => $U::tembok(2)], 'zona' => (object) [1 => $U::zona(1), 2 => $U::zona(2)], 'truk' => (object) [1 => $U::tembok(1)[12], 2 => $U::tembok(2)[12]],
             'awalBarang' => (object) collect([1, 2])->mapWithKeys(fn ($t) => [$t => array_map(fn ($b) => [$b['x'], $b['z'], $b['a']], $U::keadaan($room->id, $t)['barang'] ?? [])])->all(),
             'awal' => (object) collect($tim)->map(fn ($t, $id) => isset($pos[$id]) ? [$pos[$id]['x'], $pos[$id]['z'], $pos[$id]['a']] : [$t === 1 ? 2.4 : $U::UKURAN[0] - 2.4, 14, 0])->all(),
-            'orang' => (object) collect($tim)->filter(fn ($t, $id) => $id === $saya->id || ($orang($id) && ! $orang($id)->keluar))->map(function ($t, $id) use ($orang, $tokoh, $saya) {
+            'orang' => (object) collect($tim)->filter(fn ($t, $id) => $id === $saya->id || ($orang($id) && ! $orang($id)->keluar))->map(function ($t, $id) use ($hewan, $orang, $tokoh, $saya) {
                 $k = $tokoh($orang($id));
 
-                return ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'tim' => $t, 'foto' => $k['foto'], 'emoji' => $k['emoji']];
+                return ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'tim' => $t, 'hewan' => $hewan($orang($id)), 'foto' => $k['foto'], 'emoji' => $k['emoji']];
             })->all(),
         ];
     }

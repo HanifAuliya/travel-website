@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Rakit, badan, kakiKecil, model, teksturLantai } from './umpet-aset';
 import { pasangLengan, pasangTudung } from './orang-aset';
-import { cetakHewan, hewanUntuk } from './hewan-aset';
+import { cetakHewan, hewanUntuk, warnaHewan } from './hewan-aset';
 import { GAME } from './arena-game';
 
 export const jepit = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -129,10 +129,10 @@ export function buatDunia(kanvas, cfg, hook) {
     const orang = {};
     A.orang = orang;
     Object.entries(cfg.orang).forEach(([idT, o], i) => {
-        const id = Number(idT), [x, z, a] = cfg.awal[id], warna = o.warna ?? WARNA[i % 8], g = new THREE.Group(), bdn = new THREE.Group(), hewan = hewanUntuk(cfg.orang, id, warna);
-        g.rotation.order = 'YXZ'; bdn.add(A.mesh(badan(hewan, warna, false)));
-        const kaki = [-0.12, 0.12].map((kx) => { const k = A.mesh(kakiKecil(warna)); k.position.x = kx; g.add(k); return k; });
-        const tgn = [-1, 1].map((s) => { const m = A.mesh(cetakHewan('cakar', warna)); m.scale.x = s; m.userData.s = s; bdn.add(m); pasangLengan(bdn, m, s, warna, bdn.children[0].material); return m; });
+        const id = Number(idT), [x, z, a] = cfg.awal[id], warna = o.warna ?? WARNA[i % 8], g = new THREE.Group(), bdn = new THREE.Group(), hewan = hewanUntuk(cfg.orang, id, warna), kulit = o.tim ? warna : warnaHewan(hewan, warna);
+        g.rotation.order = 'YXZ'; bdn.add(A.mesh(badan(hewan, kulit, false)));
+        const kaki = [-0.12, 0.12].map((kx) => { const k = A.mesh(kakiKecil(kulit)); k.position.x = kx; g.add(k); return k; });
+        const tgn = [-1, 1].map((s) => { const m = A.mesh(cetakHewan('cakar', kulit)); m.scale.x = s; m.userData.s = s; bdn.add(m); pasangLengan(bdn, m, s, kulit, bdn.children[0].material); return m; });
         const lukis = (img) => (c) => {
             c.save(); c.beginPath(); c.arc(96, 96, 86, 0, 7); c.fillStyle = warna; c.fill(); c.clip();
             if (img) { const s = Math.min(img.width, img.height); c.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 10, 10, 172, 172); } else { huruf(c, 110); c.fillText(o.emoji || '🙂', 96, 104); }

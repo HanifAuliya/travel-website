@@ -4,8 +4,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { Rakit as RakitDasar } from './umpet-aset';
-import { masuk } from './orang-aset';
-import { ekorHewan, hewanUntuk, kepalaHewan } from './hewan-aset';
+import { kepalaHewan, masukHewan, piyama } from './hewan-aset';
 import { tekstur, papanKayu, BAHAN } from './kapal-tekstur';
 
 // HP: bentuknya sama, segitiganya jauh lebih sedikit
@@ -141,24 +140,15 @@ const ALAT = {
     tambal: (r) => { r.k(1.02, 0.95, 0.09, TUA, 0, 0.06, -0.02, 0.02); [[0.2, 0.1], [0.45, -0.13], [0.7, 0.07]].forEach(([y, m], i) => { r.k(1.06, 0.15, 0.05, ['#C9995E', '#B98650', '#D6A86C'][i], 0, y, 0.05, 0.015, [0, 0, m]); [-0.44, 0.44].forEach((x) => r.b(0.022, BESI, x, y + 0.075 + x * m, 0.08)); }); r.k(0.4, 0.16, 0.22, '#B5303A', 0.1, 0, 0.26, 0.02).t(0.012, 0.012, 0.3, BESI, 0.1, 0.06, 0.26, [0, 0, Math.PI / 2], 8); kapsul(r, 0.018, 0.26, KAYU, -0.28, 0.03, 0.28, [0, 0.4, Math.PI / 2]); r.k(0.06, 0.06, 0.14, BESI, -0.42, 0, 0.22, 0.012, [0, 0.4, 0]); },
 };
 
-// ---------------------------------------------------------------- awak: jas pelaut, lengan bersiku, kaki berlutut, topi beda-beda
+// ---------------------------------------------------------------- awak: kostum hewan, lengan bersiku, kaki berlutut
 const KULIT = '#F2C29B', CELANA = '#3A4058', BOT = '#3A2618', PINGGUL = 0.55;
-const TOPI = [
-    (r, a, b) => { bubut(r, [[0.325, 0], [0.33, 0.04], [0.3, 0.14], [0.2, 0.25], [0, 0.3]], a); bubut(r, [[0.325, -0.02], [0.345, 0], [0.345, 0.05], [0.325, 0.07]], b); r.b(0.06, b, 0, 0.03, -0.35).tambah(new THREE.ConeGeometry(0.07, 0.24, 8), b, -0.07, -0.08, -0.38, [0.35, 0, -0.35], [1, 1, 0.35]).tambah(new THREE.ConeGeometry(0.07, 0.24, 8), b, 0.07, -0.09, -0.38, [0.35, 0, 0.35], [1, 1, 0.35]); [[0.15, 0.2, 0.17], [-0.18, 0.17, 0.12], [0, 0.29, 0.04], [0.2, 0.16, -0.12]].forEach(([x, y, z]) => r.b(0.028, P, x, y, z)); }, // bandana
-    (r, a, b) => { bubut(r, [[0.32, 0], [0.3, 0.16], [0.24, 0.23], [0, 0.25]], '#4A2F1C'); bubut(r, [[0.3, 0.01], [0.38, 0], [0.43, 0.06], [0.435, 0.14], [0.415, 0.15], [0.4, 0.08], [0.37, 0.04], [0.31, 0.05]], '#5C3B24', 0, 0, 0, undefined, [1, 1, 0.92], 28); bubut(r, [[0.322, 0.04], [0.332, 0.05], [0.328, 0.1], [0.315, 0.11]], EMAS); lempeng(r, [[0, 0], [0.07, 0.12], [0.08, 0.28], [0.02, 0.4], [-0.03, 0.26], [-0.02, 0.1]], 0.012, b, -0.3, 0.08, -0.08, [0.4, 0.5, 0.45]); }, // topi lebar berbulu
-    (r, a, b) => { bubut(r, [[0.325, 0], [0.32, 0.1], [0.27, 0.21], [0.15, 0.29], [0, 0.31]], b); bubut(r, [[0.32, -0.02], [0.355, 0], [0.36, 0.05], [0.345, 0.09], [0.32, 0.09]], P); for (let i = 0; i < 16; i++) { const q = i * Math.PI / 8; r.k(0.016, 0.08, 0.016, '#D9CDB4', Math.sin(q) * 0.352, 0, Math.cos(q) * 0.352, 0.006, [0, q, 0]); } r.b(0.085, P, 0, 0.35, 0); }, // kupluk
-    (r, a, b) => { bubut(r, [[0.315, 0], [0.325, 0.08], [0.4, 0.14], [0.41, 0.17], [0.36, 0.22], [0, 0.25]], '#F6F1E4'); bubut(r, [[0.32, 0], [0.332, 0.01], [0.334, 0.075], [0.32, 0.085]], '#22314F'); r.tambah(new THREE.SphereGeometry(0.27, 18, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#1C2233', 0, -0.015, 0.22, [0.2, 0, 0], [1, 0.14, 0.85]).b(0.05, EMAS, 0, 0.13, 0.36, [1, 1, 0.5]); }, // topi kapten
-];
-const kepala = (a, b, jenis, hewan) => (r) => {
-    r.bagian.push(kepalaHewan(hewan, a).scale(1.15, 1.15, 1.15).toNonIndexed());
-    const t = new Rakit(); TOPI[jenis % TOPI.length](t, a, b); const g = t.jadi(); g.scale(0.62, 0.62, 0.62); g.rotateX(-0.25); g.translate(0, 0.38, -0.06); r.bagian.push(g);
-};
-// Badan & anggota geraknya dari Blender (blender/orang.py); sendinya: pinggul, lutut, pundak, siku
-const jas = (a, b, hewan) => (r) => masuk(r, 'jaspelaut', a, b).bagian.push(ekorHewan(hewan, a).translate(0, 0.02, 0).toNonIndexed());
-const lenganAtas = (a) => (r) => masuk(r, 'lenganatas', a);
-const lenganBawah = (a, b) => (r) => masuk(r, 'lenganbawah', a, b);
-const paha = (r) => masuk(r, 'paha');
-const betis = (r) => masuk(r, 'betis');
+const kepala = (a, hewan) => (r) => { r.bagian.push(kepalaHewan(hewan, a).scale(1.15, 1.15, 1.15).toNonIndexed()); };
+// Badan & anggota geraknya dari Blender (blender/hewan.py); sendinya: pinggul, lutut, pundak, siku
+const jas = (a, b, hewan) => (r) => masukHewan(r, 'bajukapal', a, b).bagian.push(piyama(hewan, a).toNonIndexed());
+const lenganAtas = (a) => (r) => masukHewan(r, 'atas', a);
+const lenganBawah = (a, b) => (r) => masukHewan(r, 'bawah', a, b);
+const paha = (a) => (r) => masukHewan(r, 'paha', a);
+const betis = (a, b) => (r) => masukHewan(r, 'betis', a, b);
 const bilah = (r) => { const t = []; for (let i = 0; i <= 14; i++) { const y = i / 14; t.push([Math.sin(y * 13) * 0.018 * (1 - y * 0.6) + 0.032 * (1 - y), y * 0.42]); } for (let i = 14; i >= 0; i--) { const y = i / 14; t.push([Math.sin(y * 13) * 0.018 * (1 - y * 0.6) - 0.032 * (1 - y), y * 0.42]); } lempeng(r, t, 0.01, '#DCE6EF', 0, 0.05, -0.005); r.k(0.13, 0.024, 0.035, EMAS, 0, 0.03, 0, 0.01); bubut(r, [[0, -0.13], [0.026, -0.12], [0.03, -0.1], [0.018, -0.06], [0.024, 0], [0.018, 0.035], [0, 0.035]], TUA, 0, 0, 0, undefined, undefined, 12); };
 /** Cahaya "dipanggang" ke warna titik: buat tangan sendiri, biar bentuknya kebaca tapi nggak silau kena lentera */
 const panggang = (g) => { const n = g.attributes.normal, c = g.attributes.color, L = new THREE.Vector3(0.45, 0.65, 0.6).normalize(); for (let i = 0; i < n.count; i++) { const q = 0.42 + 0.62 * Math.max(0, n.getX(i) * L.x + n.getY(i) * L.y + n.getZ(i) * L.z); c.setXYZ(i, c.getX(i) * q, c.getY(i) * q * 0.94, c.getZ(i) * q * 0.86); } return g; };
@@ -432,16 +422,12 @@ export function buatKapal3D(kanvas, cfg, S) {
         const q = c.createRadialGradient(96, 96, 62, 96, 96, 92); q.addColorStop(0, 'rgba(10,14,30,0)'); q.addColorStop(1, 'rgba(10,14,30,.6)'); c.fillStyle = q; c.beginPath(); c.arc(96, 96, 91, 0, 7); c.fill();
         c.strokeStyle = 'rgba(255,255,255,.6)'; c.lineCap = 'round'; c.lineWidth = 9; c.beginPath(); c.arc(96, 96, 72, Math.PI * 1.08, Math.PI * 1.36); c.stroke(); c.lineWidth = 7; c.beginPath(); c.arc(96, 96, 72, Math.PI * 1.43, Math.PI * 1.47); c.stroke();
     }) });
-    Object.entries(S.status.orang).forEach(([id, o]) => hewanUntuk(cfg, id, o.warna[0]));
     const buatTokoh = (o, id) => {
-        const [warna, dua] = o.warna, hewan = hewanUntuk(cfg, id, o.warna[0]), g = new THREE.Group(), bdn = new THREE.Group(), kpl = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0 }); g.rotation.order = 'YXZ';
+        const [warna, dua] = o.warna, hewan = o.hewan, g = new THREE.Group(), bdn = new THREE.Group(), kpl = new THREE.Group(), mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.78, metalness: 0 }); g.rotation.order = 'YXZ';
         const m = (f, i) => { const q = new THREE.Mesh(rakit(f), mat); q.castShadow = q.receiveShadow = true; i.add(q); return q; }, sendi = (i, x, y, z) => { const q = new THREE.Group(); q.position.set(x, y, z); i.add(q); return q; };
-        m(jas(warna, dua, hewan), bdn); m(kepala(warna, dua, Object.keys(S.status.orang).indexOf(String(id)), hewan), kpl); kpl.position.set(0, 0.85, 0.01); bdn.add(kpl);
-        const kaki = [-1, 1].map((s) => { const a = sendi(bdn, s * 0.1, -0.03, 0), b = sendi(a, 0, -0.23, 0); m(paha, a); m(betis, b); return [a, b]; });
-        const tangan = [-1, 1].map((s) => { const a = sendi(bdn, s * 0.245, 0.35, 0), b = sendi(a, 0, -0.22, 0); m(lenganAtas(warna), a); m(lenganBawah(warna, dua, s), b); return [a, b, s]; });
-        // Ekor jas belah dua (ikut melambai) & tas selempang
-        const ekor = [-1, 1].map((s) => { const a = sendi(bdn, s * 0.095, -0.08, -0.15); m((r) => { lempeng(r, [[-0.09, 0.03], [0.09, 0.03], [0.115, -0.24], [0.05, -0.29], [-0.085, -0.25]].map(([x, y]) => [x * s, y]), 0.016, warna, 0, 0, 0); r.k(0.17, 0.03, 0.03, dua, 0.012 * s, -0.255, 0.008, 0.01, [0, 0, -0.12 * s]).b(0.016, EMAS, 0, -0.02, -0.012); }, a); return a; });
-        m((r) => { r.tambah(new THREE.TorusGeometry(0.29, 0.019, 6, 30), '#5C3B24', 0, 0.17, 0, [0, 0, 0], [0.62, 1, 1]); const g2 = r.bagian.at(-1); g2.rotateY(Math.PI / 2); g2.scale(0.86, 1, 1); g2.rotateZ(0.62); g2.translate(0.1, 0.03, 0); r.k(0.09, 0.17, 0.2, '#7A4E2C', 0.275, -0.13, 0, 0.03).k(0.1, 0.09, 0.21, '#5C3B24', 0.277, -0.035, 0, 0.025).k(0.02, 0.05, 0.04, EMAS, 0.33, -0.05, 0, 0.006); }, bdn);
+        m(jas(warna, dua, hewan), bdn); m(kepala(warna, hewan), kpl); kpl.position.set(0, 0.85, 0.01); bdn.add(kpl);
+        const kaki = [-1, 1].map((s) => { const a = sendi(bdn, s * 0.125, -0.03, 0), b = sendi(a, 0, -0.23, 0); m(paha(warna), a); m(betis(warna, dua), b); return [a, b]; });
+        const tangan = [-1, 1].map((s) => { const a = sendi(bdn, s * 0.27, 0.37, 0), b = sendi(a, 0, -0.22, 0); m(lenganAtas(warna), a); m(lenganBawah(warna, dua, s), b); return [a, b, s]; });
         const keris = m(bilah, tangan[1][1]); keris.position.set(0, -0.25, 0.03); keris.rotation.x = Math.PI / 2; keris.visible = false;
         const lukis = (img) => (c) => { c.save(); c.beginPath(); c.arc(96, 96, 90, 0, 7); c.fillStyle = warna; c.fill(); c.clip(); if (img) { const s = Math.min(img.width, img.height); c.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 6, 6, 180, 180); } else { huruf(c, 110); c.fillText(o.emoji || '🙂', 96, 104); } c.restore(); };
         const tm = tekstur(192, 192, lukis()), wajah = new THREE.Mesh(gWajah, new THREE.MeshBasicMaterial({ map: tm, transparent: true, toneMapped: false }));
@@ -451,16 +437,15 @@ export function buatKapal3D(kanvas, cfg, S) {
         const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: tekstur(384, 96, (c) => { huruf(c, 48); const w = Math.min(376, c.measureText(o.nama).width + 44); c.fillStyle = 'rgba(16,16,20,.78)'; c.beginPath(); c.roundRect(192 - w / 2, 12, w, 72, 36); c.fill(); c.fillStyle = o.teman ? '#FF8A8A' : '#FFFFFF'; c.fillText(o.nama, 192, 50, 330); }), transparent: true, depthWrite: false }));
         label.scale.set(1.1, 0.275, 1); label.position.y = 2.25; g.add(label);
         const by = new THREE.Mesh(gBayang, bayang); by.rotation.x = -Math.PI / 2; by.position.y = 0.025; g.add(by); g.add(bdn); scene.add(g);
-        return { g, bdn, kpl, mat, wajah, kaki, tangan, ekor, keris, label, by, langkah: Math.random() * 6, h: 0, jl: 0 };
+        return { g, bdn, kpl, mat, wajah, kaki, tangan, keris, label, by, langkah: Math.random() * 6, h: 0, jl: 0 };
     };
     /** Pose jalan / diam: jl 0 = diam, 1 = lari. Lutut & siku ikut nekuk, kepala melirik. */
     const pose = (q, id, lirik) => {
         const w = q.langkah, jl = q.jl, s = Math.sin(w), n = Math.sin(t * 2.2 + id);
         q.bdn.position.y = PINGGUL - 0.05 * jl * Math.abs(s) + (1 - jl) * n * 0.006; q.bdn.rotation.set(0.1 * jl, s * 0.13 * jl, 0);
         q.kaki.forEach(([a, b], i) => { const f = w + i * Math.PI; a.rotation.x = -Math.sin(f) * 0.68 * jl; b.rotation.x = Math.max(0.04, Math.cos(f)) * 1.05 * jl; });
-        q.tangan.forEach(([a, b, m], i) => { const f = w + i * Math.PI; a.rotation.set(Math.sin(f) * 0.62 * jl + (1 - jl) * n * 0.04, 0, m * (0.2 - 0.06 * jl + (1 - jl) * n * 0.02)); b.rotation.x = -(0.28 + 0.62 * jl + Math.sin(f) * -0.2 * jl); });
+        q.tangan.forEach(([a, b, m], i) => { const f = w + i * Math.PI; a.rotation.set(Math.sin(f) * 0.62 * jl + (1 - jl) * n * 0.04, 0, m * (0.27 - 0.06 * jl + (1 - jl) * n * 0.02)); b.rotation.x = -(0.28 + 0.62 * jl + Math.sin(f) * -0.2 * jl); });
         q.kpl.rotation.set(-0.08 * jl + (1 - jl) * Math.sin(t * 0.9 + id * 2) * 0.05, lirik - s * 0.08 * jl, (1 - jl) * Math.sin(t * 0.7 + id) * 0.04); q.bdn.scale.set(1, 1, 1);
-        q.ekor.forEach((a, i) => { a.rotation.x = 0.1 + jl * (0.42 + Math.sin(w * 2 + i) * 0.16) + (1 - jl) * n * 0.03; a.rotation.z = (i ? 1 : -1) * (0.04 + jl * 0.06); });
     };
     const mayat = {};
 
