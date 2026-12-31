@@ -1313,3 +1313,28 @@ html.layar-hp .nyawa-kurir { left: 14rem; bottom: .75rem; }
 html.layar-hp [x-ref="stik"] { bottom: .9rem; }
 html.layar-hp .bar-pulau { align-self: flex-start; margin-left: 14rem; } html.layar-hp .bar-pulau > div:first-of-type { width: 7rem; } html.layar-hp .bar-pulau > button { width: 5.4rem; }
 html.layar-hp .peta-troli { position: absolute; right: 9.5rem; top: 0; width: 6rem; }
+
+/* ================= Siapa Paling: papan tulis & polaroid ================= */
+.papan-paling { background: #1F5E50; }
+/* Lebar foto ikut sisa tinggi layar, biar semua orang kelihatan tanpa scroll */
+.kisi-paling { --lebar: max(5.6rem, calc((100dvh - 26rem) / var(--brs) - 3.2rem)); display: grid; grid-template-columns: repeat(var(--kol), minmax(0, 1fr)); gap: .5rem; max-width: min(48rem, calc(var(--lebar) * var(--kol) + 3rem)); margin-inline: auto; align-items: start; }
+.kisi-paling.buka { --lebar: max(5.6rem, calc((100dvh - 24.5rem) / var(--brs) - 5.7rem)); }
+@media (min-width: 640px) { .kisi-paling { gap: 1rem; } .kisi-paling.buka { row-gap: .5rem; } }
+.tumpuk-paling > * + * { margin-left: -.8rem; }
+.polaroid-paling { position: relative; display: block; min-width: 0; padding: .35rem .35rem .45rem; background: #FFFDF6; color: #1E1E1E; text-align: center; border-radius: .35rem; box-shadow: 0 3px 8px rgb(0 0 0 / .35); transform: rotate(var(--m, 0deg)); transition: transform .3s cubic-bezier(.2, 1.4, .4, 1), opacity .3s, filter .3s; }
+@media (min-width: 640px) { .polaroid-paling { padding: .55rem .55rem .7rem; } }
+.foto-paling { display: grid; place-items: center; aspect-ratio: 1; overflow: hidden; border-radius: .15rem; background: #E6DFCC; }
+button.polaroid-paling { width: 100%; cursor: pointer; animation: tempelPaling .4s cubic-bezier(.2, 1.4, .4, 1) backwards; animation-delay: calc(var(--i, 0) * 45ms); }
+button.polaroid-paling:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+@media (hover: hover) { button.polaroid-paling:hover:not(:disabled) { transform: rotate(0) translateY(-4px); } }
+.polaroid-paling.terpilih { transform: rotate(0) scale(1.06); box-shadow: 0 0 0 4px #8FE3B4, 0 8px 18px rgb(0 0 0 / .4); z-index: 1; }
+.polaroid-paling.redup { opacity: .55; filter: saturate(.5); }
+.polaroid-paling.juara { transform: rotate(-3deg) scale(1.1); box-shadow: 0 0 0 4px #FF8A73, 0 10px 22px rgb(0 0 0 / .45); z-index: 1; }
+.centang-paling, .hitung-paling { position: absolute; top: -.6rem; right: -.4rem; display: grid; place-items: center; min-width: 1.9rem; height: 1.9rem; padding: 0 .35rem; border-radius: 999px; border: 2px solid #1E1E1E; background: #8FE3B4; font-weight: 800; }
+.hitung-paling { background: #FF8A73; font-variant-numeric: tabular-nums; }
+.suara-paling { display: inline-flex; opacity: 0; transform: translateY(-1.6rem) scale(1.5); }
+.suara-paling.masuk { opacity: 1; transform: none; transition: transform .35s cubic-bezier(.2, 1.6, .4, 1), opacity .12s; }
+.vonis-paling { animation: vonisPaling .45s cubic-bezier(.2, 1.6, .4, 1); }
+@keyframes tempelPaling { from { opacity: 0; transform: rotate(calc(var(--m, 0deg) * 4)) scale(1.35); } }
+@keyframes vonisPaling { from { opacity: 0; transform: scale(.7); } }
+@media (prefers-reduced-motion: reduce) { button.polaroid-paling, .vonis-paling { animation: none; } .polaroid-paling, .suara-paling.masuk { transition: none; } }

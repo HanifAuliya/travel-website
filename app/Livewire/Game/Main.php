@@ -221,6 +221,41 @@ class Main extends Component
         }
     }
 
+    /** Host, Siapa Paling: jumlah pertanyaan sekali main. */
+    public function pilihRondePaling(int $ronde): void
+    {
+        $room = $this->room();
+        abort_unless($this->sayaHost($room), 403);
+        if ($room->jenis === 'paling') {
+            \App\Support\Game\Paling::pilihRonde($room, $ronde);
+        }
+    }
+
+    /** Siapa Paling: siapa pun boleh nitip pertanyaan sebelum main. Mengembalikan true kalau tersimpan. */
+    public function titipPaling(string $isi): bool
+    {
+        $room = $this->room();
+        $saya = $this->saya();
+        if (! $saya || $room->jenis !== 'paling' || $room->status === 'main') {
+            return false;
+        }
+        if ($pesan = \App\Support\Game\Paling::titip($room, $saya, $isi)) {
+            $this->dispatch('toast', pesan: $pesan);
+
+            return false;
+        }
+
+        return true;
+    }
+
+    public function hapusTitipan(int $id): void
+    {
+        $room = $this->room();
+        if (($saya = $this->saya()) && $room->jenis === 'paling') {
+            \App\Support\Game\Paling::hapusTitipan($room, $saya, $id);
+        }
+    }
+
     /** Host, Bola Gelinding: petualangan, lawan waktu, balapan, atau arena. */
     public function pilihModeBola(string $mode): void
     {

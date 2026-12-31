@@ -2983,6 +2983,98 @@ class GameKumpulTest extends TestCase
         }
     }
 
+    public function test_siapa_paling_alur_lengkap(): void
+    {
+        $P = \App\Support\Game\Paling::class;
+        $this->assertSame(count($P::SOAL), count(array_unique($P::SOAL)));
+        [$room, $o] = $this->room('paling', 5);
+        // titipan: awalan & tanda tanya dirapikan, dobel dan yang ke-6 ditolak, cuma pemiliknya yang bisa hapus
+        $this->assertNull($P::titip($room, $o[1], '  Siapa yang paling   sering minjem <b>charger</b>? '));
+        $this->assertNotNull($P::titip($room, $o[2], 'SERING minjem <b>charger</b>'));
+        $this->assertNotNull($P::titip($room, $o[2], 'siapa yang paling ?'));
+        foreach (range(1, 5) as $i) {
+            $this->assertNull($P::titip($room, $o[2], "lucu nomor $i"));
+        }
+        $this->assertNotNull($P::titip($room, $o[2], 'lucu nomor 6'));
+        $P::hapusTitipan($room, $o[1], 2);
+        $this->assertCount(6, $P::simpanan($room)['titipan']);
+        $P::hapusTitipan($room, $o[2], 2);
+        $this->assertCount(5, $P::simpanan($room)['titipan']);
+        // orang lain cuma lihat jumlahnya
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('5 pertanyaan titipan')->assertDontSee('<b>charger</b>');
+        $this->lihatSebagai($room, $o[1])->assertOk()->assertSee('sering minjem <b>charger</b>');
+        Livewire::test(Main::class, ['room' => $room])->call('pilihRondePaling', 6)->assertForbidden();
+        $this->assertTrue(Livewire::test(Main::class, ['room' => $room])->call('titipPaling', 'rajin nitip')->effects['returns'][0]);
+        $P::pilihRonde($room, 7);
+        $this->assertSame(10, $P::simpanan($room)['ronde']);
+        $P::pilihRonde($room, 6);
+
+        $this->assertNull($room->fresh()->mulai());
+        $room = $room->fresh();
+        $this->assertCount(6, $room->isi('soal'));
+        $this->assertCount(6, array_filter($room->isi('soal'), fn ($q) => $q['titipan']));
+        $this->assertSame([], $P::simpanan($room)['titipan']);
+        $this->assertNotNull($P::titip($room, $o[1], 'x') ?? 'jalan'); // lagi main: nggak kesimpan
+        $this->assertSame([], $P::simpanan($room)['titipan']);
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('Cara main Siapa Paling')->assertSee($room->isi('soal')[0]['t'])->assertSee('Obrolan room');
+
+        $id = array_map(fn ($p) => $p->id, $o);
+        $pilih = function (array $ke) use ($room, $o, $id) {
+            foreach ($ke as $i => $t) {
+                $room->fresh()->aksi($o[$i], 'pilih', $t === null ? null : ($id[$t] ?? $t));
+            }
+
+            return $room->fresh();
+        };
+        // orang yang nggak ada diabaikan, ganti pilihan boleh, terbanyak +1
+        $this->assertSame([], $pilih([999999])->isi('pilihan'));
+        $r = $pilih([0 => 1]);
+        $this->assertSame('pilih', $r->fase);
+        $this->lihatSebagai($r, $o[2])->assertOk()->assertSee('1/5');
+        $r = $pilih([0 => 3, 1 => 3, 2 => 3, 3 => 1, 4 => 1]);
+        $this->assertSame(['buka', 'terbanyak', [$id[3]]], [$r->fase, $r->isi('hasil')['sebab'], $r->isi('hasil')['terpilih']]);
+        $this->assertEquals([$id[0] => 1, $id[1] => 1, $id[2] => 1], $r->isi('hasil')['dapat']);
+        $this->lihatSebagai($r, $o[0])->assertOk()->assertSee("Yang paling itu… {$o[3]->nama}!");
+        // kompak +2
+        $r->lanjut();
+        $r = $pilih([4, 4, 4, 4, 4]);
+        $this->assertSame('kompak', $r->isi('hasil')['sebab']);
+        $this->assertSame(3, $r->isi('poin')[$id[0]]);
+        // seri: dua-duanya kepilih
+        $r->lanjut();
+        $r = $pilih([0, 0, 1, 1, 2]);
+        $this->assertEqualsCanonicalizing([$id[0], $id[1]], $r->isi('hasil')['terpilih']);
+        $this->assertArrayNotHasKey($id[4], $r->isi('hasil')['dapat']);
+        // semua beda: nggak ada yang dapat
+        $r->lanjut();
+        $this->assertSame('pecah', $pilih([0, 1, 2, 3, 4])->isi('hasil')['sebab']);
+        // waktu habis dengan yang belum milih, dan nggak ada yang milih sama sekali
+        $r->fresh()->lanjut();
+        $pilih([0 => 2, 1 => 2]);
+        $this->travel(26)->seconds();
+        $room->fresh()->periksa();
+        $r = $room->fresh();
+        $this->assertSame(['terbanyak', [$id[2], $id[3], $id[4]]], [$r->isi('hasil')['sebab'], $r->isi('hasil')['diam']]);
+        $this->travel(14)->seconds();
+        $r->periksa();
+        $this->assertSame(6, $room->fresh()->ronde);
+        $room->fresh()->lanjut();
+        $this->assertSame('kosong', $room->fresh()->isi('hasil')['sebab']);
+        $this->lihatSebagai($room->fresh(), $o[0])->assertOk()->assertSee('Lihat gelar kalian');
+        $room->fresh()->lanjut();
+        $r = $room->fresh();
+        $this->assertSame('selesai', $r->status);
+        $this->assertEqualsCanonicalizing([$id[0], $id[1]], $r->isi('pemenang_ids'));
+        $this->lihatSebagai($r, $o[0])->assertOk()->assertSee('menang!')->assertSee('Gelar kalian hari ini')->assertSee('Paling ' . $r->isi('riwayat')[1]['t']);
+
+        // main lagi: semua dari daftar bawaan dan nggak ngulang
+        $this->assertNull($r->mulai());
+        $satu = array_column($room->fresh()->isi('soal'), 't');
+        $room->fresh()->update(['status' => 'selesai']);
+        $room->fresh()->mulai();
+        $this->assertSame([], array_intersect($satu, array_column($room->fresh()->isi('soal'), 't')));
+    }
+
     public function test_mayoritas_kalah_alur_lengkap(): void
     {
         [$room, $o] = $this->room('minoritas', 5);
