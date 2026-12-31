@@ -1168,7 +1168,7 @@ class GameKumpulTest extends TestCase
         $this->travel($J::JEDA_AUTO + 1)->seconds();
         $room->fresh()->periksa();
         $room = $room->fresh();
-        $this->assertNotSame(0, $room->isi('posisi')[$a->id]);
+        // Posisinya nggak dicek: kartu "Naik ojek ke MULAI" bisa bikin dia balik ke kotak 0
         $this->assertSame('auto', collect($room->isi('riwayat'))->firstWhere('jenis', 'lempar')['sebab']);
         // Kalau dapat tawaran beli dengan duit banyak → dibeli sendiri, giliran lanjut
         if ($room->isi('tahap') === 'tawar') {
