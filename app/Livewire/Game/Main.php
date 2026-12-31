@@ -211,6 +211,16 @@ class Main extends Component
         }
     }
 
+    /** Host, Pulau Pasang: main sendiri/berdua dan jumlah bot. */
+    public function pilihPulau(string $apa, string $nilai): void
+    {
+        $room = $this->room();
+        abort_unless($this->sayaHost($room), 403);
+        if ($room->status !== 'main' && $room->jenis === 'pulau') {
+            \App\Support\Game\Pulau::pilih($room, $apa, $nilai);
+        }
+    }
+
     /** Host, Bola Gelinding: petualangan, lawan waktu, balapan, atau arena. */
     public function pilihModeBola(string $mode): void
     {

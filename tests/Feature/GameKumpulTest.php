@@ -3442,6 +3442,114 @@ class GameKumpulTest extends TestCase
         $this->assertSame([$b->id], $room->refresh()->isi('pemenang_ids'));
     }
 
+    public function test_pulau_alur_lengkap(): void
+    {
+        $U = \App\Support\Game\Pulau::class;
+        [$room, $orang] = $this->room('pulau', 3);
+        $U::pilih($room, 'bot', '0');
+        $U::pilih($room, 'mode', 'ngawur');
+        $this->assertSame(['mode' => 'solo', 'bot' => 0], collect($U::pilihan($room->fresh()))->sortKeysDesc()->all());
+        $room->fresh()->mulai();
+        $room->refresh();
+        [$a, $b, $c] = $orang;
+        $info = fn () => $U::info($room->id);
+        $this->assertCount(3, $info()['ids']);
+        $this->assertCount(count($U::titik()), $info()['barang']);
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('Cara main Pulau Pasang');
+        $this->postJson('/game/pulau/gerak', ['t' => 'ngawur'])->assertForbidden();
+        $set = fn (array $isi) => $U::gudang()->put("pulau:info:{$room->id}", $isi + ['hijau' => microtime(true) - 30, 'detak' => microtime(true) - 0.5] + $info(), 999);
+        $kirim = fn (GamePemain $p, array $di, array $aksi = [], array $isi = []) => $this->postJson('/game/pulau/gerak', $isi + ['t' => $U::token($room, $p->id), 'p' => [$di[0], $di[1], $di[2], 0, 0, 0, 0, 0, 0, 0, microtime(true), []], 'aksi' => $aksi])->assertOk()->json();
+        $kirim($a, [0, 5, 0]);
+        $kirim($b, [10, 5, 0]);
+        $kirim($c, [0, 5, 40]);
+
+        // barang: harus dekat, dua senjata maksimal, yang ketiga menukar
+        $set(['barang' => [['jagung', 1, 5, 0], ['jitu', 1, 5, 1], ['busa', 0, 5, 1], ['teh', 0, 5, 0], ['helm', 30, 5, 0]], 'bv' => 5]);
+        $r = $kirim($a, [0, 5, 0], [[$a->id, 'ambil', 0, 0], [$a->id, 'ambil', 1, 0], [$a->id, 'ambil', 2, 1], [$a->id, 'ambil', 3, 0], [$a->id, 'ambil', 4, 0], [$b->id, 'ambil', 3, 0]]);
+        $this->assertSame([['jagung', 'busa'], 1, 0], $r['aku']);
+        $this->assertSame(['helm', 'jitu'], array_values(array_column($r['bg'], 0)));
+        $this->assertNull($kirim($a, [0, 5, 0], [], ['bv' => $r['bv']])['bg']);
+
+        // tembakan: harus punya senjatanya, jaraknya masuk akal, dan nggak lebih cepat dari jedanya
+        $this->assertEquals(100, $kirim($a, [0, 5, 0], [[$a->id, 'kena', $b->id, 'semangka', 1, 0]])['h'][$b->id]);
+        $this->assertEquals(92, $kirim($a, [0, 5, 0], [[$a->id, 'kena', $b->id, 'jagung', 1, 0]])['h'][$b->id]);
+        $this->assertEquals(80, $kirim($a, [0, 5, 0], [[$a->id, 'kena', $b->id, 'jagung', 1, 1]])['h'][$b->id]);
+        $set(['laju' => [], 'hp' => [$b->id => 1000] + $info()['hp']]);
+        $kirim($a, [0, 5, 0], array_fill(0, 40, [$a->id, 'kena', $b->id, 'jagung', 1, 1]));
+        $this->assertGreaterThan(780, $info()['hp'][$b->id], 'nembak secepat kilat harus ditolak');
+        $kirim($c, [70, 5, 0]);
+        $this->assertEquals(100, $kirim($a, [0, 5, 0], [[$a->id, 'kena', $c->id, 'busa', 1, 1]])['h'][$c->id]);
+        // helm nahan sebagian, es teh nambah darah
+        $set(['laju' => [], 'helm' => [$b->id => 50] + $info()['helm'], 'hp' => [$a->id => 40, $b->id => 50, $c->id => 100]]);
+        $r = $kirim($a, [0, 5, 0], [[$a->id, 'kena', $b->id, 'busa', 1, 0], [$a->id, 'minum']]);
+        $this->assertEquals([44, 41, 85, 0], [$r['h'][$b->id], $r['hl'][$b->id], $r['h'][$a->id], $r['aku'][1]]);
+
+        // gugur: barangnya jatuh, yang ngalahin dicatat, lalu jadi camar yang bisa ngasih kado sekali
+        $set(['laju' => [], 'helm' => array_fill_keys($info()['ids'], 0), 'hp' => [$b->id => 5] + $info()['hp'], 'senjata' => [$b->id => ['jitu', null]] + $info()['senjata'], 'barang' => []]);
+        $r = $kirim($a, [0, 5, 0], [[$a->id, 'kena', $b->id, 'busa', 1, 0]]);
+        $this->assertSame([[$b->id, $a->id, 'busa']], $r['mt']);
+        $this->assertSame(1, $r['bn']);
+        $this->assertSame(['jitu'], array_values(array_column($info()['barang'], 0)));
+        $r = $kirim($b, [0, 5, 0], [[$b->id, 'suplai', $a->id], [$b->id, 'suplai', $a->id]]);
+        $this->assertSame(1, $r['cm']);
+        $this->assertSame(['jitu', 'suplai'], array_values(array_column($info()['barang'], 0)));
+
+        // air pasang cuma melukai yang kerendam
+        $set(['hijau' => microtime(true) - 130]);
+        $kirim($c, [0, 2.0, 40]);
+        $set(['hijau' => microtime(true) - 130, 'hp' => [$a->id => 85, $b->id => 0, $c->id => 100]]);
+        $r = $kirim($a, [0, 5, 0]);
+        $this->assertEquals(85, $r['h'][$a->id]);
+        $this->assertLessThan(100, $r['h'][$c->id]);
+        $set(['hijau' => microtime(true) - 130, 'hp' => [$a->id => 85, $b->id => 0, $c->id => 1]]);
+        $this->assertSame($info()['tim'][$a->id], $kirim($a, [0, 5, 0])['usai']);
+        $room->refresh()->periksa();
+        $this->assertSame('hasil', $room->refresh()->fase);
+        $this->assertSame([$a->id, $c->id, $b->id], $room->isi('hasil')['urut']);
+        $this->travel(9)->seconds();
+        $room->refresh()->periksa();
+        $this->assertSame([$a->id], $room->refresh()->isi('pemenang_ids'));
+        $this->lihatSebagai($room, $a)->assertOk()->assertSee('menang!');
+    }
+
+    public function test_pulau_bot_dalang_dan_tim(): void
+    {
+        $U = \App\Support\Game\Pulau::class;
+        [$room, $orang] = $this->room('pulau', 2);
+        $U::pilih($room, 'mode', 'tim');
+        $room->fresh()->mulai();
+        $room->refresh();
+        [$a, $b] = $orang;
+        $info = fn () => $U::info($room->id);
+        $this->assertCount(6, $info()['ids']);
+        $this->assertSame([2, 2, 2], array_values(array_count_values($info()['tim'])));
+        $set = fn (array $isi) => $U::gudang()->put("pulau:info:{$room->id}", $isi + ['hijau' => microtime(true) - 30, 'detak' => microtime(true) - 0.5] + $info(), 999);
+        $kirim = fn (GamePemain $p, array $isi = [], array $ekor = []) => $this->postJson('/game/pulau/gerak', $isi + ['t' => $U::token($room, $p->id), 'p' => [0, 5, 0, 0, 0, 0, 0, 0, 0, 0, microtime(true), [], ...$ekor]])->assertOk()->json();
+        $tim = [$a->id => 0, $b->id => 0, -1 => 1, -2 => 1, -3 => 2, -4 => 2];
+        $set(['dalang' => $a->id, 'tim' => $tim, 'senjata' => [$a->id => ['jitu', null], -1 => ['jitu', null]] + $info()['senjata']]);
+        $kirim($a);
+        $kirim($b);
+        $bot = [-1 => [3, 5, 0, 0, 0, 0, 0, 0, 0, 1, microtime(true), []]];
+        $r = $kirim($a, ['b' => $bot, 'aksi' => [[-1, 'kena', $a->id, 'jitu', 1, 0], [$a->id, 'kena', $b->id, 'jitu', 1, 0]]]);
+        $this->assertTrue($r['d']);
+        $this->assertEquals([100 - 60 * $U::BOT_LEMBUT, 100], [$r['h'][$a->id], $r['h'][$b->id]]); // teman setim nggak bisa ditembak
+        // yang bukan dalang nggak bisa nyuruh bot
+        $set(['laju' => []]);
+        $r = $kirim($b, ['b' => [-1 => [40, 5, 0, 0, 0, 0, 0, 0, 0, 1, microtime(true), []]], 'aksi' => [[-1, 'kena', $b->id, 'jitu', 1, 0]]]);
+        $this->assertEquals([100, 3], [$r['h'][$b->id], $r['s'][-1][0]]);
+        // layar dalang ditinggal → pindah ke yang lain
+        $kirim($a, [], [1]);
+        $set([]);
+        $this->assertTrue($kirim($b)['d']);
+        // dua orang asli gugur: selesai, bot yang menang nggak masuk klasemen
+        $set(['hp' => [$a->id => 0, $b->id => 0] + $info()['hp'], 'mati' => [[$a->id, -1, 'jitu'], [$b->id, -1, 'jitu']]]);
+        $this->assertNotNull($kirim($b)['usai']);
+        $room->refresh()->periksa();
+        $this->travel(9)->seconds();
+        $room->refresh()->periksa();
+        $this->assertSame(['selesai', []], [$room->refresh()->status, $room->isi('pemenang_ids')]);
+    }
+
     public function test_genset_alur_lengkap(): void
     {
         $U = \App\Support\Game\Genset::class;
@@ -4011,7 +4119,7 @@ class GameKumpulTest extends TestCase
     /** Jalur ringan di public/index.php: hasilnya harus sama dengan rute biasa, tanpa menyalakan Laravel penuh */
     public function test_jalur_ringan_gerak(): void
     {
-        foreach (['genset' => 403, 'umpet' => 403, 'arena' => 403, 'ngawur' => 404] as $game => $kode) {
+        foreach (['pulau' => 403, 'genset' => 403, 'umpet' => 403, 'arena' => 403, 'ngawur' => 404] as $game => $kode) {
             $kode === 404 ?: $this->assertFileExists(app_path('Http/Controllers/' . ucfirst($game) . 'GerakController.php'));
             $skrip = '$_SERVER["REQUEST_METHOD"]="POST";$_SERVER["REQUEST_URI"]="/game/' . $game . '/gerak";$_SERVER["HTTP_ACCEPT"]="application/json";$_POST=["t"=>"x"];require "public/index.php";echo "|",http_response_code(),"|",class_exists("Livewire\\\\Livewire",false)?"penuh":"ringan";';
             $keluar = \Illuminate\Support\Facades\Process::path(base_path())->run([PHP_BINARY, '-r', $skrip])->output();

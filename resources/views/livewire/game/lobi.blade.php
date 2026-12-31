@@ -21,6 +21,7 @@
         'pindahan' => ['bg-[#7A5AF8] text-white', 'text-white/90'],
         'dapur' => ['bg-[#FF7A3D] text-white', 'text-white/90'],
         'bola' => ['bg-[#1F7FBF] text-white', 'text-white/90'],
+        'pulau' => ['bg-[#1E8FA8] text-white', 'text-white/90'],
         'genset' => ['bg-[#7E211C] text-white', 'text-white/90'],
         'senter' => ['bg-[#3B3A78] text-white', 'text-white/90'],
         'runtuh' => ['bg-[#C2416B] text-white', 'text-white/90'],

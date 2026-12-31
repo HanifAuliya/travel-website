@@ -1311,4 +1311,5 @@ html.layar-hp .kiri-kurir { display: grid; grid-template-columns: auto auto; jus
 html.layar-hp .kiri-kurir > * { margin-block: 0; grid-column: 2; } html.layar-hp .kiri-kurir > button { grid-column: 1; grid-row: 1 / 10; align-self: start; }
 html.layar-hp .nyawa-kurir { left: 14rem; bottom: .75rem; }
 html.layar-hp [x-ref="stik"] { bottom: .9rem; }
+html.layar-hp .bar-pulau { align-self: flex-start; margin-left: 14rem; } html.layar-hp .bar-pulau > div:first-of-type { width: 7rem; } html.layar-hp .bar-pulau > button { width: 5.4rem; }
 html.layar-hp .peta-troli { position: absolute; right: 9.5rem; top: 0; width: 6rem; }
