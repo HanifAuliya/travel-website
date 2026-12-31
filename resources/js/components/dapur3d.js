@@ -418,6 +418,7 @@ export function buatDunia(kanvas, cfg, hook) {
         const q = b[i], tadi = b[i - 1];
         let { x, z, a, g } = q;
         if (tadi && jam < q.t) { const f = jepit((jam - tadi.t) / Math.max(0.001, q.t - tadi.t), 0, 1); x = tadi.x + (q.x - tadi.x) * f; z = tadi.z + (q.z - tadi.z) * f; a = tadi.a + selisihSudut(q.a, tadi.a) * f; g = tadi.g || q.g; }
+        if (g === 1) [x, z] = dorong(x, z); // jangan motong sudut tembok
         const f = Math.hypot(x - o.x, z - o.z) > 3 ? 1 : 0.35;
         o.x += (x - o.x) * f; o.z += (z - o.z) * f; o.a += selisihSudut(a, o.a) * f; o.jalan = g;
         if (g === 4 && ! o.kerja) o.kerja = 0.28;

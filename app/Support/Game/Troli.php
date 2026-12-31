@@ -61,7 +61,7 @@ class Troli extends Aturan
     /** Ubah keadaan bareng di dalam kunci. $f menerima info & mengembalikan info baru (atau null = biarkan). */
     private static function ubah(int $room, callable $f): array
     {
-        return self::gudang()->lock("troli:kunci:$room", 5)->block(3, function () use ($room, $f) {
+        return self::gudang()->lock("troli:kunci:$room", 5)->betweenBlockedAttemptsSleepFor(8)->block(3, function () use ($room, $f) {
             $info = self::info($room);
             if ($info && $baru = $f($info)) {
                 self::gudang()->put("troli:info:$room", $info = $baru, now()->addHours(3));

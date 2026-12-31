@@ -119,7 +119,7 @@ class Dapur extends Aturan
     /** Ubah isi dapur satu-satu (terkunci). $f menerima keadaan by reference; return false = nggak ada yang berubah. */
     private static function ubah(int $room, Closure $f): ?array
     {
-        return self::gudang()->lock("dapur:kunci:$room", 5)->block(3, function () use ($room, $f) {
+        return self::gudang()->lock("dapur:kunci:$room", 5)->betweenBlockedAttemptsSleepFor(8)->block(3, function () use ($room, $f) {
             $s = self::keadaan($room);
             if (! $s) {
                 return null;

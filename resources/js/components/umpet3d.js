@@ -444,6 +444,7 @@ export function buatDunia(kanvas, cfg, hook) {
             a = tadi.a + selisihSudut(kini.a, tadi.a) * f;
             g = tadi.g || kini.g;
         }
+        if (g) [x, z] = dorong(x, z, 0.2); // jangan motong sudut tembok
         const f = Math.hypot(x - o.x, z - o.z) > 3 ? 1 : 0.35;
         o.x += (x - o.x) * f; o.z += (z - o.z) * f; o.a += selisihSudut(a, o.a) * f; o.jalan = g;
     };

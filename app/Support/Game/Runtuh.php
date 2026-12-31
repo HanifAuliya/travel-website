@@ -62,7 +62,7 @@ class Runtuh extends Aturan
 
     private static function ubah(int $room, callable $f): array
     {
-        return self::gudang()->lock("runtuh:kunci:$room", 5)->block(3, function () use ($room, $f) {
+        return self::gudang()->lock("runtuh:kunci:$room", 5)->betweenBlockedAttemptsSleepFor(8)->block(3, function () use ($room, $f) {
             $info = self::info($room);
             if ($info && $baru = $f($info)) {
                 self::gudang()->put("runtuh:info:$room", $info = $baru, now()->addHours(2));

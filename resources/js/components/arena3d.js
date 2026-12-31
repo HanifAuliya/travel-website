@@ -221,7 +221,7 @@ export function buatDunia(kanvas, cfg, hook) {
             const q = b[i], p = b[i - 1], f = p ? jepit((jam - p.t) / Math.max(0.001, q.t - p.t), 0, 1) : 1;
             // Kabar terbarunya belum datang: teruskan arah larinya sebentar, jangan berhenti mendadak
             const lebih = p && q.g && i === b.length - 1 ? jepit(jam - q.t, 0, 0.22) / Math.max(0.08, q.t - p.t) : 0;
-            const x = p ? campur(p.x, q.x, f + lebih) : q.x, z = p ? campur(p.z, q.z, f + lebih) : q.z, h = Math.hypot(x - o.x, z - o.z) > 4 ? 1 : 1 - Math.exp(-dt * 24);
+            let x = p ? campur(p.x, q.x, f + lebih) : q.x, z = p ? campur(p.z, q.z, f + lebih) : q.z; if (q.g) { const n = lebih ? 4 : 0, dx = x - q.x, dz = z - q.z; if (n) { x = q.x; z = q.z; for (let i = 0; i < n; i++) [x, z] = dorong(x + dx / n, z + dz / n); } else [x, z] = dorong(x, z); } /* tebakannya jangan nembus tembok */ const h = Math.hypot(x - o.x, z - o.z) > 4 ? 1 : 1 - Math.exp(-dt * 24);
             o.x += (x - o.x) * h; o.z += (z - o.z) * h; o.a += selisihSudut(q.a, o.a) * h; o.jalan = q.g;
         } else if (o === me) main.atur?.(o, A.kini());
         const lari = o.jalan > 0, rb = o.rebah;

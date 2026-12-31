@@ -386,7 +386,7 @@ export function buatDunia(kanvas, cfg, hook) {
             let i = b.length - 1;
             while (i > 0 && b[i - 1].t > jam) i--;
             const q = b[i], p = b[i - 1], f = p ? jepit((jam - p.t) / Math.max(0.001, q.t - p.t), 0, 1) : 1;
-            const x = p ? campur(p.x, q.x, f) : q.x, z = p ? campur(p.z, q.z, f) : q.z, h = Math.hypot(x - o.x, z - o.z) > 4 ? 1 : 0.3;
+            let x = p ? campur(p.x, q.x, f) : q.x, z = p ? campur(p.z, q.z, f) : q.z; if (q.g === 1 && o.tim === cfg.tim) [x, z] = dorong(x, z); const h = Math.hypot(x - o.x, z - o.z) > 4 ? 1 : 0.3;
             o.x += (x - o.x) * h; o.z += (z - o.z) * h; o.a += selisihSudut(q.a, o.a) * h; o.jalan = q.g;
         }
         o.y += (tinggi(o.x, o.z) - o.y) * (1 - Math.exp(-dt * 16));

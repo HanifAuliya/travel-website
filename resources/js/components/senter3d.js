@@ -59,7 +59,7 @@ export function buatSenter3D(kanvas, cfg, S) {
         jatuh = h.j; tolong = h.tl; kebal = h.kb; muncul = h.b; nyawa = h.h; if (h.usai && ! usai) { usai = h.usai; tUsai = jam(); if (usai !== 'hantu') sembur(han.x, 1, han.z, '#F4F6FF', 40, 6, 6, 1); S.tamat(usai); }
         for (const id in orang) { const q = orang[id], p = h.s[id]; if (q === me) continue; if (! p) { q.ada = false; continue; } if (q.wk === p[6]) continue; const lama = q.ada && Math.hypot(q.x - p[0], q.z - p[1]) < 9; q.p = p; q.wk = p[6]; q.s = p[5]; q.ada = true; const [ox, oz, oa] = [q.x, q.z, q.a]; tebak(q); if (lama) { q.ex = ox - q.tx; q.ez = oz - q.tz; q.ea = sudut(oa - q.ta); } else q.ex = q.ez = q.ea = 0; }
     }
-    const bantu = { x: 0, z: 0 }, tebak = (q) => { const [x, z, a, vx, vz] = q.p, u = jepit(jam() - q.wk, 0, 0.3); bantu.x = x + vx * u; bantu.z = z + vz * u; tabrak(bantu, 0.3, q.hantu); q.tx = bantu.x; q.tz = bantu.z; q.ta = a; q.vx = vx; q.vz = vz; };
+    const bantu = { x: 0, z: 0 }, tebak = (q) => { const [x, z, a, vx, vz] = q.p, u = jepit(jam() - q.wk, 0, 0.3); bantu.x = x; bantu.z = z; for (let i = 0; i < 5; i++) { bantu.x += (vx * u) / 5; bantu.z += (vz * u) / 5; tabrak(bantu, 0.3, q.hantu); } q.tx = bantu.x; q.tz = bantu.z; q.ta = a; q.vx = vx; q.vz = vz; };
     setTimeout(kirim, 60);
 
     // ---------------------------------------------------------------- badan sendiri
