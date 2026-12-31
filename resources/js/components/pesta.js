@@ -1,12 +1,8 @@
 // Malam Tahun Baru: tombol, panel, piano di layar. Dunianya di pesta3d.js.
 import { jamTeks, jamWita } from './pesta-jam';
+import { bacaNot, dariTombol, hitam, HURUF, LAGU, urutPutih } from './pesta-piano';
 
-const TUTS = 'awsedftgyhujkolp', HITAM = [1, 3, 6, 8, 10], NAMA = ['Do', '', 'Re', '', 'Mi', 'Fa', '', 'Sol', '', 'La', '', 'Si'];
-const LAGU = {
-    'Auld Lang Syne': [0, 5, 5, 5, 9, 7, 5, 7, 9, 5, 5, 9, 12, 14, 14, 12, 9, 9, 5, 7, 5, 7, 9, 5, 2, 2, 0, 5],
-    'Bintang Kecil (Twinkle)': [0, 0, 7, 7, 9, 9, 7, 5, 5, 4, 4, 2, 2, 0, 7, 7, 5, 5, 4, 4, 2, 7, 7, 5, 5, 4, 4, 2, 0, 0, 7, 7, 9, 9, 7, 5, 5, 4, 4, 2, 2, 0],
-    'Ode to Joy': [4, 4, 5, 7, 7, 5, 4, 2, 0, 0, 2, 4, 4, 2, 2, 4, 4, 5, 7, 7, 5, 4, 2, 0, 0, 2, 4, 2, 0, 0],
-};
+const TAMPAK = 15; // tuts putih yang kelihatan sekaligus di HP
 export default function pesta(cfg) {
     let D = null, aku, tPesan, detak, papanLama = cfg.papan, kotakStik = null, selesai = false; const tahan = {}, kunciCara = 'pesta-cara', S = { input: { x: 0, y: 0 }, tahan: false, foto: false };
     const arah = () => { S.input.x = (tahan.d || tahan.arrowright ? 1 : 0) - (tahan.a || tahan.arrowleft ? 1 : 0); S.input.y = (tahan.s || tahan.arrowdown ? 1 : 0) - (tahan.w || tahan.arrowup ? 1 : 0); };
@@ -14,14 +10,14 @@ export default function pesta(cfg) {
     const tekan = (e) => {
         if (! D) return; const k = e.key.toLowerCase(), turun = e.type === 'keydown'; if (k === 'escape' && turun && (aku.panel || aku.foto)) { aku.foto ? aku.modeFoto(false) : aku.tutup(); return; }
         if (e.target.closest?.('input, textarea, [contenteditable]') || turun && (e.ctrlKey || e.metaKey || e.altKey)) return;
-        if (aku.panel === 'piano') { const n = TUTS.indexOf(k); if (n >= 0) { if (turun && ! e.repeat) aku.main(n); e.preventDefault(); } return; }
+        if (aku.panel === 'piano') { const n = dariTombol(e); if (n !== null || k === ' ') e.preventDefault(); if (n !== null && turun && ! e.repeat) aku.main(n); return; }
         if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { if (k.startsWith('arrow')) e.preventDefault(); tahan[k] = turun; arah(); return; } if (k === ' ') e.preventDefault(); if (! turun || e.repeat) return;
         if (aku.panel === 'cara') { if (['enter', 'h', ' '].includes(k)) aku.tutup(); return; } if (aku.panel && ! (aku.panel === 'api' && k === 'f')) return;
         if (k === ' ') D.loncat(); else if (k === 'e') D.pakai(); else if (k === 'f') aku.luncur(); else if (k === 'l') aku.buka('lampion'); else if (k === 'g') D.tetes(); else if (k === 'c') aku.modeFoto(! aku.foto); else if (k === 'h') aku.buka('cara'); else if ('1234'.includes(k)) D.joget(Number(k));
     };
     return {
         muat: true, gagal: false, sentuh: window.matchMedia('(pointer: coarse)').matches, h: { sisa: 1e9, tampil: false, ulang: false, dekat: '', k: 0, tetes: false, joget: 0, di: [], jam: '', puncak: '' }, aturM: 0, pesanJam: '', kirimJam: false, pesan: '', nada: 'info', panel: null, terkunci: false, putus: false, stik: { x: 0, y: 0 }, rayakan: false, bisu: localStorage.getItem('pesta-bisu') === '1',
-        harapan: cfg.harapan, tulisan: '', kirimTulis: false, pesanPapan: '', yakinHapus: null, isiLampion: '', bentuk: 0, warna: 0, nyala: {}, lagu: '', langkah: 0, foto: false, hitungFoto: 0, blitz: false, joget: false, daftarLagu: Object.keys(LAGU),
+        harapan: cfg.harapan, tulisan: '', kirimTulis: false, pesanPapan: '', yakinHapus: null, isiLampion: '', bentuk: 0, warna: 0, nyala: {}, lagu: '', langkah: 0, not: [], kena: {}, oktaf: 14, tempelNot: false, notKu: localStorage.getItem('pesta-not') ?? '', foto: false, hitungFoto: 0, blitz: false, joget: false, daftarLagu: Object.keys(LAGU),
         async init() {
             aku = this; if (! localStorage.getItem(kunciCara)) this.buka('cara');
             Object.assign(S, { pesan: (t, n) => this.beri(t, n), terkunci: (y) => (this.terkunci = y), sambung: (y) => (this.putus = ! y), hud: (h) => (this.h = h), buka: (p) => (p ? this.buka(p) : (this.panel = null, S.tahan = false)), nada: (n, w) => { this.nyala[n] = w; setTimeout(() => delete this.nyala[n], 260); },
@@ -44,8 +40,15 @@ export default function pesta(cfg) {
         async tempel() { if (this.kirimTulis || this.tulisan.trim().length < 2) return; this.kirimTulis = true; this.pesanPapan = ''; const g = await this.$wire.tulisHarapan(this.tulisan).catch(() => 'Gagal terkirim, coba lagi ya.'); this.kirimTulis = false; if (g) this.pesanPapan = g; else { this.tulisan = ''; this.pesanPapan = 'Sudah ditempel 🤍'; this.baca(); } },
         async hapus(id) { if (this.yakinHapus !== id) { this.yakinHapus = id; return; } this.yakinHapus = null; await this.$wire.hapusHarapan(id); this.baca(); },
         // piano
-        hitam: (n) => HITAM.includes(n % 12), huruf: (n) => (TUTS[n] ?? '').toUpperCase(), namaNada: (n) => NAMA[n % 12], kiri: (n) => ([0, 0, 1, 1, 2, 3, 3, 4, 4, 5, 5, 6][n % 12] + Math.floor(n / 12) * 7 + (HITAM.includes(n % 12) ? 1 : 0)) / 14 * 100,
-        main(n) { D?.nada(n); const l = LAGU[this.lagu]; if (l && n === l[this.langkah]) { this.langkah++; if (this.langkah >= l.length) { this.langkah = 0; this.beri('Wah, lagunya selesai! 👏', 'bagus'); } } }, giliran(n) { return this.lagu && LAGU[this.lagu][this.langkah] === n; }, pilihLagu(l) { this.lagu = this.lagu === l ? '' : l; this.langkah = 0; },
+        hitam, huruf: (n) => HURUF[n], kiri: (n) => ((urutPutih(n) + (hitam(n) ? 1 : 0)) / 36) * 100,
+        // Di HP jari nggak sampai: cukup pencet nada teratasnya, chord-nya ikut bunyi. Di laptop semua hurufnya dipencet, urutannya bebas.
+        main(n) { const L = this.not[this.langkah]; if (! L) return D?.nada(n); if (this.sentuh && n === Math.max(...L.n)) { L.n.forEach((x) => D?.nada(x)); return this.maju(); } D?.nada(n); if (! this.sentuh && L.n.includes(n)) { this.kena[n] = true; if (L.n.every((x) => this.kena[x])) this.maju(); } },
+        maju() { this.kena = {}; this.langkah++; if (this.langkah >= this.not.length) { this.langkah = 0; this.beri('Wah, lagunya selesai! 👏', 'bagus'); } this.susul(); },
+        giliran(n) { const L = this.not[this.langkah]; return !! L && (this.sentuh ? n === Math.max(...L.n) : L.n.includes(n) && ! this.kena[n]); },
+        susul() { const L = this.not[this.langkah]; if (! L) return; const u = urutPutih(Math.max(...L.n)); if (u < this.oktaf || u > this.oktaf + TAMPAK - 2) this.oktaf = Math.max(0, Math.min(36 - TAMPAK, u - 7)); },
+        geserPiano(d) { this.oktaf = Math.max(0, Math.min(36 - TAMPAK, this.oktaf + d * 7)); }, barisNot() { const a = Math.max(0, this.langkah - 3); return this.not.slice(a, a + 26).map((x, i) => ({ t: x.t, i: a + i })); },
+        pasangLagu(l, teks) { this.lagu = l; this.not = l ? bacaNot(teks) : []; this.langkah = 0; this.kena = {}; this.susul(); }, pilihLagu(l) { this.tempelNot = false; this.pasangLagu(this.lagu === l ? '' : l, LAGU[l]); },
+        pakaiNot() { if (! bacaNot(this.notKu).length) return this.beri('Notnya belum kebaca. Contoh: t [8wt] o p', 'jelek'); try { localStorage.setItem('pesta-not', this.notKu.slice(0, 6000)); } catch { /* penuh */ } this.tempelNot = false; this.pasangLagu('Not sendiri', this.notKu); },
         // foto
         modeFoto(y) { this.foto = S.foto = y; this.panel = null; S.tahan = false; lepas(); D?.foto(y); },
         async jepret() { if (this.hitungFoto) return; D.ajakFoto(); for (let i = 3; i > 0; i--) { this.hitungFoto = i; await new Promise((r) => setTimeout(r, 900)); } this.hitungFoto = 0; const b = await D.jepret(); this.blitz = true; setTimeout(() => (this.blitz = false), 350); if (! b) return this.beri('Fotonya gagal disimpan', 'jelek'); const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = `manggatar-tahun-baru-${cfg.tahun}.jpg`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); this.beri('Fotonya tersimpan 📸', 'bagus'); },

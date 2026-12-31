@@ -109,13 +109,13 @@ export function kembangApi(scene, hp, kejadian) {
             if (bentuk === 2 || bentuk === 3) d = [d[0] * ca, d[1], -d[0] * sa]; const kd = r() < (bentuk === 4 ? 0.8 : 0.35) ? r() + 0.01 : 0;
             for (let e = 0; e < ekor; e++) taruh(x, y, z, d[0] * v, d[1] * v, d[2] * v, w, t + e * (bentuk > 3 ? 0.075 : 0.05), umur - e * 0.03, bs * u ** 0.5 * (1 - (e / ekor) * 0.6), kd, k, tahan, gr, 1 - (e / ekor) * 0.75);
         }
-        antre.push([t, () => { kilat.lerp(wr.set(cw), 0.5); kejadian.dor(x, y, z, u); }]);
+        antre.push([t, () => { kilat.lerp(wr.set(cw), 0.5); kejadian.dor(x, y, z, u, bentuk); }]);
     }
     const antre = [];
     /** Roket naik dari permukaan danau lalu pecah */
     function luncur(t, x, y, z, bentuk, wi, r, u = 1, hadap = 0, naik = 1.5, dy = AIR) {
         const k = 1.1, f = k / (1 - Math.exp(-k * naik)), gx = (r() - 0.5) * 7; for (let e = 0; e < (hp ? 9 : 16); e++) taruh(x + gx, dy, z, -gx * f, (y - dy) * f, 0, '#FFCF87', t + e * 0.035, naik - e * 0.02, 0.8 * (1 - e / 20), 0, k, 9, 0, 0.9 - e * 0.05);
-        antre.push([t, () => kejadian.siul(x, z)]); pecah(t + naik, x, y, z, bentuk, wi, r, u, hadap);
+        antre.push([t, () => kejadian.siul(x, z, naik)]); pecah(t + naik, x, y, z, bentuk, wi, r, u, hadap);
     }
     const huruf = {};
     const titikTulisan = (s) => (huruf[s] ??= (() => {

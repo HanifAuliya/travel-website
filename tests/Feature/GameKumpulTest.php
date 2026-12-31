@@ -4349,29 +4349,30 @@ class GameKumpulTest extends TestCase
         [$room] = $this->room('pesta', 3);
         $this->assertNull($room->mulai());
         [$a, $b, $c] = $room->pemain()->orderBy('id')->get()->all();
-        $tok = $P::token($room, $a, false);
-        $P::token($room, $b, true);
-        $P::token($room, $b, true);
+        $tok = $P::token($room, $a, 'hiu');
+        $P::token($room, $b, 'naga');
+        $P::token($room, $b, 'naga');
         $info = $P::info($room->id);
         $this->assertCount(2, $info['orang']);
         $this->assertSame('naga', $info['orang'][$b->id][1]);
-        $this->assertNotSame('naga', $info['orang'][$a->id][1]);
+        $this->assertSame('hiu', $info['orang'][$a->id][1]);
 
         $kirim = fn (array $e, int $n = 0) => $this->postJson('/game/pesta/gerak', ['t' => $tok, 'x' => 1, 'y' => 0, 'z' => 999, 'a' => 0, 'vx' => 0, 'vz' => 0, 's' => 1, 'k' => 0, 'w' => microtime(true), 'n' => $n, 'e' => $e])->assertOk()->json();
-        $r = $kirim([['kembang', [9, 2, 5, -500]], ['lilin', [3]], ['lampion', ['  Semoga   sehat ', 0, 0]], ['nada', [[0, 0], [40, 120]]], ['ngawur', [1]], ['nada', 'x']]);
+        $r = $kirim([['kembang', [9, 2, 5, -500]], ['lilin', [3]], ['lampion', ['  Semoga   sehat ', 0, 0]], ['nada', [[0, 0], [99, 120]]], ['ngawur', [1]], ['nada', 'x']]);
         $this->assertSame(['kembang', 'lilin', 'lampion', 'nada'], array_column($r['e'], 2));
         $this->assertEquals([5, 2, 5, -90], $r['e'][0][3]);
         $this->assertSame('Semoga sehat', $r['e'][2][3][0]);
-        $this->assertSame([[0, 0], [23, 120]], $r['e'][3][3]);
+        $this->assertSame([[0, 0], [60, 120]], $r['e'][3][3]);
         $this->assertSame([3], $r['lilin']);
         $this->assertEquals(120, $r['s'][$a->id][2]);
         $this->assertSame([], $kirim([['kembang', [0, 0, 0, 0]]], $r['e'][3][0])['e']); // terlalu cepat menembak lagi
         $this->postJson('/game/pesta/gerak', ['t' => 'palsu'])->assertForbidden();
 
-        $P::token($room, $c, false); // datang belakangan
+        $P::token($room, $c); // datang belakangan
         $this->assertCount(3, $kirim([])['o']);
         $hewan = array_column($P::info($room->id)['orang'], 1);
         $this->assertCount(3, array_unique($hewan));
+        $this->assertNotContains($hewan[2], ['naga', 'hiu']);
     }
 
     public function test_malam_tahun_baru_papan_harapan_tersimpan_dan_host_bisa_putar_ulang(): void
@@ -4380,7 +4381,7 @@ class GameKumpulTest extends TestCase
         [$room] = $this->room('pesta', 2);
         $room->mulai();
         [$a, $b] = $room->pemain()->orderBy('id')->get()->all();
-        $P::token($room, $a, false);
+        $P::token($room, $a, 'hiu');
         $this->assertNotNull($P::tulisHarapan($room, $a, ' '));
         for ($i = 0; $i < 6; $i++) {
             $this->assertNull($P::tulisHarapan($room, $a, "Harapan $i <b>" . str_repeat('x', 200)));
@@ -4418,7 +4419,7 @@ class GameKumpulTest extends TestCase
         [$room] = $this->room('pesta', 2);
         $room->mulai();
         [$a, $b] = $room->pemain()->orderBy('id')->get()->all();
-        $tok = $P::token($room, $a, false);
+        $tok = $P::token($room, $a, 'hiu');
         $jam = fn () => $this->postJson('/game/pesta/gerak', ['t' => $tok])->assertOk()->json('puncak');
         $wita = fn (string $t) => \Illuminate\Support\Carbon::parse($t, 'Asia/Makassar')->getTimestamp();
         $this->assertEquals($wita('2027-01-01 00:00'), $jam());
@@ -4441,5 +4442,18 @@ class GameKumpulTest extends TestCase
         $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-01 03:01', 'Asia/Makassar'));
         $room->fresh()->periksa();
         $this->assertSame('selesai', $room->fresh()->status);
+    }
+
+    public function test_malam_tahun_baru_hanif_selalu_hiu_layali_selalu_naga(): void
+    {
+        [$room] = $this->room('pesta', 8);
+        $room->mulai();
+        foreach ($room->pemain()->orderByDesc('id')->get() as $p) {
+            $this->lihatSebagai($room->fresh(), $p)->assertOk();
+        }
+        $hewan = collect(\App\Support\Game\Pesta::info($room->id)['orang'])->mapWithKeys(fn ($o) => [$o[0] => $o[1]]);
+        $this->assertSame('hiu', $hewan['Hanif']);
+        $this->assertSame('naga', $hewan['Layali']);
+        $this->assertCount(8, $hewan->unique());
     }
 }

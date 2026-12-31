@@ -249,8 +249,8 @@ class Cara
         return [
             ['🎆', 'Kembang apinya jam 12 malam WITA. Host bisa ganti jamnya lewat ⏰ Atur jam. Hitungannya ada di pojok atas dan di jam besar tengah taman.'],
             ['📝', 'Datangi papan harapan, lalu tulis harapanmu. Tulisannya tersimpan, jadi bisa dibaca lagi tahun depan.'],
-            ['🎡', 'Naik biang lala, kapal bebek (muat berdua), atau berenang di danau.'],
-            ['🎹', 'Duduk di piano lalu mainkan. Semua orang ikut dengar.'],
+            ['🎡', 'Naik biang lala atau kapal bebek, dua-duanya muat berdua. Bisa juga berenang di danau.'],
+            ['🎹', 'Duduk di piano lalu mainkan, semua orang ikut dengar. Tutsnya 61, hurufnya sama kayak piano di Roblox, dan not dari sana bisa ditempel.'],
             ['🕯️', 'Nyalain lilin di dermaga, lepas lampion ke langit, dan duduk bareng di api unggun.'],
             ['🎇', 'Mau kembang api sendiri? Pilih bentuk dan warnanya, luncurin kapan aja.'],
         ];

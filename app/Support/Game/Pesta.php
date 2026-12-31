@@ -42,6 +42,9 @@ class Pesta extends Aturan
     /** Hewan => warnanya. Kuning cuma buat naganya Layali. */
     public const HEWAN = ['kelinci' => '#F29BBB', 'kucing' => '#F28A5B', 'katak' => '#55B97C', 'beruang' => '#A9774F', 'koala' => '#8FA6C4', 'hiu' => '#4C93D9', 'panda' => '#F4F1EA', 'dino' => '#9C78D8'];
 
+    /** nama depan => hewan tetapnya; yang lain nggak akan kebagian */
+    public const KHUSUS = ['layali' => 'naga', 'hanif' => 'hiu'];
+
     public static function gudang(): Repository
     {
         return Umpet::gudang();
@@ -86,10 +89,10 @@ class Pesta extends Aturan
         return null;
     }
 
-    public static function token(GameRoom $room, GamePemain $pemain, bool $naga): string
+    public static function token(GameRoom $room, GamePemain $pemain, ?string $khusus = null): string
     {
         $main = $room->isi('mulai_at', '');
-        self::gabung($room, $pemain, $naga);
+        self::gabung($room, $pemain, $khusus);
         $tok = hash_hmac('sha256', "pesta:{$room->id}:{$pemain->id}:$main", (string) config('app.key'));
         self::gudang()->put("pesta:tok:$tok", [$room->id, $pemain->id, $main], now()->addHours(24));
 
@@ -124,18 +127,19 @@ class Pesta extends Aturan
         return ['main' => $main, 'puncak' => $puncak, 'orang' => [], 'putar' => 0, 'n' => 0, 'k' => [], 'pakai' => [], 'lilin' => [], 'bebek' => []];
     }
 
-    /** Daftarkan pemain (juga yang baru datang di tengah acara) dan kasih hewan yang belum dipakai. */
-    private static function gabung(GameRoom $room, GamePemain $pemain, bool $naga): void
+    /** Daftarkan pemain (juga yang baru datang di tengah acara) dan kasih hewan yang belum dipakai. $khusus: hewan tetapnya (Layali naga, Hanif hiu). */
+    private static function gabung(GameRoom $room, GamePemain $pemain, ?string $khusus): void
     {
         $main = $room->isi('mulai_at', '');
         $lama = self::info($room->id);
-        if (($lama['main'] ?? null) === $main && isset($lama['orang'][$pemain->id])) {
+        if (($lama['main'] ?? null) === $main && isset($lama['orang'][$pemain->id]) && (! $khusus || $lama['orang'][$pemain->id][1] === $khusus)) {
             return;
         }
-        self::ubah($room->id, function ($i) use ($room, $main, $pemain, $naga) {
+        self::ubah($room->id, function ($i) use ($room, $main, $pemain, $khusus) {
             $i = ($i['main'] ?? null) === $main ? $i : self::kosong($main, self::jamRoom($room)); // cache-nya bisa kosong habis situs diperbarui
-            $sisa = array_diff(array_keys(self::HEWAN), array_column($i['orang'], 1)) ?: array_keys(self::HEWAN);
-            $hewan = $naga ? 'naga' : array_values($sisa)[$pemain->id % count($sisa)];
+            $umum = array_diff(array_keys(self::HEWAN), self::KHUSUS);
+            $sisa = array_diff($umum, array_column($i['orang'], 1)) ?: $umum;
+            $hewan = $khusus ?? array_values($sisa)[$pemain->id % count($sisa)];
             $i['orang'][$pemain->id] = [$pemain->nama, $hewan, self::HEWAN[$hewan] ?? '#FFD02E'];
 
             return $i;
@@ -191,7 +195,7 @@ class Pesta extends Aturan
             'lampion' => [Str::limit(trim((string) preg_replace('/\s+/u', ' ', is_string($isi[0] ?? null) ? $isi[0] : '')), 60, ''), $n(1, -90, 90), $n(2, -90, 90)],
             'lilin' => [(int) $n(0, 0, self::LILIN - 1)],
             // [[nada, ms sejak not pertama]…]: jaraknya ikut dikirim supaya iramanya tetap pas di HP orang lain
-            'nada' => collect($isi)->take(24)->filter(fn ($x) => is_array($x) && is_numeric($x[0] ?? null) && is_numeric($x[1] ?? null))->map(fn ($x) => [max(0, min(23, (int) $x[0])), max(0, min(3000, (int) $x[1]))])->values()->all(),
+            'nada' => collect($isi)->take(24)->filter(fn ($x) => is_array($x) && is_numeric($x[0] ?? null) && is_numeric($x[1] ?? null))->map(fn ($x) => [max(0, min(60, (int) $x[0])), max(0, min(3000, (int) $x[1]))])->values()->all(),
             'bebek' => [(int) $n(0, 0, self::BEBEK - 1), $n(1, -90, 90), $n(2, -90, 90), $n(3, -7, 7)],
             'foto' => [1],
             default => null,
