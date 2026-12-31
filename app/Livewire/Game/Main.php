@@ -284,6 +284,15 @@ class Main extends Component
         return $saya && $room->jenis === 'pesta' ? \App\Support\Game\Pesta::tulisHarapan($room, $saya, $isi) : 'Masuk room dulu ya.';
     }
 
+    /** Malam Tahun Baru: host ganti jam kembang api (menit sejak 00.00 WITA). */
+    public function aturJam(int $menit): ?string
+    {
+        $room = $this->room();
+        $saya = $this->saya();
+
+        return $saya && $room->jenis === 'pesta' ? \App\Support\Game\Pesta::aturJam($room, $saya, $menit) : 'Masuk room dulu ya.';
+    }
+
     /** Semua kertas di papan, diminta layar tiap papannya berubah. */
     public function daftarHarapan(): array
     {

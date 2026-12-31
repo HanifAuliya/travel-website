@@ -188,7 +188,7 @@ class GameRoom extends Model
         'pesta' => ['Tempat nongkrong 3D', 'Santai, bukan lomba', 'bebas, sepuasnya', [
             'Jalan-jalan di tepi danau: naik biang lala dan kapal bebek, berenang, main piano, atau duduk di api unggun.',
             'Tulis harapanmu di papan, nyalain lilin, lepas lampion, dan luncurin kembang api sendiri.',
-            'Jam 10 malam WITA hitungannya habis: pesta kembang api, tulisan 2027, dan MANGGATAR di langit!',
+            'Jam 12 malam WITA (host bisa ganti jamnya) hitungannya habis: pesta kembang api, tulisan 2027, dan MANGGATAR di langit!',
         ]],
         'stop' => ['Tantangan stopwatch', 'Adu insting waktu', '3–6 menit', [
             'Jamnya jalan, lalu angkanya hilang. Hitung sendiri di kepala dan pencet STOP pas di detik yang diminta.',

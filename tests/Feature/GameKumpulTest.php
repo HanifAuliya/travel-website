@@ -4339,11 +4339,11 @@ class GameKumpulTest extends TestCase
         }
     }
 
-    public function test_malam_tahun_baru_jam_sepuluh_wita_dan_boleh_masuk_belakangan(): void
+    public function test_malam_tahun_baru_tengah_malam_wita_dan_boleh_masuk_belakangan(): void
     {
         $P = \App\Support\Game\Pesta::class;
-        $this->assertSame([1798725600.0, 2027], $P::puncak(\Illuminate\Support\Carbon::parse('2026-12-31 12:00', 'Asia/Jakarta')));
-        $this->assertSame([1798725600.0, 2027], $P::puncak(\Illuminate\Support\Carbon::parse('2027-01-01 01:00', 'Asia/Makassar'))); // sesudah lewat tetap acara tadi malam
+        $this->assertSame([1798732800.0, 2027], $P::puncak(\Illuminate\Support\Carbon::parse('2026-12-31 12:00', 'Asia/Jakarta')));
+        $this->assertSame([1798732800.0, 2027], $P::puncak(\Illuminate\Support\Carbon::parse('2027-01-01 01:00', 'Asia/Makassar'))); // sesudah lewat tetap acara tadi malam
         $this->assertSame(2028, $P::puncak(\Illuminate\Support\Carbon::parse('2027-01-02 01:00', 'Asia/Makassar'))[1]);
 
         [$room] = $this->room('pesta', 3);
@@ -4409,5 +4409,37 @@ class GameKumpulTest extends TestCase
         $room->pemain()->delete();
         $room->fresh()->delete();
         $this->assertSame(5, \App\Models\Harapan::count());
+    }
+
+    public function test_malam_tahun_baru_host_bisa_atur_jam_kembang_api(): void
+    {
+        $P = \App\Support\Game\Pesta::class;
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2026-12-31 13:00', 'Asia/Makassar'));
+        [$room] = $this->room('pesta', 2);
+        $room->mulai();
+        [$a, $b] = $room->pemain()->orderBy('id')->get()->all();
+        $tok = $P::token($room, $a, false);
+        $jam = fn () => $this->postJson('/game/pesta/gerak', ['t' => $tok])->assertOk()->json('puncak');
+        $wita = fn (string $t) => \Illuminate\Support\Carbon::parse($t, 'Asia/Makassar')->getTimestamp();
+        $this->assertEquals($wita('2027-01-01 00:00'), $jam());
+
+        $this->assertNotNull($P::aturJam($room->fresh(), $b, 1320)); // bukan host
+        $this->assertNotNull($P::aturJam($room->fresh(), $a, 1440));
+        $this->assertNotNull($P::aturJam($room->fresh(), $a, 720)); // jam 12 siang sudah lewat
+        $this->assertEquals($wita('2027-01-01 00:00'), $jam());
+        $this->assertNull($P::aturJam($room->fresh(), $a, 1350));
+        $this->assertEquals($wita('2026-12-31 22:30'), $jam());
+        $this->lihatSebagai($room->fresh(), $a)->assertSee('Atur jam kembang api')->assertSee((string) $wita('2026-12-31 22:30'));
+        $this->lihatSebagai($room->fresh(), $b)->assertDontSee('Atur jam kembang api');
+        $this->assertNull($P::aturJam($room->fresh(), $a, 0));
+        $this->assertEquals($wita('2027-01-01 00:00'), $jam());
+
+        // Dibuka jam 1 siang: tetap buka sampai 3 jam setelah kembang api
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-01 02:55', 'Asia/Makassar'));
+        $room->fresh()->periksa();
+        $this->assertSame('main', $room->fresh()->status);
+        $this->travelTo(\Illuminate\Support\Carbon::parse('2027-01-01 03:01', 'Asia/Makassar'));
+        $room->fresh()->periksa();
+        $this->assertSame('selesai', $room->fresh()->status);
     }
 }

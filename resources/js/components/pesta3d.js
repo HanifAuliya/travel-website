@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import * as A from './pesta-aset';
 import * as L from './pesta-langit';
 import { suara } from './pesta-suara';
-import { jamTeks } from './pesta-jam';
+import { jamTeks, jamWita } from './pesta-jam';
 
 const TAU = Math.PI * 2, G = 18, JALAN = 5.4, RENANG = 3.4, PUTAR = TAU / 80, ABA = 12, RODA = { x: 33, y: 13.2, z: 3 }, WK = ['#F08CB4', '#7FB6F0', '#8ED9B0', '#C3A2F0', '#F3A27C', '#7FD3DA', '#F6C1D6', '#A9B8F5'], WB = ['#FFFFFF', '#F7B6CF', '#A9D8F7', '#BDEBCB'];
 const jepit = (v, a, b) => Math.max(a, Math.min(b, v)), sudut = (a) => Math.atan2(Math.sin(a), Math.cos(a)), dua = (n) => String(n).padStart(2, '0');
@@ -72,8 +72,8 @@ export function buatPesta3D(kanvas, cfg, S) {
             const h = await r.json(), t1 = performance.now(), rtt = (t1 - t0) / 1000; if (tutup) return; if (rtt < rttKecil + 0.03) { rttKecil = Math.min(rttKecil, rtt); geserMau = h.n + rtt / 2 - t1 / 1000; if (Math.abs(geserMau - geser) > 0.6) geser = geserMau; } rttKecil += 0.0008; gagal = 0; S.sambung(true); terima(h);
         } catch { keluar.unshift(...e); if (++gagal > 3) S.sambung(false); jeda = Math.max(jeda, 700); } setTimeout(kirim, Math.max(20, jeda - (performance.now() - t0)));
     }
-    function terima(h) {
-        putar = h.putar; for (const id in h.o) if (! orang[id]) { tambah(Number(id), h.o[id]); if (! pertama) S.pesan(`${h.o[id][0]} datang! 👋`, 'bagus'); }
+    let ujian = false; function terima(h) {
+        putar = h.putar; if (h.puncak && h.puncak !== cfg.puncak && ! ujian) { cfg.puncak = h.puncak; S.pesan(`Kembang apinya jam ${jamWita(h.puncak)} WITA ⏰`, 'bagus'); } for (const id in h.o) if (! orang[id]) { tambah(Number(id), h.o[id]); if (! pertama) S.pesan(`${h.o[id][0]} datang! 👋`, 'bagus'); }
         for (const id in orang) { const q = orang[id], p = h.s[id]; if (q === me) continue; if (! p) { q.ada = false; q.k = 0; continue; } const baru = ! q.ada; [q.px, q.py, q.pz, q.pa, q.vx, q.vz, q.s] = p; if (q.k !== p[7]) q.pindah = 0.6; q.k = p[7]; q.wk = p[8]; q.ada = true; if (baru || Math.hypot(q.x - p[0], q.z - p[2]) > 14) { q.x = p[0]; q.y = p[1]; q.z = p[2]; q.a = p[3]; } }
         h.lilin.forEach((i) => nyala.add(i)); for (const i in h.bebek) { const b = kapal[i]; if (! punya(10 + Number(i)).length) { [b.x, b.z, b.a] = h.bebek[i]; } }
         for (const [n, id, jenis, isi] of h.e) { sejak = Math.max(sejak, n); if (id === cfg.saya || pertama) continue; const q = orang[id]; if (! q) continue; if (jenis === 'kembang') roket(isi, n); else if (jenis === 'lampion') lepas(q, isi[0]); else if (jenis === 'lilin') kilau(...A.LILIN[isi[0]], '#FFC861'); else if (jenis === 'nada') isi.forEach(([nd, ms]) => { const j = Math.hypot(me.x - 15.5, me.z + 5.5); bunyi.nada(nd, 1 / (1 + j / 14), ms / 1000 + 0.05); setTimeout(() => bunyiNada(nd, q), ms + 50); }); else if (jenis === 'foto') S.pesan(`${q.nama} ngajak foto! Senyum 📸`, 'bagus'); }
@@ -163,12 +163,12 @@ export function buatPesta3D(kanvas, cfg, S) {
         if (tarik) { if (t > tarik.sampai || t - tengok < 3 && tengok > 0 || S.tahan || S.foto) tarik = null; else { const k = 1 - Math.exp(-1.7 * dt), dx = me.x - tarik.x, dz = me.z - tarik.z; me.hy += sudut(Math.atan2(dx, dz) - me.hy) * k; me.hp += (jepit(Math.atan2(tarik.y - me.y - 1, Math.hypot(dx, dz)), 0.05, 0.62) - me.hp) * k; } }
         const cp = Math.cos(me.hp), fx = -Math.sin(me.hy) * cp, fy = Math.sin(me.hp), fz = -Math.cos(me.hy) * cp, naikan = me.k >= 1 && me.k <= 8 && ! S.foto ? 0.05 : me.k >= 10 && me.k < 24 ? Math.max(zoom, 7) : me.y > 6 ? Math.min(zoom, 3) : S.foto ? Math.min(zoom, 4.2) : zoom, px = me.x, py = me.y + (me.renang ? 1.05 : 1.2), pz = me.z; let jr = naikan * (me.hp > 0.1 ? Math.max(0.55, 1 - me.hp * 0.5) : 1); if (me.k === 0 && me.y < 6) for (let d = 0.6; d < jr; d += 0.35) { const x = px - fx * d, z = pz - fz * d; if (Math.hypot(x + 15, z - 14) < 0.75 || Math.hypot(x - 15.5, z + 6.4) < 1.1 && py - fy * d < 1.7) { jr = Math.max(1, d - 0.4); break; } } kJ += (jr - kJ) * (1 - Math.exp(-(jr < kJ ? 14 : 5) * dt)); kamera.position.set(px - fx * kJ, py - fy * kJ, pz - fz * kJ); const lt = Math.max(A.tanah(kamera.position.x, kamera.position.z), L.AIR, A.lantai(kamera.position.x, kamera.position.z, me.y) ?? -9) + 0.32; if (kamera.position.y < lt) kamera.position.y = lt; kamera.rotation.set(me.hp, me.hy, 0);
         if (! hp) { bulan.target.position.set(me.x, me.y, me.z); bulan.position.set(me.x - 17, me.y + 32, me.z - 20); } renderer.render(scene, kamera); if (jepretan) { const f = jepretan; jepretan = null; f(); }
-        if (n - nh > 100) { nh = n; const d = S.tahan || S.foto ? null : dekat(), j = new Date((jam() + 7200) * 1000); S.hud({ sisa: -T, tampil: T >= 0 && T < L.LAMA, ulang: tayang !== cfg.puncak, dekat: d?.[0] ?? '', k: me.k, tetes: me.tetes, joget: me.joget, di: Object.values(orang).filter((q) => q.ada).map((q) => [q.id, q.nama, q.w, q.jenis]), jam: `${dua((j.getUTCHours() + 8) % 24)}.${dua(j.getUTCMinutes())}` }); }
+        if (n - nh > 100) { nh = n; const d = S.tahan || S.foto ? null : dekat(), j = ((Math.floor(jam() - cfg.puncak) % 86400) + 86400) % 86400; S.hud({ puncak: jamWita(cfg.puncak), sisa: -T, tampil: T >= 0 && T < L.LAMA, ulang: tayang !== cfg.puncak, dekat: d?.[0] ?? '', k: me.k, tetes: me.tetes, joget: me.joget, di: Object.values(orang).filter((q) => q.ada).map((q) => [q.id, q.nama, q.w, q.jenis]), jam: `${dua(Math.floor(j / 3600))}.${dua(Math.floor(j / 60) % 60)}` }); }
     }
     raf = requestAnimationFrame(bingkai);
 
     return {
-        kunci, pakai, me, orang, bunyi, api, susunan, kapal, renderer, kamera, scene, jam, atur: (o) => Object.assign(me, o), uji: { set puncak(v) { cfg.puncak = v; }, terima },
+        kunci, pakai, me, orang, bunyi, api, susunan, kapal, renderer, kamera, scene, jam, atur: (o) => Object.assign(me, o), uji: { set puncak(v) { cfg.puncak = v; ujian = true; }, terima },
         loncat() { if (me.k || me.y > 6) return pakai(); me.minta = 0.14; me.joget = 0; }, joget(n) { if (me.k || me.renang) return; me.joget = me.joget === n ? 0 : n; }, tetes() { me.tetes = ! me.tetes; },
         kembang(b, w) { bunyi.siap(); const j = 62, x = jepit(me.x - Math.sin(me.hy) * j, -80, 80), z = jepit(me.z - Math.cos(me.hy) * j, -88, -34); const isi = [b, w, +(x + (Math.random() - 0.5) * 12).toFixed(1), +z.toFixed(1)]; catat('kembang', isi); roket(isi, Math.floor(Math.random() * 1e6)); },
         lampion(teks) { catat('lampion', [teks, +me.x.toFixed(1), +me.z.toFixed(1)]); lepas(me, teks ? `${teks}` : null); me.hp = Math.max(me.hp, 0.12); },

@@ -13,7 +13,7 @@ use Illuminate\Support\Str;
 /**
  * Malam Tahun Baru: tempat nongkrong 3D di tepi danau. Nggak ada yang menang, siapa pun boleh masuk kapan aja.
  *
- * Pergantian tahunnya sengaja dimajukan ke jam 10 malam WITA (ada yang nggak kuat begadang): di sana jam segitu = 00.00.
+ * Pergantian tahunnya jam 12 malam WITA, tapi host boleh majuin/mundurin (ada yang nggak kuat begadang): jam di taman ikut geser jadi 00.00.
  * Posisi, kejadian (kembang api, lampion, piano), dan lilin lewat cache; harapan disimpan di tabel sendiri.
  * Fase: main → selesai (host yang nutup, atau setelah LAMA jam).
  */
@@ -21,15 +21,16 @@ class Pesta extends Aturan
 {
     public const ZONA = 'Asia/Makassar';
 
-    public const JAM = 22;
-
     /** Lama pertunjukan kembang api (detik), sama dengan LAMA di pesta-langit.js */
     public const PERTUNJUKAN = 190;
 
     /** Host mutar ulang: hitung mundurnya segini dulu */
     public const ABA = 12;
 
+    /** Taman nutup sendiri setelah buka segini jam, tapi paling cepat SISA jam setelah kembang apinya */
     public const LAMA = 10;
+
+    public const SISA = 3;
 
     public const LILIN = 24;
 
@@ -52,7 +53,37 @@ class Pesta extends Aturan
         $kini = ($kini ?? now())->copy()->setTimezone(self::ZONA);
         $tahun = $kini->month === 1 && $kini->day === 1 && $kini->hour < 18 ? $kini->year - 1 : $kini->year;
 
-        return [(float) Carbon::create($tahun, 12, 31, self::JAM, 0, 0, self::ZONA)->getTimestamp(), $tahun + 1];
+        return [(float) Carbon::create($tahun + 1, 1, 1, 0, 0, 0, self::ZONA)->getTimestamp(), $tahun + 1];
+    }
+
+    /** Jam kembang api di room ini: pilihan host, atau tengah malam. */
+    public static function jamRoom(GameRoom $room): float
+    {
+        return (float) $room->isi('puncak', self::puncak()[0]);
+    }
+
+    /** Host ganti jam kembang api. $menit = menit sejak 00.00 WITA. Mengembalikan pesan kalau ditolak. */
+    public static function aturJam(GameRoom $room, GamePemain $pemain, int $menit): ?string
+    {
+        if ($room->host_id !== $pemain->id) {
+            return 'Cuma host yang bisa ngatur jamnya.';
+        }
+        if ($room->fase !== 'main' || $menit < 0 || $menit > 1439) {
+            return 'Jamnya belum bisa diatur.';
+        }
+        $kini = now()->setTimezone(self::ZONA);
+        $jam = $kini->copy()->setTime(intdiv($menit, 60), $menit % 60);
+        if ($jam->lte($kini)) {
+            $jam->addDay();
+        }
+        if ($kini->diffInHours($jam) > 20) {
+            return 'Jam segitu sudah lewat. Pilih yang nanti ya.';
+        }
+        $puncak = (float) $jam->getTimestamp();
+        $room->refresh()->update(['data' => ['puncak' => $puncak] + ($room->data ?? [])]);
+        self::ubah($room->id, fn ($i) => $i ? ['puncak' => $puncak, 'putar' => 0] + $i : null);
+
+        return null;
     }
 
     public static function token(GameRoom $room, GamePemain $pemain, bool $naga): string
@@ -60,7 +91,7 @@ class Pesta extends Aturan
         $main = $room->isi('mulai_at', '');
         self::gabung($room, $pemain, $naga);
         $tok = hash_hmac('sha256', "pesta:{$room->id}:{$pemain->id}:$main", (string) config('app.key'));
-        self::gudang()->put("pesta:tok:$tok", [$room->id, $pemain->id, $main], now()->addHours(12));
+        self::gudang()->put("pesta:tok:$tok", [$room->id, $pemain->id, $main], now()->addHours(24));
 
         return $tok;
     }
@@ -70,7 +101,7 @@ class Pesta extends Aturan
         return is_string($tok) ? self::gudang()->get("pesta:tok:$tok") : null;
     }
 
-    /** main, orang [id => [nama, hewan, warna]], putar (jam pertunjukan ulang), n, k [[n, id, jenis, isi, jam]…], pakai, lilin [slot => 1], bebek [i => [x, z, a]] */
+    /** main, orang [id => [nama, hewan, warna]], puncak (jam kembang api), putar (jam pertunjukan ulang), n, k [[n, id, jenis, isi, jam]…], pakai, lilin [slot => 1], bebek [i => [x, z, a]] */
     public static function info(int $room): array
     {
         return self::gudang()->get("pesta:info:$room", []);
@@ -81,16 +112,16 @@ class Pesta extends Aturan
         return self::gudang()->lock("pesta:kunci:$room", 5)->betweenBlockedAttemptsSleepFor(8)->block(3, function () use ($room, $f) {
             $info = self::info($room);
             if ($baru = $f($info)) {
-                self::gudang()->put("pesta:info:$room", $info = $baru, now()->addHours(12));
+                self::gudang()->put("pesta:info:$room", $info = $baru, now()->addHours(24));
             }
 
             return $info;
         });
     }
 
-    private static function kosong(string $main): array
+    private static function kosong(string $main, float $puncak): array
     {
-        return ['main' => $main, 'orang' => [], 'putar' => 0, 'n' => 0, 'k' => [], 'pakai' => [], 'lilin' => [], 'bebek' => []];
+        return ['main' => $main, 'puncak' => $puncak, 'orang' => [], 'putar' => 0, 'n' => 0, 'k' => [], 'pakai' => [], 'lilin' => [], 'bebek' => []];
     }
 
     /** Daftarkan pemain (juga yang baru datang di tengah acara) dan kasih hewan yang belum dipakai. */
@@ -101,8 +132,8 @@ class Pesta extends Aturan
         if (($lama['main'] ?? null) === $main && isset($lama['orang'][$pemain->id])) {
             return;
         }
-        self::ubah($room->id, function ($i) use ($main, $pemain, $naga) {
-            $i = ($i['main'] ?? null) === $main ? $i : self::kosong($main); // cache-nya bisa kosong habis situs diperbarui
+        self::ubah($room->id, function ($i) use ($room, $main, $pemain, $naga) {
+            $i = ($i['main'] ?? null) === $main ? $i : self::kosong($main, self::jamRoom($room)); // cache-nya bisa kosong habis situs diperbarui
             $sisa = array_diff(array_keys(self::HEWAN), array_column($i['orang'], 1)) ?: array_keys(self::HEWAN);
             $hewan = $naga ? 'naga' : array_values($sisa)[$pemain->id % count($sisa)];
             $i['orang'][$pemain->id] = [$pemain->nama, $hewan, self::HEWAN[$hewan] ?? '#FFD02E'];
@@ -213,7 +244,7 @@ class Pesta extends Aturan
         foreach ($pemain as $p) {
             self::gudang()->forget("pesta:pos:{$room->id}:{$p->id}");
         }
-        self::gudang()->put("pesta:info:{$room->id}", self::kosong($mulai), now()->addHours(12));
+        self::gudang()->put("pesta:info:{$room->id}", self::kosong($mulai, self::jamRoom($room)), now()->addHours(24));
         $room->fase('main', ['mulai_at' => $mulai]);
 
         return null;
@@ -225,7 +256,7 @@ class Pesta extends Aturan
         if ($aksi === 'putar' && $room->host_id === $pemain->id && $room->fase === 'main') {
             self::ubah($room->id, function ($i) {
                 $t = microtime(true);
-                $sibuk = $i && $t - $i['putar'] < self::PERTUNJUKAN || abs($t + self::ABA - self::puncak()[0]) < self::PERTUNJUKAN + 20;
+                $sibuk = $i && $t - $i['putar'] < self::PERTUNJUKAN || abs($t + self::ABA - ($i['puncak'] ?? 0)) < self::PERTUNJUKAN + 20;
 
                 return $i && ! $sibuk ? ['putar' => round($t + self::ABA, 3)] + $i : null;
             });
@@ -239,7 +270,7 @@ class Pesta extends Aturan
 
     public function periksa(GameRoom $room): void
     {
-        if (now()->gte($room->fase_at->copy()->addHours(self::LAMA))) {
+        if (now()->gte($room->fase_at->copy()->addHours(self::LAMA)) && now()->getTimestamp() >= self::jamRoom($room) + self::SISA * 3600) {
             $this->lanjut($room);
         }
     }

@@ -1,5 +1,5 @@
 // Malam Tahun Baru: tombol, panel, piano di layar. Dunianya di pesta3d.js.
-import { jamTeks } from './pesta-jam';
+import { jamTeks, jamWita } from './pesta-jam';
 
 const TUTS = 'awsedftgyhujkolp', HITAM = [1, 3, 6, 8, 10], NAMA = ['Do', '', 'Re', '', 'Mi', 'Fa', '', 'Sol', '', 'La', '', 'Si'];
 const LAGU = {
@@ -20,7 +20,7 @@ export default function pesta(cfg) {
         if (k === ' ') D.loncat(); else if (k === 'e') D.pakai(); else if (k === 'f') aku.luncur(); else if (k === 'l') aku.buka('lampion'); else if (k === 'g') D.tetes(); else if (k === 'c') aku.modeFoto(! aku.foto); else if (k === 'h') aku.buka('cara'); else if ('1234'.includes(k)) D.joget(Number(k));
     };
     return {
-        muat: true, gagal: false, sentuh: window.matchMedia('(pointer: coarse)').matches, h: { sisa: 1e9, tampil: false, ulang: false, dekat: '', k: 0, tetes: false, joget: 0, di: [], jam: '' }, pesan: '', nada: 'info', panel: null, terkunci: false, putus: false, stik: { x: 0, y: 0 }, rayakan: false, bisu: localStorage.getItem('pesta-bisu') === '1',
+        muat: true, gagal: false, sentuh: window.matchMedia('(pointer: coarse)').matches, h: { sisa: 1e9, tampil: false, ulang: false, dekat: '', k: 0, tetes: false, joget: 0, di: [], jam: '', puncak: '' }, aturM: 0, pesanJam: '', kirimJam: false, pesan: '', nada: 'info', panel: null, terkunci: false, putus: false, stik: { x: 0, y: 0 }, rayakan: false, bisu: localStorage.getItem('pesta-bisu') === '1',
         harapan: cfg.harapan, tulisan: '', kirimTulis: false, pesanPapan: '', yakinHapus: null, isiLampion: '', bentuk: 0, warna: 0, nyala: {}, lagu: '', langkah: 0, foto: false, hitungFoto: 0, blitz: false, joget: false, daftarLagu: Object.keys(LAGU),
         async init() {
             aku = this; if (! localStorage.getItem(kunciCara)) this.buka('cara');
@@ -35,6 +35,9 @@ export default function pesta(cfg) {
         buka(p) { this.panel = p; S.tahan = p !== 'api'; this.pesanPapan = ''; this.yakinHapus = null; this.joget = false; lepas(); document.exitPointerLock?.(); if (['papan', 'lampion'].includes(p) && ! this.sentuh) this.$nextTick(() => this.$root.querySelector(`[data-isian="${p}"]`)?.focus()); },
         tutup() { const p = this.panel; if (p === 'cara') localStorage.setItem(kunciCara, 1); this.panel = null; S.tahan = false; if (p === 'piano') D?.pakai(); D?.kunci(); }, pakai() { D?.pakai(); }, loncat() { D?.loncat(); }, tetes() { D?.tetes(); }, jogetin(n) { D?.joget(n); this.joget = false; },
         jamT() { return jamTeks(this.h.sisa); }, dekatJam() { return this.h.sisa > 0 && this.h.sisa <= 10; },
+        // host: jam kembang api, disimpan sebagai menit sejak 00.00 WITA
+        bukaJam() { const [j, m] = jamWita(cfg.puncak).split('.').map(Number); this.aturM = j * 60 + m; this.pesanJam = ''; this.buka('jam'); }, geserJam(n) { this.pesanJam = ''; this.aturM = (this.aturM + n + 1440) % 1440; }, aturT() { return [Math.floor(this.aturM / 60), this.aturM % 60].map((n) => String(n).padStart(2, '0')); },
+        async simpanJam() { if (this.kirimJam) return; this.kirimJam = true; const g = await this.$wire.aturJam(this.aturM).catch(() => 'Gagal tersimpan, coba lagi ya.'); this.kirimJam = false; if (g) this.pesanJam = g; else this.tutup(); },
         diam() { this.bisu = ! this.bisu; D?.bunyi.bisu(this.bisu); },
         luncur() { const t = performance.now(); if (t - (this.tL ?? 0) < 750) return; this.tL = t; D?.kembang(this.bentuk, this.warna); },
         lepasLampion() { D?.lampion(this.isiLampion.trim().slice(0, 60)); this.isiLampion = ''; this.tutup(); },

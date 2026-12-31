@@ -31,7 +31,7 @@ class PestaGerakController extends Controller
         $sejak = (int) $angka('n', 0, 9e9);
 
         return response()->json([
-            'n' => round(microtime(true), 3), 'putar' => $info['putar'], 'e' => array_values(array_filter($info['k'], fn ($k) => $k[0] > $sejak)),
+            'n' => round(microtime(true), 3), 'puncak' => $info['puncak'], 'putar' => $info['putar'], 'e' => array_values(array_filter($info['k'], fn ($k) => $k[0] > $sejak)),
             'o' => (object) $info['orang'], 'lilin' => array_keys($info['lilin']), 'bebek' => (object) $info['bebek'],
             's' => (object) array_filter(Pesta::posisi($room, array_keys($info['orang'])), fn ($p) => $t - $p[8] < 9),
         ]);

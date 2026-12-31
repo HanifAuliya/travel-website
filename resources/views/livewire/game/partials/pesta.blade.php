@@ -8,7 +8,7 @@
         $token = $U::token($room, $saya, $hewan($saya) === 'naga');
         $info = $U::info($room->id);
         $config = [
-            'saya' => $saya->id, 'token' => $token, 'url' => route('game.pesta.gerak'), 'puncak' => $puncak, 'tahun' => $tahunBaru, 'sekarang' => round(microtime(true), 3), 'putar' => $info['putar'] ?? 0,
+            'saya' => $saya->id, 'token' => $token, 'url' => route('game.pesta.gerak'), 'puncak' => $info['puncak'] ?? $puncak, 'tahun' => $tahunBaru, 'sekarang' => round(microtime(true), 3), 'putar' => $info['putar'] ?? 0,
             'orang' => (object) ($info['orang'] ?? []), 'lilin' => array_keys($info['lilin'] ?? []), 'bebek' => (object) ($info['bebek'] ?? []), 'posisi' => $U::posisi($room->id, [$saya->id])[$saya->id] ?? null,
             'nama' => collect($karakterList)->pluck('nama')->map(fn ($n) => explode(' ', trim($n))[0])->filter()->unique()->take(10)->values()->all(),
             'harapan' => $U::daftarHarapan($saya), 'papan' => $data['papan'] ?? '',
@@ -31,7 +31,7 @@
         </div>
     @else
         <div id="pesta-status" hidden data-papan="{{ $data['papan'] ?? '' }}"></div>
-        <div wire:ignore wire:key="ps-dunia-{{ $data['mulai_at'] }}" class="absolute inset-0 select-none text-white" x-data="pesta(@js($config))">
+        <div wire:ignore wire:key="ps-dunia-{{ $data['mulai_at'] }}" class="absolute inset-0 select-none text-white" x-data="pesta(@js($config))" @atur-jam-pesta.window="bukaJam()">
             <div class="absolute inset-0"><canvas x-ref="kanvas" class="block w-full h-full touch-none" aria-label="Taman tepi danau 3D"></canvas></div>
 
             <div x-show="! foto" class="absolute inset-0 pointer-events-none [&>*]:pointer-events-auto">
@@ -41,7 +41,9 @@
                         <template x-if="h.sisa > 0"><div><p class="text-[10px] sm:text-xs font-bold text-[#FFC9DE]" x-text="h.ulang ? 'Kembang api mulai dalam' : 'Menuju {{ $tahunBaru }}'"></p><p class="font-display font-extrabold text-2xl sm:text-3xl leading-none tabular-nums text-[#FFE2A0]"><span x-text="jamT()[0]"></span>:<span x-text="jamT()[1]"></span>:<span x-text="jamT()[2]"></span></p></div></template>
                         <template x-if="h.sisa <= 0"><p class="font-display font-extrabold text-lg text-[#FFE2A0]">Selamat Tahun Baru {{ $tahunBaru }} 🎉</p></template>
                         <p class="mt-1 text-[10px] sm:text-xs font-semibold text-white/80">Jam di sini <span x-text="h.jam"></span></p>
+                        <p x-show="h.sisa > 0 && ! h.ulang" class="text-[10px] sm:text-xs font-semibold text-white/80">Kembang api <span x-text="h.puncak"></span> WITA</p>
                     </div>
+                    @if ($host)<button type="button" x-show="! h.tampil && ! dekatJam() && h.sisa < 1e8" x-cloak @click="bukaJam()" class="{{ $tombol }} pointer-events-auto mt-1.5 px-3 h-9 text-xs">⏰ Atur jam</button>@endif
                 </div>
                 <div class="absolute top-2 right-2 sm:top-3 sm:right-3 flex gap-1.5">
                     <button type="button" @click="diam()" class="{{ $tombol }} w-9 h-9 grid place-items-center" :aria-label="bisu ? 'Nyalakan suara' : 'Matikan suara'" x-text="bisu ? '🔇' : '🔊'"></button>
@@ -99,6 +101,19 @@
                 <div class="mt-3 flex-1 min-h-0 overflow-y-auto"><div class="grid grid-cols-2 md:grid-cols-3 gap-2.5 p-1"><template x-for="(x, i) in harapan" :key="x[0]"><div class="rounded-lg p-3" :style="`background:${['#FFF3B8', '#FFD0DE', '#CDEBFF', '#D3F5D6', '#E6DAFF'][x[0] % 5]};transform:rotate(${(x[0] % 3 - 1) * 0.8}deg)`"><p class="font-hand text-xl sm:text-2xl leading-tight break-words" x-text="x[2]"></p><div class="mt-1.5 flex justify-between items-center text-xs font-extrabold"><span x-text="x[3] === {{ $tahunBaru }} ? x[1] : `${x[1]} · ${x[3]}`"></span><button type="button" x-show="x[4]" @click="hapus(x[0])" class="underline" x-text="yakinHapus === x[0] ? 'Yakin hapus?' : 'Hapus'"></button></div></div></template></div><p x-show="! harapan.length" class="font-hand text-2xl text-center py-10">Masih kosong. Kamu duluan yuk!</p></div>
             </div></div>
 
+            {{-- Host: jam kembang api --}}
+            <div x-show="panel === 'jam'" x-cloak x-transition.opacity class="absolute inset-0 z-20 bg-black/45 grid place-items-center p-3" @click.self="tutup()"><div class="w-full max-w-md rounded-3xl bg-[#FFF4E2] text-charcoal-900 border-2 border-charcoal-900 p-4 sm:p-5 text-center">
+                <h2 class="font-display text-xl font-extrabold">⏰ Kembang apinya jam berapa?</h2><p class="text-sm font-semibold">Pakai jam WITA. Hitungan di semua layar ikut berubah.</p>
+                <div class="mt-3 flex justify-center items-center gap-2">
+                    <button type="button" @click="geserJam(-60)" class="{{ $tombol }} w-11 h-11 text-xl" aria-label="Kurangi satu jam">−</button><span class="font-display font-extrabold text-4xl tabular-nums w-14" x-text="aturT()[0]"></span><button type="button" @click="geserJam(60)" class="{{ $tombol }} w-11 h-11 text-xl" aria-label="Tambah satu jam">+</button>
+                    <span class="font-display font-extrabold text-4xl">.</span>
+                    <button type="button" @click="geserJam(-5)" class="{{ $tombol }} w-11 h-11 text-xl" aria-label="Kurangi lima menit">−</button><span class="font-display font-extrabold text-4xl tabular-nums w-14" x-text="aturT()[1]"></span><button type="button" @click="geserJam(5)" class="{{ $tombol }} w-11 h-11 text-xl" aria-label="Tambah lima menit">+</button>
+                </div>
+                <div class="mt-3 flex justify-center gap-2">@foreach ([1320 => '22.00', 1380 => '23.00', 0 => '00.00'] as $m => $t)<button type="button" @click="aturM = {{ $m }}; pesanJam = ''" class="{{ $tombol }} px-4 h-10 text-sm" :class="aturM === {{ $m }} && '!bg-[#FFD27A]'">{{ $t }}</button>@endforeach</div>
+                <p x-show="pesanJam" x-text="pesanJam" class="mt-2 text-sm font-bold text-[#B3261E]"></p>
+                <div class="mt-3 flex gap-2"><button type="button" @click="simpanJam()" :disabled="kirimJam" class="{{ $tombol }} flex-1 py-2.5 !bg-[#FFB765] disabled:opacity-60">Simpan</button><button type="button" @click="tutup()" class="{{ $tombol }} px-4 py-2.5">Batal</button></div>
+            </div></div>
+
             {{-- Lampion --}}
             <div x-show="panel === 'lampion'" x-cloak x-transition.opacity class="absolute inset-0 z-20 bg-black/45 grid place-items-center p-3" @click.self="tutup()"><form @submit.prevent="lepasLampion()" class="w-full max-w-md rounded-3xl bg-[#FFF4E2] text-charcoal-900 border-2 border-charcoal-900 p-5 text-center"><p class="text-4xl">🏮</p><h2 class="font-display text-xl font-extrabold">Lepas lampion</h2><p class="text-sm font-semibold">Tulis satu kalimat, nanti ikut terbang bareng lampionnya. Boleh kosong.</p><input type="text" data-isian="lampion" x-model="isiLampion" maxlength="60" aria-label="Tulisan di lampion" placeholder="Semoga…" class="mt-3 w-full rounded-xl border-2 border-charcoal-900 bg-white px-3 py-2 text-base font-semibold"><div class="mt-3 flex gap-2"><button type="submit" class="{{ $tombol }} flex-1 py-2.5 !bg-[#FFB765]">Terbangkan</button><button type="button" @click="tutup()" class="{{ $tombol }} px-4 text-sm">Batal</button></div></form></div>
 
@@ -119,6 +134,7 @@
 @if ($host && ! $selesai)
     <div class="flex flex-wrap justify-center gap-2 mt-3" x-data="{ yakin: false }" wire:key="ps-host">
         <button type="button" x-show="! yakin" wire:click="aksi('putar')" class="px-4 py-1.5 rounded-xl bg-[#FFD27A] border-2 border-charcoal-900 text-xs font-extrabold">🎆 Putar pesta kembang api sekarang</button>
+        <button type="button" x-show="! yakin" @click="$dispatch('atur-jam-pesta')" class="px-4 py-1.5 rounded-xl bg-white border-2 border-charcoal-900 text-xs font-extrabold">⏰ Atur jam kembang api</button>
         <button type="button" x-show="! yakin" @click="yakin = true" class="px-4 py-1.5 rounded-xl bg-white border-2 border-charcoal-900 text-xs font-extrabold">Tutup taman</button>
         <span x-show="yakin" x-cloak class="inline-flex items-center gap-2 text-xs font-bold">Semua orang ikut keluar dari taman. <button type="button" wire:click="lanjut" class="px-4 py-1.5 rounded-xl bg-[#C2416B] text-white border-2 border-charcoal-900 font-extrabold">Ya, tutup</button><button type="button" @click="yakin = false" class="px-4 py-1.5 rounded-xl bg-white border-2 border-charcoal-900 font-extrabold">Batal</button></span>
     </div>

@@ -247,7 +247,7 @@ class Cara
     public static function pesta(): array
     {
         return [
-            ['🎆', 'Jam 10 malam WITA di sini jadi tahun baru. Hitungannya ada di pojok atas dan di jam besar tengah taman.'],
+            ['🎆', 'Kembang apinya jam 12 malam WITA. Host bisa ganti jamnya lewat ⏰ Atur jam. Hitungannya ada di pojok atas dan di jam besar tengah taman.'],
             ['📝', 'Datangi papan harapan, lalu tulis harapanmu. Tulisannya tersimpan, jadi bisa dibaca lagi tahun depan.'],
             ['🎡', 'Naik biang lala, kapal bebek (muat berdua), atau berenang di danau.'],
             ['🎹', 'Duduk di piano lalu mainkan. Semua orang ikut dengar.'],
