@@ -194,8 +194,8 @@ class Pesta extends Aturan
             'kembang' => [(int) $n(0, 0, 5), (int) $n(1, 0, 6), $n(2, -90, 90), $n(3, -90, 90)],
             'lampion' => [Str::limit(trim((string) preg_replace('/\s+/u', ' ', is_string($isi[0] ?? null) ? $isi[0] : '')), 60, ''), $n(1, -90, 90), $n(2, -90, 90)],
             'lilin' => [(int) $n(0, 0, self::LILIN - 1)],
-            // [[nada, ms sejak not pertama]…]: jaraknya ikut dikirim supaya iramanya tetap pas di HP orang lain
-            'nada' => collect($isi)->take(24)->filter(fn ($x) => is_array($x) && is_numeric($x[0] ?? null) && is_numeric($x[1] ?? null))->map(fn ($x) => [max(0, min(60, (int) $x[0])), max(0, min(3000, (int) $x[1]))])->values()->all(),
+            // [[nada, jam aslinya: milidetik dalam menit itu]…], supaya iramanya tetap pas di HP orang lain
+            'nada' => collect($isi)->take(24)->filter(fn ($x) => is_array($x) && is_numeric($x[0] ?? null) && is_numeric($x[1] ?? null))->map(fn ($x) => [max(0, min(60, (int) $x[0])), max(0, min(59999, (int) $x[1]))])->values()->all(),
             'bebek' => [(int) $n(0, 0, self::BEBEK - 1), $n(1, -90, 90), $n(2, -90, 90), $n(3, -7, 7)],
             'foto' => [1],
             default => null,
