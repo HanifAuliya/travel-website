@@ -3442,6 +3442,178 @@ class GameKumpulTest extends TestCase
         $this->assertSame([$b->id], $room->refresh()->isi('pemenang_ids'));
     }
 
+    public function test_genset_alur_lengkap(): void
+    {
+        $U = \App\Support\Game\Genset::class;
+        $P = \App\Support\Game\GensetPeta::class;
+        [$room, $orang] = $this->room('genset', 4);
+        $room->mulai();
+        $room->refresh();
+        $h = collect($orang)->firstWhere('id', $room->isi('pemburu'));
+        [$a, $b, $c] = collect($orang)->where('id', '!=', $h->id)->values()->all();
+        $info = fn () => $U::info($room->id);
+        $this->lihatSebagai($room, $h)->assertOk()->assertSee('Cara main Mati Lampu');
+        $this->postJson('/game/genset/gerak', ['t' => 'ngawur'])->assertForbidden();
+        $set = fn (array $isi) => $U::gudang()->put("genset:info:{$room->id}", $isi + ['hijau' => microtime(true) - 20, 'detak' => microtime(true) - 0.5] + $info(), 999);
+        $kirim = fn (GamePemain $p, array $di, array $isi = []) => $this->postJson('/game/genset/gerak', $isi + ['t' => $U::token($room, $p->id), 'x' => $di[0], 'z' => $di[1], 'a' => 0, 'k' => 0, 's' => 0, 'w' => microtime(true)])->assertOk()->json();
+        $this->assertSame(3, $info()['butuh']);
+        $this->assertCount(5, $info()['gen']);
+
+        // genset: maju cuma kalau dekat, berdua lebih cepat, salah tes = mundur & berisik
+        $g = $info()['titik'][0];
+        $jauh = [$g[0] > 0 ? $g[0] - 9 : $g[0] + 9, $g[1]];
+        $set([]);
+        $this->assertEquals(0, $kirim($a, $jauh, ['k' => 100])['g'][0]);
+        $set([]);
+        $satu = $kirim($a, $g, ['k' => 100])['g'][0];
+        $this->assertGreaterThan(0.8, $satu);
+        $kirim($b, $g, ['k' => 100]);
+        $set(['gen' => [20, 0, 0, 0, 0]]);
+        $dua = $kirim($a, $g, ['k' => 100]);
+        $this->assertGreaterThan(21.7, $dua['g'][0]);
+        $jelek = $kirim($a, $g, ['k' => 100, 'aksi' => [['cek', 0]]]);
+        $this->assertLessThan(14, $jelek['g'][0]);
+        $this->assertSame(0, $jelek['rb'][0]);
+
+        // dua pukulan tumbang, ada kebal di antaranya
+        $kirim($a, [0, 8]);
+        $kirim($h, [1, 8], ['aksi' => [['pukul', $a->id]]]);
+        $this->assertSame(1, $info()['kondisi'][$a->id]);
+        $kirim($h, [1, 8], ['aksi' => [['pukul', $a->id]]]);
+        $this->assertSame(1, $info()['kondisi'][$a->id]);
+        $set(['kebal' => [], 'pukul' => 0]);
+        $r = $kirim($h, [1, 8], ['aksi' => [['pukul', $a->id]]]);
+        $this->assertSame(2, $r['k'][$a->id]);
+        // digotong, dikurung, ditolong
+        $this->assertSame($a->id, $kirim($h, [1, 8], ['aksi' => [['angkat', $a->id]]])['gt'][0]);
+        $k = $P::KURUNGAN[0];
+        $this->assertSame(3, $kirim($h, [1, 8], ['aksi' => [['kurung', 0]]])['k'][$a->id]); // kejauhan
+        $r = $kirim($h, [$k[0] + 1, $k[1] + 1], ['aksi' => [['kurung', 0]]]);
+        $this->assertSame([4, null], [$r['k'][$a->id], $r['gt']]);
+        for ($n = 0; $n < 4; $n++) {
+            $kirim($b, [$k[0] + 1, $k[1] - 1], ['k' => 300]);
+            $set([]);
+        }
+        $this->assertSame(1, $kirim($b, [$k[0] + 1, $k[1] - 1])['k'][$a->id]);
+        $this->assertSame(1, $info()['catat']['nolong'][$b->id]);
+        // diobati
+        $kirim($a, [0, 8]);
+        $set(['obat' => [$a->id => 9.9]]);
+        $this->assertSame(0, $kirim($b, [1, 8], ['k' => 200, 'o' => $a->id])['k'][$a->id]);
+        // papan menggetok pemburu, lalu dihancurkan
+        $pp = array_slice($P::jenis('papan')[2], 1, 2);
+        $kirim($h, [$pp[0], $pp[1] + 1]);
+        $r = $kirim($b, [$pp[0], $pp[1] - 1], ['aksi' => [['papan', 2]]]);
+        $this->assertSame(1, $r['pp'][2]);
+        $this->assertGreaterThan(microtime(true) + 2, $r['ps']);
+        $set(['pusing' => 0, 'hancur' => [2, 2.1]]);
+        $this->assertSame(2, $kirim($h, [$pp[0], $pp[1] + 1], ['k' => 502])['pp'][2]);
+        // loker: ketahuan langsung digotong
+        $l = $P::jenis('loker')[1];
+        $kirim($c, [$l[1], $l[2]], ['k' => 601]);
+        $this->assertSame($c->id, $kirim($h, [$l[1], $l[2] + 1], ['aksi' => [['loker', 1]]])['gt'][0]);
+        $set(['gotong' => [$c->id, 14.9]]);
+        $r = $kirim($h, [$l[1], $l[2] + 1]);
+        $this->assertSame([1, null], [$r['k'][$c->id], $r['gt']]); // berontak sampai lepas
+        // listrik nyala, gerbang, kabur
+        $set(['gen' => [100, 100, 99.9, 0, 0], 'pusing' => 0]);
+        $g = $info()['titik'][2];
+        $r = $kirim($a, $g, ['k' => 102]);
+        $this->assertGreaterThan(0, $r['l']);
+        $set(['gerbang' => [99.9, 0]]);
+        $this->assertEquals(100, $kirim($a, $P::SAKLAR[0], ['k' => 400])['gb'][0]);
+        $set([]);
+        $this->assertSame(6, $kirim($a, [-28.2, -10])['k'][$a->id]);
+        $set([]);
+        $this->assertSame(6, $kirim($b, [-28.2, -10])['k'][$b->id]);
+        // sisa satu orang tumbang = selesai, dua dari tiga lolos
+        $set(['kondisi' => [$c->id => 2] + $info()['kondisi'], 'darah' => [$c->id => 50]]);
+        $this->assertSame('orang', $kirim($c, [0, 8])['usai']);
+        $room->refresh()->periksa();
+        $this->assertSame('hasil', $room->refresh()->fase);
+        $this->lihatSebagai($room, $h)->assertOk();
+        $this->travel(12)->seconds();
+        $room->periksa();
+        $this->assertSame('selesai', $room->refresh()->status);
+        $this->assertEqualsCanonicalizing([$a->id, $b->id], $room->isi('pemenang_ids'));
+        $this->lihatSebagai($room, $h)->assertOk()->assertSee('Mereka lolos dari Si Ijuk');
+        // pemburu gantian
+        $room->mulai();
+        $this->assertNotSame($h->id, $room->refresh()->isi('pemburu'));
+    }
+
+    public function test_genset_semua_kena_dan_lubang_kabur(): void
+    {
+        $U = \App\Support\Game\Genset::class;
+        $P = \App\Support\Game\GensetPeta::class;
+        [$room, $orang] = $this->room('genset', 3);
+        $room->mulai();
+        $h = $room->refresh()->isi('pemburu');
+        [$a, $b] = collect($orang)->where('id', '!=', $h)->pluck('id')->values()->all();
+        $set = fn (array $isi) => $U::gudang()->put("genset:info:{$room->id}", $isi + ['hijau' => microtime(true) - 5, 'detak' => microtime(true) - 0.5] + $U::info($room->id), 999);
+        $pos = fn ($id, $x, $z, $k = 0) => $U::simpanPosisi($room->id, $id, ['x' => $x, 'z' => $z, 'a' => 0, 'vx' => 0, 'vz' => 0, 's' => 0, 'k' => $k, 'o' => 0, 'w' => microtime(true)]);
+        $set(['kondisi' => [$a => 5, $b => 1]]);
+        $i = $U::lapor($room->id, 0, $U::info($room->id));
+        $this->assertNotNull($i['lubang']);
+        $this->assertNull($i['usai']);
+        $pos($b, ...$P::LUBANG[$i['lubang']]);
+        $set([]);
+        $i = $U::lapor($room->id, 0, $U::info($room->id));
+        $this->assertSame([6, 'orang'], [$i['kondisi'][$b], $i['usai']]);
+        // dua-duanya dikurung = pemburu menang
+        $set(['usai' => null, 'lubang' => null, 'kondisi' => [$a => 4, $b => 4], 'kurung' => [$a => [0, 40, 0], $b => [1, 40, 0]], 'tahap' => [$a => 1, $b => 1]]);
+        $pos($b, 0, 8);
+        $this->assertSame('pemburu', $U::lapor($room->id, 0, $U::info($room->id))['usai']);
+        $room->refresh()->periksa();
+        $this->travel(12)->seconds();
+        $room->refresh()->periksa();
+        $this->assertSame([$h], $room->refresh()->isi('pemenang_ids'));
+    }
+
+    public function test_genset_peta_bisa_dijelajahi(): void
+    {
+        $P = \App\Support\Game\GensetPeta::class;
+        $padat = $P::padat($P::GENSET);
+        $kena = function (float $x, float $z, float $r) use ($padat) {
+            foreach ($padat as $p) {
+                $d = count($p) === 3 ? hypot($x - $p[0], $z - $p[1]) - $p[2] : hypot(max(0, abs($x - $p[0]) - $p[2]), max(0, abs($z - $p[1]) - $p[3]));
+                if ($d < $r) {
+                    return true;
+                }
+            }
+
+            return false;
+        };
+        // banjiri peta dari satu titik, langkah 0,4 m, badan pemburu (paling gemuk)
+        $s = 0.4;
+        $lihat = [];
+        $antre = [[(int) round($P::ORANG[0][0] / $s), (int) round($P::ORANG[0][1] / $s)]];
+        while ($antre) {
+            [$i, $j] = array_pop($antre);
+            if (isset($lihat["$i,$j"]) || abs($i * $s) > 25.5 || abs($j * $s) > 19.6 || $kena($i * $s, $j * $s, 0.42)) {
+                continue;
+            }
+            $lihat["$i,$j"] = true;
+            array_push($antre, [$i + 1, $j], [$i - 1, $j], [$i, $j + 1], [$i, $j - 1]);
+        }
+        $sampai = fn (array $p, float $jauh) => collect(array_keys($lihat))->contains(fn ($k) => ($q = explode(',', $k)) && hypot($q[0] * $s - $p[0], $q[1] * $s - $p[1]) < $jauh);
+        $cek = ['orang' => [$P::ORANG, 0.4], 'pemburu' => [$P::PEMBURU, 0.4], 'lubang' => [$P::LUBANG, 0.5], 'genset' => [$P::GENSET, 1.6], 'kurungan' => [$P::KURUNGAN, 1.7], 'saklar' => [$P::SAKLAR, 1.2], 'papan' => [array_map(fn ($b) => [$b[1], $b[2]], $P::jenis('papan')), 0.7], 'loker' => [array_map(fn ($b) => [$b[1], $b[2]], $P::jenis('loker')), 1.4]];
+        $gagal = [];
+        foreach ($cek as $nama => [$titik, $jauh]) {
+            foreach ($titik as $n => $p) {
+                $sampai($p, $jauh) ?: $gagal[] = "$nama $n (" . implode(', ', array_slice($p, 0, 2)) . ')';
+            }
+        }
+        // depan loker & dua sisi jendela harus kosong
+        foreach ([...$P::jenis('loker'), ...$P::jenis('jendela')] as [$j, $x, $z, $a]) {
+            foreach ($j === 'loker' ? [1] : [1, -1] as $arah) {
+                $d = $j === 'loker' ? 1.0 : 0.85;
+                $kena($x + sin(deg2rad($a)) * $d * $arah, $z + cos(deg2rad($a)) * $d * $arah, 0.33) && $gagal[] = "$j ketutup ($x, $z, $a) sisi $arah";
+            }
+        }
+        $this->assertSame([], $gagal);
+    }
+
     public function test_senter_alur_lengkap(): void
     {
         $U = \App\Support\Game\Senter::class;

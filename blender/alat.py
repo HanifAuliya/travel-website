@@ -79,15 +79,18 @@ def lebur(os, voxel, halus, sisa):
 
 
 # ------------------------------------------------------------------ bayangan halus (AO) dipanggang ke titik-titiknya
-def simpan(berkas, palet, jatah):
+def simpan(berkas, palet, jatah, rangka=None, jarak=.22):
+    """rangka: [(nama, induk, pangkal, ujung)]; o['tulang'] = daftar bit tulang yang boleh menggerakkan benda itu."""
     adegan = bpy.context.scene
     adegan.render.engine = 'CYCLES'; adegan.cycles.device = 'CPU'; adegan.cycles.samples = 48
     dunia = bpy.data.worlds.new('d'); adegan.world = dunia
-    dunia.light_settings.distance = .22
+    dunia.light_settings.distance = jarak
     hasil = {}
     for nama, os in bagian.items():
         for o in os:
             idx = o.data.attributes.new('palet', 'INT', 'POINT'); idx.data.foreach_set('value', [o['warna']] * len(o.data.vertices))
+            if rangka:
+                b = o.data.attributes.new('tulang', 'INT', 'POINT'); b.data.foreach_set('value', [o.get('tulang', 1)] * len(o.data.vertices))
         pilih(*os); bpy.ops.object.join(); o = bpy.context.object; o.name = nama
         d = o.modifiers.new('d', 'DECIMATE'); d.ratio = min(1, jatah[nama] / sum(len(f.vertices) - 2 for f in o.data.polygons)); d.use_collapse_triangulate = True; bpy.ops.object.modifier_apply(modifier='d')
         a = o.data.color_attributes.new('ao', 'BYTE_COLOR', 'POINT'); o.data.color_attributes.active_color = a
@@ -109,9 +112,18 @@ def simpan(berkas, palet, jatah):
         ao = np.empty(nv * 4, np.float32); m.color_attributes['ao'].data.foreach_get('color', ao); ao = ao.reshape(-1, 4)[:, 0]
         pal = np.empty(nv, np.int32); m.attributes['palet'].data.foreach_get('value', pal)
         t = np.empty(len(m.loop_triangles) * 3, np.int32); m.loop_triangles.foreach_get('vertices', t); t = t.reshape(-1, 3)[:, ::-1]
-        assert nv < 65536 and abs(p).max() < 1
+        assert nv < 65536
+        skala = max(1, float(abs(p).max()) * 1.0001)
         enk = lambda x, d: base64.b64encode(np.ascontiguousarray(x).astype(d).tobytes()).decode()
-        keluar[nama] = {'p': enk(np.round(p * 32767), '<i2'), 'n': enk(np.round(np.clip(nr, -1, 1) * 127), 'i1'), 'w': enk(pal, 'u1'), 'a': enk(np.clip(ao * 255, 0, 255), 'u1'), 'i': enk(t, '<u2')}
+        keluar[nama] = {'p': enk(np.round(p / skala * 32767), '<i2'), 'n': enk(np.round(np.clip(nr, -1, 1) * 127), 'i1'), 'w': enk(pal, 'u1'), 'a': enk(np.clip(ao * 255, 0, 255), 'u1'), 'i': enk(t, '<u2')}
+        if skala > 1:
+            keluar[nama]['s'] = round(skala, 6)
+        if rangka and nama in rangka:
+            q = p[:, [0, 2, 1]]; bit = np.empty(nv, np.int32); m.attributes['tulang'].data.foreach_get('value', bit); d = np.full((nv, len(rangka[nama])), 1e9)
+            for k, (_, _, a, b) in enumerate(rangka[nama]):
+                a, b = np.array(a), np.array(b); ab = b - a; u = np.clip(((q - a) @ ab) / (ab @ ab), 0, 1)[:, None]; d[:, k] = np.where(bit >> k & 1, np.linalg.norm(q - a - u * ab, axis=1) + .004, 1e9)
+            w = 1 / d ** 5; urut = np.argsort(-w, axis=1)[:, :4]; w = np.take_along_axis(w, urut, 1); w /= w.sum(1, keepdims=True); w = np.round(w * 255); w[:, 0] += 255 - w.sum(1)
+            keluar[nama] |= {'ti': enk(urut, 'u1'), 'tw': enk(w, 'u1'), 'rangka': [[n, i, [round(c, 4) for c in (a[0], a[2], a[1])]] for n, i, a, _ in rangka[nama]]}
         total += len(t); print(nama, nv, 'titik', len(t), 'segitiga, AO rata2', round(float(ao.mean()), 2))
     tuju = MODEL / berkas; tuju.parent.mkdir(exist_ok=True)
     tuju.write_text(json.dumps({'palet': palet, 'bagian': keluar}, separators=(',', ':')))
