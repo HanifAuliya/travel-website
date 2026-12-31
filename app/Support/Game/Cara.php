@@ -252,13 +252,14 @@ class Cara
             ['🎡', 'Naik biang lala atau kapal bebek, dua-duanya muat berdua. Bisa juga berenang di danau.'],
             ['🎹', 'Main piano gantian, semua orang ikut dengar. Tutsnya 61, hurufnya sama kayak piano di Roblox, dan not dari sana bisa ditempel.'],
             ['🕯️', 'Nyalain lilin di dermaga, lepas lampion ke langit, dan duduk bareng di api unggun.'],
+            ['🎵', 'Pilih musik latar lewat tombol Musik di pojok kanan atas. Bisa diganti atau dimatikan kapan aja.'],
             ['🎇', 'Mau kembang api sendiri? Pilih bentuk dan warnanya, luncurin kapan aja.'],
         ];
     }
 
     public static function tombolPesta(): array
     {
-        return [['W A S D', 'jalan / berenang / dayung'], ['Mouse', 'menengok'], ['E / Klik', 'pakai yang ada di dekatmu'], ['Spasi', 'loncat / turun'], ['1 2 3 4', 'joget'], ['F', 'kembang api'], ['L', 'lampion'], ['C', 'mode foto'], ['H', 'panduan ini']];
+        return [['W A S D', 'jalan / berenang / dayung'], ['Mouse', 'menengok'], ['E / Klik', 'pakai yang ada di dekatmu'], ['Spasi', 'loncat / turun'], ['1 2 3 4', 'joget'], ['F', 'kembang api'], ['L', 'lampion'], ['C', 'mode foto'], ['M', 'pilih musik'], ['H', 'panduan ini']];
     }
 
     public static function pulau(): array

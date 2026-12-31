@@ -1,7 +1,9 @@
 // Suara Malam Tahun Baru, dibuat langsung di browser (tanpa file): piano, dentuman & siulan kembang api.
+import { lagu, putar } from './pesta-musik';
+
 const TAU = Math.PI * 2;
 export function suara() {
-    let k = null, induk, gema, mati = localStorage.getItem('pesta-bisu') === '1', derau, percik, senar, ramai = [], naikan = [];
+    let k = null, induk, gema, mati = localStorage.getItem('pesta-bisu') === '1', derau, percik, senar, ramai = [], naikan = [], main = null, volume = 0.6, redam = false;
     const siap = () => {
         if (k || mati) return k?.state === 'suspended' ? k.resume() : null;
         try { k = new (window.AudioContext || window.webkitAudioContext)(); } catch { return null; }
@@ -37,7 +39,14 @@ export function suara() {
             if (! bunyi() || jauh > 120) return; const kini = k.currentTime; naikan = naikan.filter((x) => kini - x < 1.2); if (naikan.length > 2) return; naikan.push(kini); const t = kini, v = 1 / (1 + jauh / 60), keluar = jalur(p), o = k.createOscillator(), g = k.createGain(), a = 330 + Math.random() * 90;
             o.frequency.setValueAtTime(a, t); o.frequency.exponentialRampToValueAtTime(a * 2, t + l); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.022 * v, t + l * 0.45); g.gain.exponentialRampToValueAtTime(0.0001, t + l); o.connect(g).connect(keluar); o.start(t); o.stop(t + l + 0.05);
         },
+        /** Musik latar. id null = berhenti. Posisinya dari jam server, jadi yang milih lagu sama mendengar bagian yang sama. */
+        musik(id, jam, v = volume) {
+            volume = v; if (main?.id === id) return; main?.berhenti(); main = null; if (! id || ! lagu(id)) return; siap(); if (k) main = putar(k, induk, gema, id, jam % lagu(id).lama, volume * (redam ? 0.25 : 1));
+        },
+        volumeMusik(v) { volume = v; main?.keras(volume * (redam ? 0.25 : 1), 0.2); },
+        /** Musik dikecilkan waktu ada yang main piano atau kembang api utama */
+        redam(y) { if (y === redam) return; redam = y; main?.keras(volume * (redam ? 0.25 : 1), 1.2); },
         detik(akhir) { this.nada(akhir ? 36 : 31, 0.6); },
-        tutup() { k?.close(); k = null; },
+        tutup() { main?.berhenti(); main = null; k?.close(); k = null; },
     };
 }

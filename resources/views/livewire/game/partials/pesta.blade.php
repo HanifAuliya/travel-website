@@ -34,7 +34,7 @@
         <div wire:ignore wire:key="ps-dunia-{{ $data['mulai_at'] }}" class="absolute inset-0 select-none text-white" x-data="pesta(@js($config))" @atur-jam-pesta.window="bukaJam()">
             <div class="absolute inset-0"><canvas x-ref="kanvas" class="block w-full h-full touch-none" aria-label="Taman tepi danau 3D"></canvas></div>
 
-            <div x-show="! foto" class="absolute inset-0 pointer-events-none [&>*]:pointer-events-auto">
+            <div x-show="! foto" class="absolute inset-0 pointer-events-none [&>*:not(.pointer-events-none)]:pointer-events-auto">
                 {{-- Hitung mundur --}}
                 <div class="absolute top-2 left-2 sm:top-3 sm:left-3 pointer-events-none">
                     <div x-show="! h.tampil && ! dekatJam() && h.sisa < 1e8" class="rounded-2xl bg-[#171233]/75 px-3 py-1.5 sm:px-4 sm:py-2">
@@ -47,6 +47,7 @@
                 </div>
                 <div class="absolute top-2 right-2 sm:top-3 sm:right-3 flex gap-1.5">
                     <button type="button" @click="diam()" class="{{ $tombol }} w-9 h-9 grid place-items-center" :aria-label="bisu ? 'Nyalakan suara' : 'Matikan suara'" x-text="bisu ? '🔇' : '🔊'"></button>
+                    <button type="button" @click="buka('musik')" class="{{ $tombol }} h-9 px-3 text-xs" :class="musik && '!bg-[#FFD27A]'">🎵<span class="hidden sm:inline"> Musik</span></button>
                     <button type="button" @click="buka('cara')" class="{{ $tombol }} h-9 px-3 text-xs">❓<span class="hidden sm:inline"> Cara main</span></button>
                 </div>
 
@@ -104,6 +105,14 @@
                 <form @submit.prevent="tempel()" class="mt-2 flex gap-2"><input type="text" data-isian="papan" x-model="tulisan" maxlength="{{ \App\Models\Harapan::MAKS_HURUF }}" placeholder="Tahun depan aku pengen…" aria-label="Tulis harapanmu" class="flex-1 min-w-0 rounded-xl border-2 border-charcoal-900 bg-[#FFFDF8] px-3 py-2 text-base font-semibold"><button type="submit" :disabled="kirimTulis" class="{{ $tombol }} px-4 text-sm !bg-[#FFD27A] disabled:opacity-60">Tempel</button></form>
                 <p x-show="pesanPapan" x-text="pesanPapan" class="mt-1.5 text-sm font-bold"></p>
                 <div class="mt-3 flex-1 min-h-0 overflow-y-auto"><div class="grid grid-cols-2 md:grid-cols-3 gap-2.5 p-1"><template x-for="(x, i) in harapan" :key="x[0]"><div class="rounded-lg p-3" :style="`background:${['#FFF3B8', '#FFD0DE', '#CDEBFF', '#D3F5D6', '#E6DAFF'][x[0] % 5]};transform:rotate(${(x[0] % 3 - 1) * 0.8}deg)`"><p class="font-hand text-xl sm:text-2xl leading-tight break-words" x-text="x[2]"></p><div class="mt-1.5 flex justify-between items-center text-xs font-extrabold"><span x-text="x[3] === {{ $tahunBaru }} ? x[1] : `${x[1]} · ${x[3]}`"></span><button type="button" x-show="x[4]" @click="hapus(x[0])" class="underline" x-text="yakinHapus === x[0] ? 'Yakin hapus?' : 'Hapus'"></button></div></div></template></div><p x-show="! harapan.length" class="font-hand text-2xl text-center py-10">Masih kosong. Kamu duluan yuk!</p></div>
+            </div></div>
+
+            {{-- Musik latar --}}
+            <div x-show="panel === 'musik'" x-cloak x-transition.opacity class="absolute inset-0 z-20 bg-black/45 grid place-items-center p-3" @click.self="tutup()"><div class="w-full max-w-2xl max-h-full overflow-y-auto rounded-3xl bg-[#FFF4E2] text-charcoal-900 border-2 border-charcoal-900 p-3 sm:p-4">
+                <div class="flex items-center justify-between"><h2 class="font-display text-xl font-extrabold">🎵 Pilih musik</h2><button type="button" @click="tutup()" class="{{ $tombol }} w-9 h-9" aria-label="Tutup">✕</button></div>
+                <div class="mt-2 grid grid-cols-2 sm:grid-cols-3 gap-2"><template x-for="[id, nama, rasa] in daftarMusik" :key="id"><button type="button" @click="pilihMusik(id)" class="rounded-2xl border-2 border-charcoal-900 px-3 py-1.5 text-left" :class="musik === id ? 'bg-[#FFD27A]' : 'bg-white'" :aria-pressed="musik === id"><span class="block font-display font-extrabold text-sm leading-tight" x-text="(musik === id ? '⏸ ' : '▶ ') + nama"></span><span class="block text-xs font-semibold opacity-70 leading-tight mt-0.5" x-text="rasa"></span></button></template></div>
+                <div class="mt-2 flex items-center gap-3 min-h-10"><label class="flex-1 flex items-center gap-2 text-sm font-bold">Volume <input type="range" min="5" max="100" step="5" x-model.number="volMusik" @input="aturVol()" class="flex-1 min-w-0 accent-[#7A4FC4]"></label><button type="button" x-show="musik" @click="pilihMusik(musik)" class="{{ $tombol }} px-3 h-10 text-sm">Matikan</button></div>
+                <p class="mt-1 text-xs font-semibold opacity-70">Cuma terdengar di layarmu. Kalau milih lagu yang sama, bagian yang terdengar juga sama.</p>
             </div></div>
 
             {{-- Host: jam kembang api --}}
