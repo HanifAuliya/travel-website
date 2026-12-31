@@ -1338,3 +1338,22 @@ button.polaroid-paling:focus-visible { outline: 4px solid #fff; outline-offset: 
 @keyframes tempelPaling { from { opacity: 0; transform: rotate(calc(var(--m, 0deg) * 4)) scale(1.35); } }
 @keyframes vonisPaling { from { opacity: 0; transform: scale(.7); } }
 @media (prefers-reduced-motion: reduce) { button.polaroid-paling, .vonis-paling { animation: none; } .polaroid-paling, .suara-paling.masuk { transition: none; } }
+
+/* ================= Stop di 10 & Tebak Harga ================= */
+.jam-stop { display: grid; place-items: center; margin-inline: auto; width: clamp(11rem, calc(100dvh - 30rem), 19rem); aspect-ratio: 1; border-radius: 999px; border: .6rem solid #1E1E1E; background: #FFFDF6; color: #1E1E1E; box-shadow: inset 0 0 0 .45rem #EADFC8; transition: transform .16s ease-out; }
+@media (max-width: 639px) { .jam-stop { width: clamp(9.5rem, calc(100dvh - 32.5rem), 17rem); } }
+.jam-stop.denyut { transform: scale(1.09); }
+.jam-stop.oleng { animation: olengStop 2.3s ease-in-out infinite; }
+.angka-stop { font-family: var(--font-display, inherit); font-weight: 800; font-size: clamp(3.2rem, 11vh, 5.4rem); line-height: 1.1; font-variant-numeric: tabular-nums; }
+.tombol-stop { width: min(17rem, 70%); height: 4.4rem; border-radius: 1.4rem; border: 3px solid #1E1E1E; background: #FFFDF6; color: #B93220; font-family: var(--font-display, inherit); font-size: 1.9rem; font-weight: 800; box-shadow: 0 7px 0 #1E1E1E; touch-action: manipulation; user-select: none; }
+.tombol-stop:active { box-shadow: 0 2px 0 #1E1E1E; } .tombol-stop:disabled { opacity: .55; }
+.tombol-stop:focus-visible { outline: 4px solid #fff; outline-offset: 3px; }
+.lewat-stop { position: absolute; right: -4rem; font-size: 2.6rem; line-height: 1; pointer-events: none; animation: lewatStop 4s linear both; } .lewat-stop.kiri { animation-direction: reverse; }
+.label-harga { max-width: 28rem; margin-inline: auto; padding: 1.1rem 1.25rem; text-align: center; border-radius: 1.25rem; border: 2px solid #1E1E1E; background: #FFFDF6; color: #1E1E1E; }
+.baris-ringan { display: flex; align-items: center; gap: .6rem; padding: .3rem .8rem; min-height: 2.7rem; border-radius: 1rem; background: #FFFDF6; color: #1E1E1E; opacity: 0; transform: translateX(2.5rem); }
+@media (max-height: 820px) { .baris-ringan { min-height: 2.35rem; padding-block: .1rem; } }
+.baris-ringan.masuk { opacity: 1; transform: none; transition: transform .4s cubic-bezier(.2, 1.3, .4, 1), opacity .15s; }
+.baris-ringan.juara { background: #C9F2DA; transform: scale(1.03); }
+@keyframes olengStop { 0%, 100% { transform: rotate(-16deg) translateX(-14%); } 30% { transform: rotate(9deg) translate(12%, 6%); } 60% { transform: rotate(-7deg) translate(5%, -6%); } 80% { transform: rotate(18deg) translateX(15%); } }
+@keyframes lewatStop { from { transform: translateX(0); } to { transform: translateX(calc(-100vw - 8rem)); } }
+@media (prefers-reduced-motion: reduce) { .jam-stop.oleng, .jam-stop.denyut { animation: none; transform: none; } .baris-ringan.masuk { transition: none; } }

@@ -22,7 +22,9 @@ use App\Support\Game\Rantai;
 use App\Support\Game\Runtuh;
 use App\Support\Game\Bola;
 use App\Support\Game\Genset;
+use App\Support\Game\Harga;
 use App\Support\Game\Paling;
+use App\Support\Game\Stop;
 use App\Support\Game\Pulau;
 use App\Support\Game\Senter;
 use App\Support\Game\Troli;
@@ -182,6 +184,16 @@ class GameRoom extends Model
             'Pencari keliling, dekati barang yang mencurigakan, lalu pencet Tangkap. Salah tebak? Tunggu 10 detik dulu baru bisa nangkep lagi.',
             'Tiap 30 detik daerah tempat orang sembunyi disorot cahaya. Ada yang bertahan sampai waktu habis? Yang selamat menang. Semua ketemu? Pencari menang. Main lagi, pencarinya gantian.',
         ]],
+        'stop' => ['Tantangan stopwatch', 'Adu insting waktu', '3–6 menit', [
+            'Jamnya jalan, lalu angkanya hilang. Hitung sendiri di kepala dan pencet STOP pas di detik yang diminta.',
+            'Tiap ronde targetnya ganti dan ada gangguannya: jamnya bohong, oleng, atau tombolnya kabur.',
+            'Paling dekat dapat +3, kedua +2, ketiga +1. Meleset maksimal 0,05 detik dapat bonus +1.',
+        ]],
+        'harga' => ['Kuis tebak harga', 'Adu hafal harga', '5–10 menit', [
+            'Muncul barang sehari-hari, misalnya seblak, galon, atau helm. Semua nebak harganya diam-diam.',
+            'Harganya dibuka. Paling dekat dapat +2, kedua +1, dan pas persis dapat bonus +1.',
+            'Kalian bisa nitip barang sendiri. Yang nitip jadi penjualnya, dan dapat poin kalau semua orang ketipu.',
+        ]],
         'paling' => ['Most likely to', 'Seru-seruan soal teman', '5–10 menit', [
             'Muncul pertanyaan, misalnya "Siapa yang paling mungkin telat ke nikahannya sendiri?". Semua diam-diam milih satu orang, boleh diri sendiri.',
             'Pilihan dibuka barengan. Pilihanmu sama dengan suara terbanyak? Dapat +1. Semua kompak milih orang yang sama? Semua dapat +2.',
@@ -236,6 +248,8 @@ class GameRoom extends Model
         'rantai' => ['Rantai Kaki', '⛓️', 2, 'Satu tim dirantai kakinya, lalu manjat menara bareng. Satu orang kepeleset, semuanya ketarik! Janjian lompat, tahan yang jatuh, dan jangan saling nyalahin.', Rantai::class],
         'nyaru' => ['Nyaru', '🦎', 2, 'Petak umpet pakai cat! Badanmu putih polos: cat sendiri sampai menyatu sama batik, permen, atau lukisan museum, lalu diam. Pencari keliling bawa pistol air. Lukisanmu cukup mirip?', Nyaru::class],
         'umpet' => ['Petak Umpet Kantor', '🙈', 2, 'Petak umpet 3D! Menyamar jadi kursi, galon, atau printer, lalu diam di antara barang asli. Pencari harus nebak mana yang palsu. Host bebas milih dari 9 peta, dari kantor sampai rooftop.', Umpet::class],
+        'stop' => ['Stop di 10', '⏱️', 2, 'Hitungan jalan, lalu angkanya hilang. Berani berhenti pas di detik ke-10? Tiap ronde targetnya ganti, dan jamnya makin ngaco.', Stop::class],
+        'harga' => ['Tebak Harga', '🏷️', 2, 'Seblak berapa? Galon berapa? Helm berapa? Semua nebak diam-diam, yang paling dekat dapat poin. Bisa pakai jajanan langganan kalian sendiri.', Harga::class],
         'paling' => ['Siapa Paling', '👀', 3, 'Siapa yang paling mungkin telat ke nikahannya sendiri? Semua milih satu teman diam-diam, lalu dibuka barengan. Tebakanmu sama dengan suara terbanyak? Dapat poin!', Paling::class],
         'minoritas' => ['Mayoritas Kalah', '🙃', 3, 'Pertanyaan 2 pilihan, semua milih diam-diam. Tapi awas: yang menang justru yang ada di pihak PALING SEDIKIT! Tebak pilihan temen, lalu pilih kebalikannya.', Minoritas::class],
         'sandi' => ['Sandi Kata', '🔐', 4, 'Dua tim adu kode! Juru Kunci kasih petunjuk satu kata + angka, timnya nebak kartu kata yang cocok di papan 5×5. Hati-hati, ada kartu 💣: kena itu langsung kalah!', Sandi::class],
@@ -292,7 +306,7 @@ class GameRoom extends Model
     public const BARENG = ['rantai', 'kurir'];
 
     /** Game yang dikasih label BARU & dipajang paling atas di halaman pilihan (yang terbaru duluan). */
-    public const BARU = ['paling', 'pulau', 'genset', 'bola', 'senter', 'runtuh', 'troli', 'rantai', 'nyaru', 'kurir', 'gugur', 'wabah', 'kursi', 'galon', 'bos', 'pindahan', 'dapur', 'umpet'];
+    public const BARU = ['stop', 'harga', 'paling', 'pulau', 'genset', 'bola', 'senter', 'runtuh', 'troli', 'rantai', 'nyaru', 'kurir', 'gugur', 'wabah', 'kursi', 'galon', 'bos', 'pindahan', 'dapur', 'umpet'];
 
     /**
      * Game santai (bukan layar penuh): kolom chat di samping, di HP di bawah gamenya. Game lain (GAME_PAPAN) naruh
@@ -301,7 +315,7 @@ class GameRoom extends Model
     public const KOLOM_CHAT = ['penyusup', 'desa', 'gaya', 'truthdare', 'habisin'];
 
     /** Game papan: di layar lebar halamannya lebih lebar & chat jadi panel di samping papan */
-    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon', 'gugur', 'kurir', 'nyaru', 'rantai', 'troli', 'runtuh', 'senter', 'bola', 'genset', 'pulau', 'paling'];
+    public const GAME_PAPAN = ['ulartangga', 'juragan', 'kapal', 'telepon', 'sandi', 'angka', 'minoritas', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon', 'gugur', 'kurir', 'nyaru', 'rantai', 'troli', 'runtuh', 'senter', 'bola', 'genset', 'pulau', 'paling', 'stop', 'harga'];
 
     public static function buat(string $jenis, bool $online = false): self
     {
@@ -332,7 +346,7 @@ class GameRoom extends Model
     // ---------------------------------------------------------------- jalannya game
 
     /** Data room yang dibawa ke permainan berikutnya */
-    private const DIBAWA = ['kata_dipakai' => true, 'soal_dipakai' => true, 'umpet' => true, 'nyaru' => true, 'rantai' => true, 'troli' => true, 'runtuh' => true, 'senter' => true, 'bola' => true, 'genset' => true, 'pulau' => true, 'paling' => true, 'bos_sesi' => true, 'kapal_pandang' => true, 'kapal_peta' => true, 'kapal_peta_lalu' => true, 'wabah_kali' => true];
+    private const DIBAWA = ['kata_dipakai' => true, 'soal_dipakai' => true, 'umpet' => true, 'nyaru' => true, 'rantai' => true, 'troli' => true, 'runtuh' => true, 'senter' => true, 'bola' => true, 'genset' => true, 'pulau' => true, 'paling' => true, 'stop' => true, 'harga' => true, 'bos_sesi' => true, 'kapal_pandang' => true, 'kapal_peta' => true, 'kapal_peta_lalu' => true, 'wabah_kali' => true];
 
     /** Mulai (atau main lagi). Mengembalikan pesan kalau belum bisa mulai. */
     public function mulai(): ?string

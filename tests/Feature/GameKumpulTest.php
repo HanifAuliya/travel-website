@@ -2983,6 +2983,85 @@ class GameKumpulTest extends TestCase
         }
     }
 
+    public function test_stop_di_10_alur_lengkap(): void
+    {
+        $P = \App\Support\Game\Stop::class;
+        $this->travelTo(now()->startOfSecond());
+        [$room, $o] = $this->room('stop', 4);
+        $id = array_map(fn ($p) => $p->id, $o);
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('Berapa ronde?');
+        Livewire::test(Main::class, ['room' => $room])->call('pilihRonde', 5);
+        $this->assertNull($room->fresh()->mulai());
+        $r = $room->fresh();
+        $this->assertSame([5, 10, 'polos'], [count($r->isi('soal')), $r->isi('soal')[0]['target'], $r->isi('soal')[0]['gangguan']]);
+        $this->assertCount(5, array_unique(array_column($r->isi('soal'), 'gangguan')));
+        $this->lihatSebagai($r, $o[0])->assertOk()->assertSee('Cara main Stop di 10')->assertSee('Obrolan room');
+        // sebelum jamnya jalan nggak bisa; cuma sekali pencet; angka ngawur diganti jam server
+        $r->aksi($o[0], 'stop', 10000);
+        $this->assertSame([], $room->fresh()->isi('pilihan'));
+        $this->travel($P::JEDA_AWAL + 10)->seconds();
+        $room->fresh()->aksi($o[0], 'stop', 9960);
+        $room->fresh()->aksi($o[0], 'stop', 10000);
+        $room->fresh()->aksi($o[1], 'stop', 10400);
+        $room->fresh()->aksi($o[2], 'stop', 15000);
+        $this->assertSame([$id[0] => 9960, $id[1] => 10400, $id[2] => 10000], $room->fresh()->isi('pilihan'));
+        $this->lihatSebagai($room->fresh(), $o[3])->assertOk()->assertSee('3/4 sudah pencet')->assertDontSee('9960');
+        $this->travel(8)->seconds();
+        $room->fresh()->periksa();
+        $r = $room->fresh();
+        $this->assertSame('buka', $r->fase);
+        $this->assertEquals([$id[2] => 4, $id[0] => 3, $id[1] => 1], $r->isi('hasil')['dapat']);
+        $this->lihatSebagai($r, $o[0])->assertOk()->assertSee('pas banget!')->assertSee('telat 0,40')->assertSee("Nggak pencet: {$o[3]->nama}");
+    }
+
+    public function test_tebak_harga_alur_lengkap(): void
+    {
+        $P = \App\Support\Game\Harga::class;
+        $this->assertGreaterThan(100, min(array_column($P::BARANG, 2)));
+        [$room, $o] = $this->room('harga', 4);
+        $id = array_map(fn ($p) => $p->id, $o);
+        $this->assertNotNull($P::titip($room, $o[0], 'x', 5000, '🍜'));
+        $this->assertNotNull($P::titip($room, $o[0], 'Seblak Teh Neng', 50, '🍜'));
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('Titip barang sendiri');
+        $this->assertTrue(Livewire::test(Main::class, ['room' => $room])->call('titipHarga', 'Seblak <i>Teh Neng</i>', 17000, 'ngawur')->effects['returns'][0]);
+        $this->assertSame('🎁', $P::simpanan($room->fresh())['titipan'][0]['e']);
+        $this->lihatSebagai($room, $o[1])->assertOk()->assertSee('1 barang titipan')->assertDontSee('<i>Teh Neng</i>')->assertDontSee('17.000');
+        $P::pilihRonde($room, 5);
+        $this->assertNull($room->fresh()->mulai());
+        $r = $room->fresh();
+        $soal = collect($r->isi('soal'))->sortByDesc(fn ($q) => $q['oleh'] !== null)->values();
+        $this->assertSame([5, 17000, $id[0]], [$soal->count(), $soal[0]['h'], $soal[0]['oleh']]);
+        $r->update(['data' => ['soal' => $soal->all()] + $r->data]);
+        // harganya nggak bocor ke halaman, penjualnya nggak bisa nebak
+        $this->lihatSebagai($room, $o[1])->assertOk()->assertSee('Cara main Tebak Harga')->assertSee("Titipan {$o[0]->nama}")->assertDontSee('17000')->assertDontSee('17.000');
+        $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('Ini barang titipanmu')->assertDontSee('Berapa harganya?');
+        $tebak = function (array $isi) use ($room, $o) {
+            foreach ($isi as $i => $h) {
+                $room->fresh()->aksi($o[$i], 'tebak', $h);
+            }
+
+            return $room->fresh();
+        };
+        $r = $tebak([0 => 17000, 1 => 0, 2 => 1_000_000_000]);
+        $this->assertSame([], $r->isi('pilihan'));
+        // semua meleset lebih dari 10%: penjual dapat +1
+        $r = $tebak([1 => 5000, 2 => 25000, 3 => 40000]);
+        $this->assertSame('buka', $r->fase);
+        $this->assertEquals([$id[2] => 2, $id[1] => 1, $id[0] => 1], $r->isi('hasil')['dapat']);
+        $this->lihatSebagai($r, $o[1])->assertOk()->assertSee('Rp17.000')->assertSee('kemurahan Rp12.000')->assertSee('Semua ketipu!');
+        // barang bawaan: semua nebak, pas persis +1, yang seri sama-sama dapat
+        $r->lanjut();
+        $h = $soal[1]['h'];
+        $r = $tebak([0 => $h, 1 => $h, 2 => $h + 1000, 3 => $h * 3]);
+        $this->assertEquals([$id[0] => 3, $id[1] => 3], $r->isi('hasil')['dapat']);
+        for ($i = 0; $i < 12 && $room->fresh()->status === 'main'; $i++) {
+            $room->fresh()->lanjut();
+        }
+        $r = $room->fresh();
+        $this->assertEqualsCanonicalizing([$id[0], $id[1]], $r->isi('pemenang_ids')); // 1+3 = 1+3
+        $this->lihatSebagai($r, $o[0])->assertOk()->assertSee('Struk belanja hari ini')->assertSee('menang!');
+    }
+
     public function test_siapa_paling_alur_lengkap(): void
     {
         $P = \App\Support\Game\Paling::class;
@@ -3003,7 +3082,7 @@ class GameKumpulTest extends TestCase
         // orang lain cuma lihat jumlahnya
         $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('5 pertanyaan titipan')->assertDontSee('<b>charger</b>');
         $this->lihatSebagai($room, $o[1])->assertOk()->assertSee('sering minjem <b>charger</b>');
-        Livewire::test(Main::class, ['room' => $room])->call('pilihRondePaling', 6)->assertForbidden();
+        Livewire::test(Main::class, ['room' => $room])->call('pilihRonde', 6)->assertForbidden();
         $this->assertTrue(Livewire::test(Main::class, ['room' => $room])->call('titipPaling', 'rajin nitip')->effects['returns'][0]);
         $P::pilihRonde($room, 7);
         $this->assertSame(10, $P::simpanan($room)['ronde']);

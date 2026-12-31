@@ -221,13 +221,15 @@ class Main extends Component
         }
     }
 
-    /** Host, Siapa Paling: jumlah pertanyaan sekali main. */
-    public function pilihRondePaling(int $ronde): void
+    private const RINGAN = ['paling', 'stop', 'harga'];
+
+    /** Host, Siapa Paling, Stop di 10 & Tebak Harga: jumlah ronde sekali main. */
+    public function pilihRonde(int $ronde): void
     {
         $room = $this->room();
         abort_unless($this->sayaHost($room), 403);
-        if ($room->jenis === 'paling') {
-            \App\Support\Game\Paling::pilihRonde($room, $ronde);
+        if (in_array($room->jenis, self::RINGAN, true)) {
+            $room->aturan()::pilihRonde($room, $ronde);
         }
     }
 
@@ -248,11 +250,28 @@ class Main extends Component
         return true;
     }
 
+    /** Tebak Harga: titip barang & harganya. */
+    public function titipHarga(string $barang, int $harga, string $emoji): bool
+    {
+        $room = $this->room();
+        $saya = $this->saya();
+        if (! $saya || $room->jenis !== 'harga' || $room->status === 'main') {
+            return false;
+        }
+        if ($pesan = \App\Support\Game\Harga::titip($room, $saya, $barang, $harga, $emoji)) {
+            $this->dispatch('toast', pesan: $pesan);
+
+            return false;
+        }
+
+        return true;
+    }
+
     public function hapusTitipan(int $id): void
     {
         $room = $this->room();
-        if (($saya = $this->saya()) && $room->jenis === 'paling') {
-            \App\Support\Game\Paling::hapusTitipan($room, $saya, $id);
+        if (($saya = $this->saya()) && in_array($room->jenis, self::RINGAN, true)) {
+            $room->aturan()::hapusTitipan($room, $saya, $id);
         }
     }
 

@@ -11,6 +11,8 @@
         'telepon' => ['bg-[#F2C14E]', 'text-charcoal-800'],
         'sandi' => ['bg-[#2B2D42] text-white', 'text-white/75'],
         'angka' => ['bg-[#14101F] text-[#F5C542]', 'text-white/70'],
+        'stop' => ['bg-[#B93220] text-white', 'text-white/90'],
+        'harga' => ['bg-[#7A2E58] text-white', 'text-white/90'],
         'paling' => ['bg-[#1F5E50] text-white', 'text-white/90'],
         'minoritas' => ['bg-[#FF5C8A] text-white', 'text-white/80'],
         'wabah' => ['bg-[#7BC950] text-charcoal-900', 'text-charcoal-900/80'],

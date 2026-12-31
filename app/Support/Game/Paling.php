@@ -4,9 +4,7 @@ namespace App\Support\Game;
 
 use App\Models\GamePemain;
 use App\Models\GameRoom;
-use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -16,16 +14,15 @@ use Illuminate\Support\Str;
  *
  * Fase: pilih → buka (animasi hasil) → pilih …
  */
-class Paling extends Aturan
+class Paling extends Ringan
 {
+    public const KUNCI = 'paling';
+
     public const WAKTU_PILIH = 25;
 
-    public const WAKTU_BUKA = 13;
-
-    /** Pilihan jumlah pertanyaan sekali main */
     public const RONDE = [6, 10, 15];
 
-    public const MAKS_TITIP = 5;
+    public const RONDE_AWAL = 10;
 
     public const MAKS_HURUF = 90;
 
@@ -60,21 +57,6 @@ class Paling extends Aturan
         'pantas dikasih hadiah hari ini', 'dikangenin kalau nggak ikut kumpul', 'perhatian sama teman', 'bikin betah diajak ngobrol', 'cocok diajak bikin usaha bareng', 'pengin kamu ajak liburan bareng', 'banyak berubah jadi lebih baik tahun ini', 'jago ngasih nasihat, walaupun nggak dipakai sendiri', 'cocok dititipin rumah', 'mungkin tetap datang walaupun rumahnya paling jauh',
     ];
 
-    // ---------------------------------------------------------------- pilihan di lobi (dibawa ke main berikutnya)
-
-    /** @return array{ronde: int, titipan: list<array{id: int, t: string, oleh: int}>, dipakai: list<int>} */
-    public static function simpanan(GameRoom $room): array
-    {
-        return $room->isi('paling', []) + ['ronde' => 10, 'titipan' => [], 'dipakai' => []];
-    }
-
-    public static function pilihRonde(GameRoom $room, int $ronde): void
-    {
-        if (in_array($ronde, self::RONDE, true)) {
-            self::ubah($room, fn (array $s) => ['ronde' => $ronde] + $s);
-        }
-    }
-
     /** Titip pertanyaan. Mengembalikan pesan kalau ditolak. */
     public static function titip(GameRoom $room, GamePemain $pemain, string $isi): ?string
     {
@@ -83,166 +65,46 @@ class Paling extends Aturan
         if (mb_strlen($isi) < 3) {
             return 'Tulis dulu pertanyaannya ya.';
         }
-        $isi = Str::limit($isi, self::MAKS_HURUF, '');
-        $pesan = null;
-        self::ubah($room, function (array $s) use ($pemain, $isi, &$pesan) {
-            $punya = collect($s['titipan'])->where('oleh', $pemain->id);
-            if ($punya->count() >= self::MAKS_TITIP) {
-                $pesan = 'Maksimal '.self::MAKS_TITIP.' titipan per orang.';
-            } elseif (collect($s['titipan'])->contains(fn ($q) => mb_strtolower($q['t']) === mb_strtolower($isi))) {
-                $pesan = 'Pertanyaan itu sudah ada yang nitip.';
-            } else {
-                $s['titipan'][] = ['id' => 1 + (int) collect($s['titipan'])->max('id'), 't' => $isi, 'oleh' => $pemain->id];
-            }
 
-            return $s;
-        });
-
-        return $pesan;
+        return self::tambahTitipan($room, $pemain, Str::limit($isi, self::MAKS_HURUF, ''));
     }
-
-    public static function hapusTitipan(GameRoom $room, GamePemain $pemain, int $id): void
-    {
-        self::ubah($room, fn (array $s) => ['titipan' => array_values(array_filter($s['titipan'], fn ($q) => $q['id'] !== $id || $q['oleh'] !== $pemain->id))] + $s);
-    }
-
-    /** Beberapa orang bisa nitip bersamaan, jadi barisnya dikunci dulu. */
-    private static function ubah(GameRoom $room, callable $aksi): void
-    {
-        DB::transaction(function () use ($room, $aksi) {
-            $segar = GameRoom::query()->lockForUpdate()->findOrFail($room->id);
-            if ($segar->status !== 'main') {
-                $segar->update(['data' => ['paling' => $aksi(self::simpanan($segar))] + ($segar->data ?? [])]);
-            }
-        });
-        $room->refresh();
-    }
-
-    // ---------------------------------------------------------------- jalannya game
 
     public function mulai(GameRoom $room, Collection $pemain): ?string
     {
-        $s = self::simpanan($room);
-        // Titipan dulu, sisanya dari daftar yang belum pernah keluar di room ini
-        $titipan = collect($s['titipan'])->shuffle()->take($s['ronde']);
-        $kurang = $s['ronde'] - $titipan->count();
-        $sisa = array_diff(array_keys(self::SOAL), $s['dipakai']);
-        if (count($sisa) < $kurang) {
-            $s['dipakai'] = [];
-            $sisa = array_keys(self::SOAL);
-        }
-        $bawaan = collect($sisa)->shuffle()->take($kurang);
-        $s['dipakai'] = [...$s['dipakai'], ...$bawaan->all()];
-        $s['titipan'] = collect($s['titipan'])->whereNotIn('id', $titipan->pluck('id'))->values()->all();
+        [$titipan, $bawaan, $simpan] = self::ambil($room, count(self::SOAL));
         $soal = $titipan->map(fn ($q) => ['t' => $q['t'], 'titipan' => true])
-            ->concat($bawaan->map(fn ($i) => ['t' => self::SOAL[$i], 'titipan' => false]))->shuffle()->values()->all();
-
-        $room->fase('pilih', [
-            'paling' => $s, 'soal' => $soal, 'poin' => $pemain->mapWithKeys(fn ($p) => [$p->id => 0])->all(),
-            'pilihan' => [], 'hasil' => null, 'riwayat' => [],
-        ]);
+            ->concat($bawaan->map(fn ($i) => ['t' => self::SOAL[$i], 'titipan' => false]))->shuffle();
+        $this->mulaiDengan($room, $pemain, $soal->all(), [self::KUNCI => $simpan]);
 
         return null;
     }
 
-    public static function jumlahRonde(GameRoom $room): int
-    {
-        return count($room->isi('soal', []));
-    }
-
-    public static function soal(GameRoom $room): ?array
-    {
-        return $room->isi('soal', [])[$room->ronde - 1] ?? null;
-    }
-
     /** Ronde pertama lebih lama: sambil baca cara main. */
-    public static function waktuPilih(GameRoom $room): int
+    public static function waktuPilih(GameRoom $room): float
     {
         return $room->ronde <= 1 ? self::WAKTU_PILIH + 20 : self::WAKTU_PILIH;
     }
 
-    public static function batas(GameRoom $room): ?Carbon
-    {
-        return $room->fase_at?->copy()->addSeconds($room->fase === 'pilih' ? self::waktuPilih($room) : self::WAKTU_BUKA);
-    }
-
-    /** Pemain yang ikut (masih di room & terdaftar dari awal game). */
-    public static function peserta(GameRoom $room): Collection
-    {
-        $poin = $room->isi('poin', []);
-
-        return $room->aktif()->orderBy('id')->get()->filter(fn ($p) => array_key_exists($p->id, $poin))->values();
-    }
-
     public function aksi(GameRoom $room, GamePemain $pemain, string $aksi, ?int $target, array $isi = []): void
     {
-        if ($aksi !== 'pilih' || $room->fase !== 'pilih') {
-            return;
-        }
-        $peserta = self::peserta($room);
-        if (! $peserta->contains('id', $pemain->id) || ! $peserta->contains('id', $target)) {
-            return;
-        }
-        $data = $room->data;
-        $data['pilihan'][$pemain->id] = $target;
-        $room->forceFill(['data' => $data])->save();
-        if ($peserta->every(fn ($p) => isset($data['pilihan'][$p->id]))) {
-            $this->buka($room);
+        if ($aksi === 'pilih' && $room->fase === 'pilih' && self::peserta($room)->contains('id', $target)) {
+            $this->jawab($room, $pemain, $target);
         }
     }
 
-    public function lanjut(GameRoom $room): void
+    protected function buka(GameRoom $room): void
     {
-        $room->fase === 'pilih' ? $this->buka($room) : $this->rondeBerikut($room);
-    }
-
-    public function periksa(GameRoom $room): void
-    {
-        if (now()->gte(self::batas($room))) {
-            $this->lanjut($room);
-        }
-    }
-
-    private function buka(GameRoom $room): void
-    {
-        $data = $room->data;
-        $peserta = self::peserta($room)->pluck('id')->all();
-        $suara = array_intersect_key($data['pilihan'] ?? [], array_flip($peserta));
+        $suara = self::jawaban($room);
         $jumlah = array_count_values($suara);
         arsort($jumlah);
         $max = $jumlah ? max($jumlah) : 0;
         // Semua beda-beda (paling banyak cuma 1 suara) = nggak ada yang kepilih
         $terpilih = $max >= 2 ? array_keys($jumlah, $max, true) : [];
         $kompak = count($jumlah) === 1 && $max >= 3;
-        $dapat = [];
-        foreach ($suara as $id => $target) {
-            if (in_array($target, $terpilih, true)) {
-                $dapat[$id] = $kompak ? 2 : 1;
-                $data['poin'][$id] = ($data['poin'][$id] ?? 0) + $dapat[$id];
-            }
-        }
-        $data['hasil'] = [
-            'suara' => $suara, 'diam' => array_values(array_diff($peserta, array_keys($suara))), 'jumlah' => $jumlah, 'terpilih' => $terpilih, 'dapat' => $dapat,
+        $dapat = array_map(fn () => $kompak ? 2 : 1, array_filter($suara, fn ($target) => in_array($target, $terpilih, true)));
+        $this->tutup($room, $dapat, [
+            'suara' => $suara, 'diam' => array_values(array_diff(self::peserta($room)->pluck('id')->all(), array_keys($suara))), 'jumlah' => $jumlah, 'terpilih' => $terpilih,
             'sebab' => ! $suara ? 'kosong' : (! $terpilih ? 'pecah' : ($kompak ? 'kompak' : (count($terpilih) > 1 ? 'seri' : 'terbanyak'))),
-        ];
-        $data['riwayat'][] = ['t' => self::soal($room)['t'] ?? '', 'terpilih' => $terpilih, 'suara' => $max];
-        $data['pilihan'] = [];
-        $room->forceFill(['data' => $data]);
-        $room->fase('buka');
-    }
-
-    private function rondeBerikut(GameRoom $room): void
-    {
-        $peserta = self::peserta($room);
-        if ($room->ronde >= self::jumlahRonde($room) || $peserta->count() < 2) {
-            $poin = array_intersect_key($room->isi('poin', []), array_flip($peserta->pluck('id')->all()));
-            $max = $poin ? max($poin) : 0;
-            $menang = $max > 0 ? array_keys($poin, $max, true) : [];
-            $room->selesai($menang ? 'poin' : 'seri', $menang);
-
-            return;
-        }
-        $room->forceFill(['ronde' => $room->ronde + 1]);
-        $room->fase('pilih', ['hasil' => null, 'pilihan' => []]);
+        ], ['t' => self::soal($room)['t'] ?? '', 'terpilih' => $terpilih, 'suara' => $max]);
     }
 }
