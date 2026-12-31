@@ -36,15 +36,7 @@
             })->all(),
         ];
     }
-    $caraMain = [
-        ['🙈', 'Pencari tutup mata ' . $U::WAKTU_SEMBUNYI . ' detik. Yang lain pilih mau jadi barang apa, lalu ngumpet di salah satu ruangan.'],
-        ['🔄', 'Tiap ' . $U::JEDA_UBAH . ' detik samaran berubah sendiri dan nggak bisa dipilih. Bentuk berikutnya dikasih tahu, jadi pindah tempat dulu sebelum berubah di depan pencari.'],
-        ['🚪', 'Pencari cuma bisa lihat isi ruangan yang dia masuki. Hampir ketahuan? Pencet Kabur buat ngebut lewat pintu lain.'],
-        ['🛋️', 'Barang aslinya ditaruh di tempat yang wajar: kursi di meja, pemadam dekat pintu. Yang posisinya aneh patut dicurigai!'],
-        ['🔎', 'Pencari dekati barang yang mencurigakan lalu pencet Tangkap. Salah tebak? Tunggu ' . $U::JEDA_TEBAK . ' detik dulu baru bisa nangkep lagi.'],
-        ['🔦', 'Tiap ' . $U::JEDA_SOROT . ' detik daerah tempat orang sembunyi disorot cahaya pink beberapa detik. Orangnya ada di dalam lingkaran, tapi nggak selalu pas di tengah.'],
-        ['🏆', 'Ada yang bertahan sampai akhir? Yang selamat menang. Semua ketemu? Pencari yang menang. Main lagi, pencarinya gantian.'],
-    ];
+    $caraMain = \App\Support\Game\Cara::umpet();
 @endphp
 
 <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5 lg:items-start">

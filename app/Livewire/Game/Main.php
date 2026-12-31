@@ -118,13 +118,21 @@ class Main extends Component
         $this->redirectRoute('game', navigate: false);
     }
 
-    /** Host: mulai / main lagi. */
+    /** Host: mulai / main lagi. Semua baca aturannya dulu; dipanggil lagi di layar aturan = mulai tanpa nunggu. */
     public function mulai(): void
     {
         $room = $this->room();
         abort_unless($this->sayaHost($room), 403);
-        if ($pesan = $room->mulai()) {
+        if ($pesan = $room->status === 'baca' ? $room->mulai() : $room->bersiap()) {
             $this->dispatch('toast', pesan: $pesan);
+        }
+    }
+
+    /** Sudah baca aturannya. */
+    public function siap(): void
+    {
+        if ($saya = $this->saya()) {
+            $this->room()->siap($saya);
         }
     }
 
@@ -328,7 +336,7 @@ class Main extends Component
     {
         $room = $this->room();
         abort_unless($this->sayaHost($room), 403);
-        if ($room->status === 'selesai') {
+        if (in_array($room->status, ['selesai', 'baca'], true)) {
             $room->update(['status' => 'lobi', 'fase' => null]);
         }
     }

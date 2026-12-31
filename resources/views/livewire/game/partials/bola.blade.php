@@ -28,21 +28,8 @@
             'orang' => (object) collect($urutan)->filter(fn ($id) => $orang($id))->mapWithKeys(fn ($id) => [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'hewan' => $hewan($orang($id)), 'foto' => $tokoh($orang($id))['foto']]])->all(),
         ];
     }
-    $caraMain = array_merge([
-        ['🔮', 'Bolamu berbobot: makin kencang makin susah direm. Lepas tombol sebelum belokan.'],
-        ['⚡', 'Ngebut sebentar ke arah jalanmu, terus tunggu tenaganya penuh lagi.'],
-    ], $arena ? [
-        ['💥', 'Seruduk lawan sampai jatuh dari panggung. Tiap lawan yang jatuh gara-gara kamu = 1 poin.'],
-        ['🟡', 'Tiang bulat memantulkan bola. Pakai buat menjebak lawan, tapi awas kamu sendiri yang mental.'],
-        ['🔄', 'Jatuh nggak langsung kalah, kamu muncul lagi. Poin terbanyak dalam ' . intdiv($U::WAKTU_ARENA, 60) . ' menit menang.'],
-    ] : [
-        ['💔', 'Jatuh bikin bolamu pecah, terus kamu muncul lagi di titik simpan terakhir.'],
-        ['🧲', 'Jalan ungu itu magnet, bolamu nempel walau terbalik. Tahan maju biar nggak melorot.'],
-        ['🌀', 'Lubang corong menuju pipa di bawahnya, pipa hijau menyedot ke atas, meriam menembakkanmu ke seberang.'],
-        ['🟢', 'Papan hijau melontarkan bola, papan panah kuning bikin ngebut.'],
-        $kunciMode === 'waktu' ? ['⏱️', 'Waktumu terus habis. Tiap titik simpan menambah detik. Yang finis duluan atau paling jauh menang.'] : ($tualang ? ['⏱️', 'Waktumu terus habis, titik simpan menambah detik. Finis ke-1 dapat 10 poin, ke-2 dapat 8, dst. Kalau kehabisan waktu, kamu tetap ikut level berikutnya.'] : ['🏁', 'Yang pertama sampai garis finis menang.']),
-    ]);
-    $kunci = [['W A S D', 'gelinding'], ['Spasi', 'ngebut'], ['H', 'panduan ini']];
+    $caraMain = \App\Support\Game\Cara::bola($kunciMode);
+    $kunci = \App\Support\Game\Cara::tombolBola();
 @endphp
 
 <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5 lg:items-start">
@@ -109,7 +96,7 @@
                     <p class="text-center font-extrabold text-[#1F6FA8]">{{ $mode['emoji'] }} {{ $mode['nama'] }}<span x-show="h.mulai > 0 && h.mulai < 60" x-text="`, mulai dalam ${Math.ceil(h.mulai)} detik`"></span></p>
                     <ul class="mt-3 grid sm:grid-cols-2 gap-x-6 gap-y-2 sm:gap-y-2.5 text-[13px] sm:text-sm leading-snug font-semibold">@foreach ($caraMain as [$ikon, $teks])<li class="flex gap-2.5 items-start"><span class="text-xl leading-none">{{ $ikon }}</span><span>{{ $teks }}</span></li>@endforeach</ul>
                     <div x-show="! sentuh" class="mt-4 flex flex-wrap justify-center gap-x-6 gap-y-1.5 text-xs font-bold">@foreach ($kunci as [$t, $g])<div class="flex items-center gap-1.5"><kbd class="shrink-0 rounded-md border-2 border-charcoal-900 bg-white px-1.5 py-0.5 font-extrabold">{{ $t }}</kbd><span>{{ $g }}</span></div>@endforeach</div>
-                    <p x-show="sentuh" class="mt-3 text-sm font-semibold">Stik kiri buat menggelinding, tombol kanan buat ngebut. Kameranya ikut arah jalan sendiri.</p>
+                    <p x-show="sentuh" class="mt-3 text-sm font-semibold">{{ \App\Support\Game\Cara::HP['bola'] }}</p>
                     <button type="button" @click="tutupPanduan()" class="sticky bottom-2 mt-4 w-full py-3 rounded-2xl bg-[#1F6FA8] text-white font-display font-extrabold text-lg border-2 border-charcoal-900 shadow-[0_5px_0_#1E1E1E] active:translate-y-1 active:shadow-[0_1px_0_#1E1E1E]">Gelinding!</button>
                 </div></div>
             </div>

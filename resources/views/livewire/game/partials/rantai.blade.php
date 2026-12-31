@@ -21,15 +21,8 @@
             'orang' => (object) collect($urutan)->filter(fn ($id) => $orang($id))->mapWithKeys(fn ($id) => [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'hewan' => $hewan($orang($id)), 'foto' => $tokoh($orang($id))['foto']]])->all(),
         ];
     }
-    $caraMain = [
-        ['⛓️', 'Kaki kalian dirantai jadi satu barisan. Manjat menara bareng sampai piala di puncak, waktunya ' . intdiv($U::WAKTU, 60) . ' menit.'],
-        ['🦘', 'Rantainya pendek! Lompat bareng, atau gantian satu-satu. Pencet 1 buat nyalain hitungan 3, 2, 1 di layar semua orang.'],
-        ['🧱', 'Ada yang jatuh? Tekan Tahan biar kakimu nancep. Kalau nggak, kamu keseret ikut jatuh. Makin banyak yang gelantungan, makin berat.'],
-        ['🧗', 'Kamu yang gelantungan? Tahan Lompat buat manjat rantai sampai naik lagi. Teman di atas bisa bantu narik sambil jalan mundur.'],
-        ['🚩', 'Tiap pojok ada titik simpan. Kalau semuanya jatuh, kalian balik bareng ke titik simpan terakhir.'],
-        ['🌀', 'Lantai yang bergetar sebentar lagi hilang. Bola ayun dan palang muter bikin kamu kelempar, jadi lihat gerakannya dulu.'],
-    ];
-    $kunci = [['WASD', 'jalan'], ['Mouse', 'menengok'], ['Spasi', 'lompat / manjat rantai'], ['Shift', 'tahan'], ['1', 'hitung 3, 2, 1'], ['2 3 4', 'tunggu, tahan, jalan'], ['H', 'panduan ini'], ['Esc', 'lepas mouse']];
+    $caraMain = \App\Support\Game\Cara::rantai();
+    $kunci = \App\Support\Game\Cara::tombolRantai();
 @endphp
 
 <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5 lg:items-start">
@@ -103,7 +96,7 @@
                     <h2 class="font-display text-2xl font-extrabold text-center">Cara main Rantai Kaki</h2>
                     <ul class="mt-3 grid sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm font-semibold">@foreach ($caraMain as [$ikon, $teks])<li class="flex gap-2.5 items-start"><span class="text-xl leading-none">{{ $ikon }}</span><span>{{ $teks }}</span></li>@endforeach</ul>
                     <div x-show="! sentuh" class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs font-bold">@foreach ($kunci as [$t, $g])<div class="flex items-center gap-1.5"><kbd class="shrink-0 rounded-md border-2 border-charcoal-900 bg-white px-1.5 py-0.5 font-extrabold">{{ $t }}</kbd><span>{{ $g }}</span></div>@endforeach</div>
-                    <p x-show="sentuh" class="mt-3 text-sm font-semibold">Stik kiri buat jalan, geser layar buat menengok, tombol kanan buat Lompat dan Tahan.</p>
+                    <p x-show="sentuh" class="mt-3 text-sm font-semibold">{{ \App\Support\Game\Cara::HP['rantai'] }}</p>
                     <button type="button" @click="tutupPanduan()" class="mt-4 w-full py-3 rounded-2xl bg-[#E4572E] text-white font-display font-extrabold text-lg border-2 border-charcoal-900 shadow-[0_5px_0_#1E1E1E] active:translate-y-1 active:shadow-[0_1px_0_#1E1E1E]">Siap manjat!</button>
                 </div></div>
             </div>

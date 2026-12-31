@@ -8,12 +8,12 @@
 @endphp
 @php
     // Kolom chat di samping: game santai & semua lobi. Game layar penuh punya kolomnya sendiri di partial-nya.
-    $kolomChat = $saya && ! $room->online && ($room->status === 'lobi' || in_array($room->jenis, \App\Models\GameRoom::KOLOM_CHAT, true));
+    $kolomChat = $saya && ! $room->online && (in_array($room->status, ['lobi', 'baca'], true) || in_array($room->jenis, \App\Models\GameRoom::KOLOM_CHAT, true));
     $obrolanSamping = $saya && ($room->online || $kolomChat);
     // Kapal Hantu: lagi jalan-jalan nggak ada chat, baru muncul pas rapat
     $chatTutup = $room->jenis === 'kapal' && $room->status === 'main' && $room->fase !== 'rapat';
     // Game papan: halaman lebih lebar di layar besar & chat jadi panel di samping papan
-    $gamePapan = in_array($room->jenis, \App\Models\GameRoom::GAME_PAPAN, true) && $saya && $room->status !== 'lobi';
+    $gamePapan = in_array($room->jenis, \App\Models\GameRoom::GAME_PAPAN, true) && $saya && ! in_array($room->status, ['lobi', 'baca'], true);
 @endphp
 <main @class(['px-4 sm:px-8 pt-8 pb-20', 'lg:pt-4 lg:pb-4' => $gamePapan && in_array($room->jenis, ['juragan', 'kapal', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon', 'gugur', 'kurir', 'nyaru', 'rantai', 'troli', 'runtuh', 'senter', 'bola', 'genset', 'pulau', 'paling', 'stop', 'harga'], true)]) wire:poll.1500ms="segarkan">
     <div @class(['mx-auto', 'max-w-3xl' => ! $obrolanSamping && ! $gamePapan, 'max-w-3xl lg:max-w-6xl' => ($obrolanSamping || $gamePapan) && ! ($gamePapan && in_array($room->jenis, ['juragan', 'kapal', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon', 'gugur', 'kurir', 'nyaru', 'rantai', 'troli', 'runtuh', 'senter', 'bola', 'genset', 'pulau'], true)), 'max-w-3xl lg:max-w-[96rem]' => $gamePapan && in_array($room->jenis, ['juragan', 'kapal', 'umpet', 'dapur', 'pindahan', 'bos', 'wabah', 'kursi', 'galon', 'gugur', 'kurir', 'nyaru', 'rantai', 'troli', 'runtuh', 'senter', 'bola', 'genset', 'pulau'], true)])>
@@ -91,6 +91,10 @@
             @includeWhen($room->jenis === 'kapal', 'livewire.game.partials.kapal-pilih')
 
             @include('livewire.game.partials.daftar-pemain')
+
+        {{-- ================= BACA ATURAN DULU ================= --}}
+        @elseif ($room->status === 'baca')
+            @include('livewire.game.partials.aturan-dulu')
 
         {{-- ================= MAIN & HASIL ================= --}}
         @else

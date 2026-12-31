@@ -2969,7 +2969,7 @@ class GameKumpulTest extends TestCase
             $selesaikan();
         }
         $this->lihatSebagai($room, $o[0])->assertOk()->assertSee('Pilih peta')->assertSee('Main Lagi');
-        $sebagai($o[0])->call('pilihPeta', 'lobi')->call('mulai')->assertOk();
+        $sebagai($o[0])->call('pilihPeta', 'lobi')->call('mulai')->call('mulai')->assertOk(); // yang kedua: nggak nunggu yang lain baca
         $this->assertSame('lobi', $room->fresh()->isi('peta'));
         $selesaikan();
 
@@ -2981,6 +2981,47 @@ class GameKumpulTest extends TestCase
             $this->assertNotSame($lalu, $lalu = $room->fresh()->isi('peta'));
             $selesaikan();
         }
+    }
+
+    public function test_semua_game_baca_aturan_dulu_sebelum_mulai(): void
+    {
+        foreach (GameRoom::JENIS as $jenis => [$nama, , $min]) {
+            [$room, $o] = $this->room($jenis, max(3, $min));
+            session(["game.pemain.{$room->id}" => $o[0]->id]);
+            Livewire::test(Main::class, ['room' => $room])->call('mulai')->assertOk()->assertSee("Cara main $nama")->assertSee('Sudah baca, siap!')->assertSee('Mulai tanpa nunggu');
+            $this->assertSame('baca', $room->fresh()->status, $jenis);
+            $this->lihatSebagai($room->fresh(), $o[1])->assertOk()->assertSee("Cara main $nama")->assertDontSee('Mulai tanpa nunggu');
+            // satu orang belum siap = belum jalan, selama apa pun
+            foreach (array_slice($o, 0, -1) as $p) {
+                $room->fresh()->siap($p);
+            }
+            $room->fresh()->periksa();
+            $this->assertSame('baca', $room->fresh()->status, $jenis);
+            $room->fresh()->siap(end($o));
+            $this->assertSame('main', $room->fresh()->status, $jenis);
+            $this->assertNull($room->fresh()->isi('baca_siap'), $jenis);
+            $this->lihatSebagai($room->fresh(), $o[0])->assertOk()->assertDontSee('Sudah baca, siap!');
+        }
+    }
+
+    public function test_layar_aturan_yang_putus_nggak_ditunggu_dan_bisa_batal(): void
+    {
+        [$room, $o] = $this->room('pulau', 3);
+        $room->bersiap();
+        $room->fresh()->siap($o[0]);
+        $room->fresh()->siap($o[1]);
+        $this->assertSame('baca', $room->fresh()->status);
+        $o[2]->update(['terlihat_at' => now()->subHour()]);
+        $room->fresh()->periksa();
+        $this->assertSame('main', $room->fresh()->status);
+
+        [$room, $o] = $this->room('stop', 2);
+        $room->bersiap();
+        session(["game.pemain.{$room->id}" => $o[1]->id]);
+        Livewire::test(Main::class, ['room' => $room])->call('mulai')->assertForbidden();
+        session(["game.pemain.{$room->id}" => $o[0]->id]);
+        Livewire::test(Main::class, ['room' => $room])->call('keLobi')->assertOk();
+        $this->assertSame('lobi', $room->fresh()->status);
     }
 
     public function test_stop_di_10_alur_lengkap(): void

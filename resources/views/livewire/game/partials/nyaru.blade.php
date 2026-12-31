@@ -27,17 +27,8 @@
             'orang' => (object) collect($urutan)->filter(fn ($id) => $orang($id) && ! $orang($id)->keluar)->mapWithKeys(fn ($id) => [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama]])->all(),
         ];
     }
-    $caraMain = [
-        ['🦎', 'Badanmu putih polos. Kamu punya ' . $U::WAKTU_CAT . ' detik buat cari tempat dan ngecat badanmu sampai menyatu sama sekitarnya.'],
-        ['🧗', 'Kamu bisa nempel! Dekati dinding lalu pencet Nempel. Habis itu bisa merayap ke atas dan memutar badan.'],
-        ['💉', 'Pakai Pipet buat nyedot warna langsung dari dinding atau benda, lalu sapukan ke badan. Geser di luar badan buat muter pandangan.'],
-        ['🕺', 'Ada 8 pose: bintang, angkat tangan, rebah miring, meringkuk, sampai bungkuk. Pilih yang paling cocok sama tempatmu, lalu diam.'],
-        ['🔫', 'Pencari bawa pistol air. Yang kena catnya luntur dan ketahuan. Airnya cuma ' . $U::TANGKI . ' semprotan, ngisinya pelan-pelan.'],
-        ['💧', 'Tiap ' . $U::JEDA_TETES . ' detik muncul lingkaran pink di lantai dekat yang sembunyi. Bertahan ' . intdiv($U::WAKTU_CARI, 60) . ' menit? Kamu menang!'],
-    ];
-    $kunci = $sayaPencari
-        ? [['WASD', 'jalan'], ['Mouse', 'menengok'], ['Klik / Spasi', 'semprot'], ['H', 'panduan ini']]
-        : [['WASD', 'jalan / merayap'], ['Mouse', 'menengok'], ['E', 'nempel dinding'], ['Spasi', 'lompat'], ['R', 'putar badan'], ['1–8', 'pose'], ['F', 'mulai / selesai ngecat'], ['Klik kanan', 'sedot warna'], ['B G X', 'kuas, ember, hapus'], ['[ ]', 'ukuran kuas'], ['Z', 'batal'], ['H', 'panduan ini']];
+    $caraMain = \App\Support\Game\Cara::nyaru();
+    $kunci = \App\Support\Game\Cara::tombolNyaru($sayaPencari);
 @endphp
 
 <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5 lg:items-start">

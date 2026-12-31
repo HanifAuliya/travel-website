@@ -27,15 +27,7 @@
             })->all(),
         ];
     }
-    $caraMain = [
-        ['🛋️', 'Dua tim, dua rumah kembar. Gotong semua barang ke kotak kuning-hitam di belakang truk timmu.'],
-        ['🙌', 'Dekati ujung barang lalu pencet Angkat. Minimal 2 orang baru keangkat, makin banyak makin ngebut.'],
-        ['➡️', 'Semua harus jalan searah. Panah di kaki nunjukin arah dorongan tiap orang, jadi gampang lihat siapa yang nggak kompak.'],
-        ['🔄', 'Mau muter? Orang di dua ujung jalan berlawanan ke samping, misalnya satu ke atas dan satu ke bawah.'],
-        ['😱', 'Saling tarik bikin bar merah penuh, lalu barangnya jatuh (−' . $U::JATUH . '%). Kebentur kencang −' . $U::BENTUR . '%.'],
-        ['🪜', 'Di tangga lebih gampang tegang. Kalau dilepas di tengah tangga, barangnya meluncur sampai bawah!'],
-        ['🏆', 'Nilai barang ikut turun kalau lecet. Tim yang beres duluan dapat +' . $U::BONUS_DULUAN . ', lalu tim lain dikasih ' . $U::SISA_AKHIR . ' detik terakhir. Skor terbanyak menang.'],
-    ];
+    $caraMain = \App\Support\Game\Cara::pindahan();
 @endphp
 
 <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5 lg:items-start">

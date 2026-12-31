@@ -34,39 +34,7 @@
             'galon' => ['rak' => $U::RAK, 'kurungan' => $U::KURUNGAN, 'zona' => $U::ZONA, 'ngebut' => $U::NGEBUT],
         };
     }
-    $caraMain = [
-        'wabah' => [
-            ['🤧', 'Satu orang pilek. Dekati yang sehat, hadap ke dia, lalu pencet HACHOO! Semburannya ke arah depan dan ada ancang-ancang sebentar.'],
-            ['🏃', 'Yang kena langsung ikut pilek dan ikut ngejar. Makin lama makin ramai!'],
-            ['💨', 'Yang sehat punya Ngebut 1,2 detik, bisa dipakai lagi tiap 8 detik. Bersin nggak nembus lemari, jadi ngumpet di baliknya.'],
-            ['😷', 'Ambil masker: kebal satu kali bersin. Kotak biru di peta kecil = masker.'],
-            ['🏆', 'Sehat terakhir menang. Kalau 3 menit habis, semua yang masih sehat menang. Kalau semua ketularan, si pilek pertama yang menang.'],
-        ],
-        'kursi' => [
-            ['🟢', 'Lampu hijau: semua muter otomatis mengelilingi kursi. Kursinya selalu kurang satu.'],
-            ['🟡', 'Lampu kuning cuma tipuan. Jangan kecele!'],
-            ['🔴', 'Lampu MERAH: talinya turun, lari ke kursi kosong dan pencet DUDUK.'],
-            ['🦵', 'Kursinya beroda! Tendang kursi kosong biar meluncur menjauh dari temanmu.'],
-            ['🏆', 'Yang nggak kebagian gugur. Lanjut terus sampai sisa satu juara.'],
-        ],
-        'gugur' => [
-            ['🐱', 'Kucing Melek: lari ke garis akhir selagi kucingnya tidur (hijau). Begitu dia noleh (merah), lepas stikmu dan DIAM. Yang gerak terpental!'],
-            ['🍪', 'Jembatan Biskuit: tiap baris ada satu biskuit rapuh. Kalau retak, cepat mundur atau pindah. Telat berarti jatuh dan ulang dari awal, nyawamu 3. Biskuit yang terbukti aman ditandai hijau, dan harus sampai garis akhir di seberang.'],
-            ['🎨', 'Lantai Warna: lari ke warna yang disebut sebelum lantai lainnya jatuh. Makin lama makin cepat.'],
-            ['🧱', 'Lantai Runtuh: ubin yang kamu injak ambruk sebentar lagi. Jalan terus!'],
-            ['🥊', 'Final Dorong: ringnya makin kecil. Dekati lawan, pencet Dorong. Bisa juga dipakai di Lantai Warna & Lantai Runtuh.'],
-            ['🍿', 'Kalah = gugur dan nonton dari tribun. Tetap bisa Sorak dan chat.'],
-            ['🏆', 'Sisa satu orang = juara. Kalau tinggal berdua, langsung final.'],
-        ],
-        'galon' => [
-            ['💧', 'Tiap tim punya 3 galon. Lari ke rak lawan, sentuh galonnya, lalu bawa pulang ke rakmu. Galon di rakmu juga bisa dicuri balik, jadi tetap dijaga!'],
-            ['😈', 'Yang bawa galon nggak bisa ditangkap, tapi bisa direbut: dekati, pencet Rebut! Galonnya langsung pindah ke tanganmu. Habis ngerebut, sebentar kamu nggak bisa direbut balik.'],
-            ['🥴', 'Bawa galon jalannya lambat dan oleng. Kalau ada teman yang mengawal di dekatmu, jadi lebih cepat dan stabil.'],
-            ['🫴', 'Lawan yang masuk wilayahmu tanpa bawa galon bisa ditangkap: dekati, pencet Tangkap. Dia dikurung!'],
-            ['🔓', 'Teman dikurung? Datangi kurungannya di wilayah lawan buat bebasin. Kalau nggak, bebas sendiri setelah 25 detik.'],
-            ['🏆', 'Bikin galon lawan HABIS = langsung menang. Kalau 5 menit habis duluan, tim yang galonnya paling banyak menang.'],
-        ],
-    ][$game];
+    $caraMain = \App\Support\Game\Cara::arena($game);
     $kontrol = ['wabah' => 'Spasi buat bersin / ngebut', 'kursi' => 'Spasi buat duduk, Shift buat nendang', 'galon' => 'Spasi buat nangkep / ngerebut, Shift buat ngebut', 'gugur' => 'Spasi buat dorong, Shift buat joget'][$game];
     [$latar, $ajakan] = ['wabah' => ['bg-[#4E8F2E]', 'Siap, jaga jarak!'], 'kursi' => ['bg-[#5B4A9E]', 'Siap rebutan!'], 'galon' => ['bg-[#1C6FB8]', 'Siap nyolong galon!'], 'gugur' => ['bg-[#C23A32]', 'Siap, jangan gugur!']][$game];
     $siap = match ($game) {

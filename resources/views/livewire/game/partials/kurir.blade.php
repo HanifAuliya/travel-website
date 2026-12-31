@@ -21,17 +21,8 @@
             'orang' => (object) collect($s['o'])->keys()->mapWithKeys(fn ($id) => [$id => ($p = $orang($id)) ? ['nama' => $id === $saya->id ? 'Kamu' : $p->nama, 'keluar' => (bool) $p->keluar, 'hewan' => $hewan($p), 'foto' => $tokoh($p)['foto'], 'emoji' => $tokoh($p)['emoji']] : ['nama' => '?', 'keluar' => true, 'foto' => null, 'emoji' => '🙂']])->all(),
         ];
     }
-    $caraMain = [
-        ['📦', 'Satu tim, tiga malam. Cari barang antik di dalam bangunan, lalu taruh di kotak setor yang menyala sampai targetnya cukup.'],
-        ['🏺', 'Bawa pelan-pelan! Kebentur atau jatuh bikin nilainya turun, dan bisa hancur. Barang besar (brankas, patung, harpa) harus diangkat berdua.'],
-        ['🛒', 'Gerobak bikin barang aman. Taruh barang di atasnya, lalu dorong bareng-bareng ke kotak setor.'],
-        ['🟩', 'Target cukup? Pencet tombol di kotak setor, lalu semua yang masih hidup lari ke mobil. Mobil itu tempat aman.'],
-        ['⛑️', 'Teman tumbang ninggalin helm. Bawa helmnya ke kotak setor atau mobil, dia bangkit lagi.'],
-        ['🐭', 'Pencet C (di HP tombol 🐭) buat mengecil: langkahmu senyap dan bisa ngumpet di kolong meja atau ranjang. Tapi masuklah sebelum hantunya dekat, kalau dia lihat kamu masuk, percuma!'],
-        ['🤏', 'Teman yang lagi mini bisa digendong! Arahkan ke dia lalu pegang kayak barang: bawa kabur, taruh di atas meja, atau lempar. Yang digendong tinggal membesar buat turun.'],
-        ['🧂', 'Garam bikin hantu di dekatmu pingsan. Barang yang dilempar kena hantu juga bisa!'],
-    ];
-    $kunci = [['WASD', 'jalan'], ['Mouse', 'menengok'], ['Klik / Spasi', 'pegang & lepas barang / teman mini'], ['Roda mouse', 'jauh / dekatkan barang'], ['Klik kanan / T', 'lempar'], ['E', 'gerobak & tombol setor'], ['Shift', 'lari (berisik!)'], ['C', 'mengecil / balik besar'], ['F', 'senter'], ['G', 'garam'], ['M', 'perbesar peta'], ['H', 'panduan ini']];
+    $caraMain = \App\Support\Game\Cara::kurir();
+    $kunci = \App\Support\Game\Cara::tombolKurir();
 @endphp
 
 <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5 lg:items-start">
@@ -170,7 +161,7 @@
                     <ul class="mt-1 grid sm:grid-cols-2 gap-x-5 gap-y-1.5 text-sm font-semibold">@foreach (array_unique($config['hantu']) as $h)<li class="flex gap-2"><span class="text-xl leading-none">{{ $U::HANTU[$h][1] }}</span><span><b>{{ $U::HANTU[$h][0] }}:</b> {{ $U::HANTU[$h][2] }}</span></li>@endforeach</ul>
                     <h3 class="mt-3 font-display font-extrabold">Tombol</h3>
                     <div x-show="! sentuh" class="mt-1 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs font-bold">@foreach ($kunci as [$t, $g])<div class="flex items-center gap-1.5"><kbd class="shrink-0 rounded-md border-2 border-charcoal-900 bg-white px-1.5 py-0.5 font-extrabold">{{ $t }}</kbd><span>{{ $g }}</span></div>@endforeach</div>
-                    <p x-show="sentuh" class="mt-1 text-sm font-semibold">Stik kiri buat jalan, geser layar buat menengok. ✊ pegang / lepas, 💨 lempar, 🛒 dorong gerobak, 🐭 mengecil (bisa masuk kolong), 🏃 lari, 🔦 senter, 🧂 garam.</p>
+                    <p x-show="sentuh" class="mt-1 text-sm font-semibold">{{ \App\Support\Game\Cara::HP['kurir'] }}</p>
                     <button type="button" @click="tutupPanduan()" class="mt-4 w-full py-3 rounded-2xl bg-[#7A5AF8] text-white font-display font-extrabold text-lg border-2 border-charcoal-900 shadow-[0_5px_0_#1E1E1E]">Masuk rumahnya!</button>
                 </div></div>
             </div>

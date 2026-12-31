@@ -18,15 +18,8 @@
         ];
         $kawan = collect($info['tim'])->filter(fn ($n, $id) => $id !== $saya->id && $n === $info['tim'][$saya->id])->keys()->map($namaOrang)->join(' & ');
     }
-    $caraMain = [
-        ['☂️', 'Kamu terjun pakai payung. Arahkan ke rumah, warung, atau dermaga yang banyak barangnya.'],
-        ['🌽', 'Injak barang buat ngambil. Muat dua senjata, pelurunya nggak habis tapi harus diisi ulang.'],
-        ['🎯', 'Kena kepala lebih sakit. Tahan bidik biar tembakannya lebih rapat.'],
-        ['🌊', 'Air laut naik lima kali. Yang kerendam darahnya berkurang, jadi terus naik ke mercusuar.'],
-        ['🧋', 'Es teh nambah darah, helm panci nahan peluru, semak buat ngumpet.'],
-        ['🐦', 'Kalau gugur kamu jadi burung camar dan bisa ngejatuhin satu kado buat siapa aja.'],
-    ];
-    $kunci = [['W A S D', 'jalan'], ['Mouse', 'membidik'], ['Klik kiri', 'tembak'], ['Klik kanan', 'bidik dekat'], ['Spasi', 'loncat'], ['R', 'isi peluru'], ['1 / 2', 'ganti senjata'], ['E', 'tukar senjata'], ['Q', 'minum es teh'], ['F', 'lempar petasan'], ['H', 'panduan ini']];
+    $caraMain = \App\Support\Game\Cara::pulau();
+    $kunci = \App\Support\Game\Cara::tombolPulau();
     $ikonSenjata = ['busa' => '🔫', 'jagung' => '🌽', 'semangka' => '🍉', 'jitu' => '🎯'];
 @endphp
 
@@ -111,7 +104,7 @@
                     <p class="text-center font-extrabold text-[#1E7F96]">Jadi yang terakhir bertahan<span x-show="h.mulai > 0 && h.mulai < 60" x-text="`, terjun dalam ${Math.ceil(h.mulai)} detik`"></span></p>
                     <ul class="mt-3 grid sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm font-semibold">@foreach ($caraMain as [$ikon, $teks])<li class="flex gap-2.5 items-start"><span class="text-xl leading-none">{{ $ikon }}</span><span>{{ $teks }}</span></li>@endforeach</ul>
                     <div x-show="! sentuh" class="mt-4 grid grid-cols-2 sm:grid-cols-4 gap-1.5 text-xs font-bold">@foreach ($kunci as [$t, $g])<div class="flex items-center gap-1.5"><kbd class="shrink-0 rounded-md border-2 border-charcoal-900 bg-white px-1.5 py-0.5 font-extrabold">{{ $t }}</kbd><span>{{ $g }}</span></div>@endforeach</div>
-                    <p x-show="sentuh" class="mt-3 text-sm font-semibold">Stik kiri buat jalan, geser layar buat membidik. Tombol Tembak bisa ditahan sambil digeser, dan bidikannya dibantu sedikit.</p>
+                    <p x-show="sentuh" class="mt-3 text-sm font-semibold">{{ \App\Support\Game\Cara::HP['pulau'] }}</p>
                     <button type="button" @click="tutupPanduan()" class="mt-4 w-full py-3 rounded-2xl bg-[#1E7F96] text-white font-display font-extrabold text-lg border-2 border-charcoal-900 shadow-[0_5px_0_#1E1E1E] active:translate-y-1 active:shadow-[0_1px_0_#1E1E1E]">Siap!</button>
                 </div></div>
             </div>

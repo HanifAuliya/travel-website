@@ -24,15 +24,7 @@
             })->all(),
         ];
     }
-    $caraMain = [
-        ['😎', 'Karyawan: TAHAN tombol buat santai. 📱 Main HP +2, 🍜 Ngemil +3, 😴 Tidur +5 poin per detik. Ditahan 3 detik jadi ×1,5, lewat 6 detik jadi ×2.'],
-        ['💼', 'Lepas tombol = balik pura-pura kerja, dan poinnya baru aman. Makin enak santainya, makin lama bangunnya: HP paling cepat, tidur paling lambat.'],
-        ['❗', 'Tanda seru = bos mulai gerak, layar jadi kuning. Bisa beneran nengok, bisa cuma pura-pura!'],
-        ['👀', 'Layar merah = bos lihat. Yang masih santai kena marah di depan semua orang: poin yang belum aman hangus, −' . $U::DENDA . ', dan ' . $U::LAMA_MARAH . ' detik nggak bisa ngapa-ngapain.'],
-        ['🗞️', 'Lempar kertas ke temen yang santainya paling lama. Dia kaget dan telat ' . (int) $U::KAGET . ' detik balik kerja 😈'],
-        ['😤', 'Kalau kamu bosnya: kamu kerja membelakangi mereka. Mereka cuma kelihatan bayangannya, tapi kamu bisa dengar seberapa berisik kantornya. Pakai Tengok, Kilat (lebih cepat), atau Pura-pura buat bikin mereka panik.'],
-        ['🏆', 'Setelah ' . ($U::WAKTU_KERJA / 60) . ' menit, karyawan dengan poin santai terbanyak menang. Kecuali bosnya nangkep minimal ' . $target . ' kali: bosnya yang menang.'],
-    ];
+    $caraMain = \App\Support\Game\Cara::bos($target);
 @endphp
 
 <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5 lg:items-start">

@@ -20,15 +20,8 @@
             'orang' => (object) collect($urutan)->filter(fn ($id) => $orang($id))->mapWithKeys(fn ($id) => [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'hewan' => $hewan($orang($id)), 'foto' => $tokoh($orang($id))['foto']]])->all(),
         ];
     }
-    $caraMain = [
-        ['🏁', 'Balapan ' . $U::PUTARAN . ' putaran. Yang pertama finis menang. Setelah itu sisanya punya ' . $U::SISA_FINIS . ' detik buat nyusul.'],
-        ['📦', 'Tabrak kardus tanda tanya buat dapat barang. Yang ketinggalan dapat barang lebih bagus.'],
-        ['💨', 'Ngepot: tahan tombolnya sambil belok, lalu lepas. Percikan biru ngebut sebentar, percikan pink ngebut lama.'],
-        ['🍌', 'Kulit pisang dan sabun ditaruh di belakangmu. Balon air ngejar orang yang persis di depanmu.'],
-        ['☂️', 'Payung nahan satu serangan. Soda bikin ngebut. Roket diskon bikin ngebut dan kebal.'],
-        ['🟧', 'Lewati panah oranye buat ngebut, dan papan lompat buat terbang. Hindari tumpukan barang dan yang lagi nyebrang.'],
-    ];
-    $kunci = [['W / ↑', 'gas'], ['A D / ← →', 'belok'], ['S / ↓', 'rem'], ['Shift', 'ngepot'], ['Spasi', 'pakai barang'], ['H', 'panduan ini']];
+    $caraMain = \App\Support\Game\Cara::troli();
+    $kunci = \App\Support\Game\Cara::tombolTroli();
 @endphp
 
 <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5 lg:items-start">
@@ -100,7 +93,7 @@
                     <p x-show="h.mulai > 0" class="text-center font-extrabold text-[#0B6B67]" x-text="`Mulai dalam ${Math.max(0, Math.ceil(h.mulai))} detik`"></p>
                     <ul class="mt-3 grid sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm font-semibold">@foreach ($caraMain as [$ikon, $teks])<li class="flex gap-2.5 items-start"><span class="text-xl leading-none">{{ $ikon }}</span><span>{{ $teks }}</span></li>@endforeach</ul>
                     <div x-show="! sentuh" class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-xs font-bold">@foreach ($kunci as [$t, $g])<div class="flex items-center gap-1.5"><kbd class="shrink-0 rounded-md border-2 border-charcoal-900 bg-white px-1.5 py-0.5 font-extrabold">{{ $t }}</kbd><span>{{ $g }}</span></div>@endforeach</div>
-                    <p x-show="sentuh" class="mt-3 text-sm font-semibold">Di HP trolinya ngegas sendiri. Kamu tinggal belok, ngepot, dan pencet kotak barang.</p>
+                    <p x-show="sentuh" class="mt-3 text-sm font-semibold">{{ \App\Support\Game\Cara::HP['troli'] }}</p>
                     <button type="button" @click="tutupPanduan()" class="mt-4 w-full py-3 rounded-2xl bg-[#0E8F8A] text-white font-display font-extrabold text-lg border-2 border-charcoal-900 shadow-[0_5px_0_#1E1E1E] active:translate-y-1 active:shadow-[0_1px_0_#1E1E1E]">Siap balapan!</button>
                 </div></div>
             </div>

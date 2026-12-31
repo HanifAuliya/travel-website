@@ -348,18 +348,65 @@ class GameRoom extends Model
     /** Data room yang dibawa ke permainan berikutnya */
     private const DIBAWA = ['kata_dipakai' => true, 'soal_dipakai' => true, 'umpet' => true, 'nyaru' => true, 'rantai' => true, 'troli' => true, 'runtuh' => true, 'senter' => true, 'bola' => true, 'genset' => true, 'pulau' => true, 'paling' => true, 'stop' => true, 'harga' => true, 'bos_sesi' => true, 'kapal_pandang' => true, 'kapal_peta' => true, 'kapal_peta_lalu' => true, 'wabah_kali' => true];
 
-    /** Mulai (atau main lagi). Mengembalikan pesan kalau belum bisa mulai. */
+    /**
+     * Host pencet Mulai: semua orang masuk layar aturan dulu (status 'baca'). Gamenya baru jalan setelah semua yang
+     * online pencet Siap, atau host memilih nggak nunggu (langsung mulai()). Mengembalikan pesan kalau belum bisa.
+     */
+    public function bersiap(): ?string
+    {
+        return $this->kunci(function (self $room) {
+            if (in_array($room->status, ['main', 'baca'], true)) {
+                return null;
+            }
+            if ($pesan = $room->kurangOrang()) {
+                return $pesan;
+            }
+            $room->forceFill(['status' => 'baca', 'fase' => 'baca', 'fase_at' => now(), 'data' => ['baca_siap' => []] + ($room->data ?? [])])->save();
+
+            return null;
+        });
+    }
+
+    /** Pemain sudah selesai baca aturannya. */
+    public function siap(GamePemain $pemain): void
+    {
+        $this->kunci(function (self $room) use ($pemain) {
+            if ($room->status !== 'baca' || $pemain->room_id !== $room->id || $pemain->refresh()->keluar) {
+                return;
+            }
+            $room->update(['data' => ['baca_siap' => array_values(array_unique([...$room->isi('baca_siap', []), $pemain->id]))] + $room->data]);
+            $room->mulaiKalauSiap();
+        });
+    }
+
+    /** Yang HP-nya putus nggak ditunggu. */
+    private function mulaiKalauSiap(): void
+    {
+        $siap = $this->isi('baca_siap', []);
+        if ($siap && ! $this->kurangOrang() && $this->aktif()->get()->every(fn (GamePemain $p) => in_array($p->id, $siap, true) || ! $p->online())) {
+            $this->mulai();
+        }
+    }
+
+    private function kurangOrang(): ?string
+    {
+        [$nama, , $min] = $this->info();
+        $n = $this->aktif()->count();
+
+        return $n < $min ? "$nama butuh minimal $min orang, sekarang baru $n." : null;
+    }
+
+    /** Mulai (atau main lagi) tanpa nunggu. Mengembalikan pesan kalau belum bisa mulai. */
     public function mulai(): ?string
     {
         return $this->kunci(function (self $room) {
             if ($room->status === 'main') {
                 return null;
             }
-            $pemain = $room->aktif()->orderBy('id')->get();
-            $min = $room->info()[2];
-            if ($pemain->count() < $min) {
-                return "{$room->info()[0]} butuh minimal $min orang, sekarang baru {$pemain->count()}.";
+            if ($pesan = $room->kurangOrang()) {
+                return $pesan;
             }
+            $pemain = $room->aktif()->orderBy('id')->get();
             $room->suara()->delete();
             $room->pemain()->update(['hidup' => true, 'peran' => null, 'kata' => null, 'tim' => null]);
             // Yang dibawa ke game berikutnya di room yang sama: kata Penyusup yang udah keluar (biar nggak keulang),
@@ -438,12 +485,14 @@ class GameRoom extends Model
     /** Dipanggil tiap polling: maju sendiri kalau semua sudah memilih / waktu habis. */
     public function periksa(): void
     {
-        if ($this->status !== 'main') {
+        if (! in_array($this->status, ['main', 'baca'], true)) {
             return;
         }
         $this->kunci(function (self $room) {
             if ($room->status === 'main') {
                 $room->aturan()->periksa($room);
+            } elseif ($room->status === 'baca') {
+                $room->mulaiKalauSiap();
             }
         });
     }

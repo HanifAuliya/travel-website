@@ -19,24 +19,8 @@
             'orang' => (object) collect($urutan)->filter(fn ($id) => $orang($id))->mapWithKeys(fn ($id) => [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'hewan' => $hewan($orang($id)), 'foto' => $tokoh($orang($id))['foto']]])->all(),
         ];
     }
-    $caraMain = $jadiPemburu ? [
-        ['👹', 'Kamu Si Ijuk. Cegah mereka kabur dari pasar malam. Kamu lari sedikit lebih cepat.'],
-        ['🔪', 'Sabet orang dua kali sampai tumbang. Habis nyabet kamu melambat sebentar.'],
-        ['⛓️', 'Gotong yang tumbang ke kurungan. Tiga kali dikurung, dia kalah.'],
-        ['👣', 'Orang yang lari ninggalin jejak menyala. Yang jalan pelan nggak.'],
-        ['🗣️', 'Lolongan bikin semua yang lagi lari ketahuan tempatnya.'],
-        ['🏆', 'Kamu menang kalau yang lolos kurang dari setengah.'],
-    ] : [
-        ['🔧', 'Benerin genset sampai jumlahnya cukup. Makin rame makin cepat.'],
-        ['🎯', 'Pas lingkarannya muncul, pencet waktu jarum masuk bagian terang. Meleset berarti meledak dan ketahuan.'],
-        ['🚪', 'Listrik nyala? Tarik tuas gerbang, terus lari keluar sebelum waktunya habis.'],
-        ['🩹', 'Kena dua kali tumbang. Teman bisa ngobatin, bangunin, dan ngeluarin kamu dari kurungan.'],
-        ['🪵', 'Dikejar? Robohkan papan, lompati jendela, atau ngumpet di loker.'],
-        ['🤫', 'Lari ninggalin jejak yang cuma dilihat pemburu. Jalan pelan biar aman.'],
-    ];
-    $kunci = $jadiPemburu
-        ? [['W A S D', 'jalan'], ['Mouse', 'menengok'], ['Klik / Spasi', 'sabet'], ['E', 'gotong, kurung, buka, hancurkan'], ['Shift', 'melolong'], ['H', 'panduan ini']]
-        : [['W A S D', 'lari'], ['Mouse', 'menengok'], ['Tahan E / Klik', 'benerin, obati, selametin'], ['Spasi', 'papan, lompat, tes ketepatan'], ['Tahan Shift', 'jalan pelan'], ['H', 'panduan ini']];
+    $caraMain = \App\Support\Game\Cara::genset($jadiPemburu);
+    $kunci = \App\Support\Game\Cara::tombolGenset($jadiPemburu);
     $kondisi = ['🙂', '🤕', '😵', '👹', '⛓️', '💀', '🏃'];
 @endphp
 
@@ -113,7 +97,7 @@
                     <p class="text-center font-extrabold text-[#7E211C]">{{ $jadiPemburu ? 'Kamu jadi pemburunya' : 'Kamu harus kabur' }}<span x-show="h.mulai > 0 && h.mulai < 60" x-text="`, mulai dalam ${Math.ceil(h.mulai)} detik`"></span></p>
                     <ul class="mt-3 grid sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm font-semibold">@foreach ($caraMain as [$ikon, $teks])<li class="flex gap-2.5 items-start"><span class="text-xl leading-none">{{ $ikon }}</span><span>{{ $teks }}</span></li>@endforeach</ul>
                     <div x-show="! sentuh" class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-xs font-bold">@foreach ($kunci as [$t, $g])<div class="flex items-center gap-1.5"><kbd class="shrink-0 rounded-md border-2 border-charcoal-900 bg-white px-1.5 py-0.5 font-extrabold">{{ $t }}</kbd><span>{{ $g }}</span></div>@endforeach</div>
-                    <p x-show="sentuh" class="mt-3 text-sm font-semibold">Stik kiri buat jalan, geser layar buat menengok. Tombol kanan muncul kalau ada yang bisa dikerjakan.</p>
+                    <p x-show="sentuh" class="mt-3 text-sm font-semibold">{{ \App\Support\Game\Cara::HP['genset'] }}</p>
                     <button type="button" @click="tutupPanduan()" class="mt-4 w-full py-3 rounded-2xl bg-[#7E211C] text-white font-display font-extrabold text-lg border-2 border-charcoal-900 shadow-[0_5px_0_#1E1E1E] active:translate-y-1 active:shadow-[0_1px_0_#1E1E1E]">Siap!</button>
                 </div></div>
             </div>

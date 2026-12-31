@@ -19,10 +19,10 @@ class Stop extends Ringan
 
     public const RONDE_AWAL = 8;
 
-    /** Hitung mundur sebelum jamnya jalan (ronde pertama lebih lama, sambil baca cara main) */
+    /** Hitung mundur sebelum jamnya jalan (ronde pertama sedikit lebih lama) */
     public const JEDA = 5;
 
-    public const JEDA_AWAL = 15;
+    public const JEDA_AWAL = 8;
 
     /** Lewat target sekian detik belum pencet juga = ketinggalan */
     public const LEWAT = 6;

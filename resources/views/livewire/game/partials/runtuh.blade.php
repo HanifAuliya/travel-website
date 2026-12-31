@@ -22,15 +22,8 @@
             'orang' => (object) collect($urutan)->filter(fn ($id) => $orang($id))->mapWithKeys(fn ($id) => [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'hewan' => $hewan($orang($id)), 'foto' => $tokoh($orang($id))['foto']]])->all(),
         ];
     }
-    $caraMain = [
-        ['🔴', 'Petak yang kamu injak memerah, bergetar, lalu rontok. Terus bergerak, karena diam di tempat berarti jatuh.'],
-        ['🦘', 'Loncat buat nyebrang lubang. Pencet sekali lagi di udara buat loncat dua kali. Ini perlu waktu buat siap lagi.'],
-        ['🫸', 'Dorong teman yang ada di depanmu. Paling jahat waktu dia lagi di pinggir lubang.'],
-        ['🪜', 'Jatuh belum tentu kalah, masih ada lapis di bawahnya. Kamu baru kalah kalau jatuh dari lapis paling bawah.'],
-        ['🟢', 'Pegas hijau melontarkanmu. Kalau di atasnya ada lubang, kamu bisa balik ke lapis atas.'],
-        ['🚨', 'Setelah ' . $U::MENYUSUT . ' detik lantainya menyusut dari pinggir. Lari ke tengah! Yang terakhir bertahan menang.'],
-    ];
-    $kunci = [['W A S D', 'jalan'], ['Mouse', 'menengok'], ['Spasi', 'loncat (2×)'], ['Klik / E', 'dorong'], ['Esc', 'lepas mouse'], ['H', 'panduan ini']];
+    $caraMain = \App\Support\Game\Cara::runtuh();
+    $kunci = \App\Support\Game\Cara::tombolRuntuh();
 @endphp
 
 <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5 lg:items-start">
@@ -87,7 +80,7 @@
                     <p x-show="h.mulai > 0" class="text-center font-extrabold text-[#A82E58]" x-text="`Mulai dalam ${Math.max(0, Math.ceil(h.mulai))} detik`"></p>
                     <ul class="mt-3 grid sm:grid-cols-2 gap-x-6 gap-y-2.5 text-sm font-semibold">@foreach ($caraMain as [$ikon, $teks])<li class="flex gap-2.5 items-start"><span class="text-xl leading-none">{{ $ikon }}</span><span>{{ $teks }}</span></li>@endforeach</ul>
                     <div x-show="! sentuh" class="mt-4 grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-xs font-bold">@foreach ($kunci as [$t, $g])<div class="flex items-center gap-1.5"><kbd class="shrink-0 rounded-md border-2 border-charcoal-900 bg-white px-1.5 py-0.5 font-extrabold">{{ $t }}</kbd><span>{{ $g }}</span></div>@endforeach</div>
-                    <p x-show="sentuh" class="mt-3 text-sm font-semibold">Stik kiri buat jalan, geser layar buat menengok, tombol kanan buat Loncat dan Dorong.</p>
+                    <p x-show="sentuh" class="mt-3 text-sm font-semibold">{{ \App\Support\Game\Cara::HP['runtuh'] }}</p>
                     <button type="button" @click="tutupPanduan()" class="mt-4 w-full py-3 rounded-2xl bg-[#C2416B] text-white font-display font-extrabold text-lg border-2 border-charcoal-900 shadow-[0_5px_0_#1E1E1E] active:translate-y-1 active:shadow-[0_1px_0_#1E1E1E]">Siap lari!</button>
                 </div></div>
             </div>

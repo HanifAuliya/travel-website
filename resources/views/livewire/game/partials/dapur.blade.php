@@ -26,15 +26,7 @@
             })->all(),
         ];
     }
-    $caraMain = [
-        ['🧾', 'Pesanan muncul di atas layar. Dua tim dapat pesanan yang sama, tinggal siapa yang lebih cepat.'],
-        ['🔪', 'Ayam, sayur, dan cabai dipotong dulu di talenan: taruh, lalu pencet berkali-kali.'],
-        ['🔥', 'Nasi, mie, telur, dan ayam potong dimasak di kompor. Centang hijau = matang. Tanda seru merah = sebentar lagi gosong!'],
-        ['🍽️', 'Ambil piring, satukan semua isinya, lalu bawa ke jendela antar warna timmu. Makin cepat, tipnya makin besar.'],
-        ['🫧', 'Piring cuma ' . $U::JUMLAH_PIRING . '. Setelah diantar, piringnya balik kotor ke wastafel dan harus dicuci.'],
-        ['🍌', 'Lewat celah di tengah kamu bisa masuk dapur lawan: nyolong bahan, atau naruh kulit pisang biar mereka kepeleset.'],
-        ['🏆', 'Setelah ' . intdiv($U::WAKTU_MASAK, 60) . ' menit dapur tutup, skor terbanyak menang. Pesanan yang kelamaan kena −' . $U::DENDA . '.'],
-    ];
+    $caraMain = \App\Support\Game\Cara::dapur();
 @endphp
 
 <div class="lg:grid lg:grid-cols-[minmax(0,1fr)_19rem] lg:gap-5 lg:items-start">
