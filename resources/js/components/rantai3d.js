@@ -2,6 +2,7 @@
 // Tiap HP ngitung badannya sendiri. Yang gelantungan ngikut ke tetangga yang (lebih dekat ke) orang yang masih berdiri;
 // yang berdiri cuma keseret pelan. Jadi nggak ada dua HP yang rebutan mindahin orang yang sama.
 import * as THREE from 'three';
+import { warnaPemain } from './hewan-aset';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as A from './rantai-aset';
 
@@ -53,7 +54,7 @@ export function buatRantai3D(kanvas, cfg, S) {
     // ---------------------------------------------------------------- orang
     const orang = {};
     cfg.urutan.forEach((id, n) => {
-        const o = cfg.orang[id]; if (! o) return; const w = A.WARNA[n % A.WARNA.length], P = A.pendaki(w, cfg.orang, id), g = new THREE.Group(), tubuh = new THREE.Group(), badan = new THREE.Group(), q = { id, n, nama: o.nama, w, g, tubuh, badan, buf: [], x: 0, y: 0, z: 0, a: 0, tanah: 1, s: 0, e: 0, fase: 0, balik: 0, laju: 0, vy: 0 };
+        const o = cfg.orang[id]; if (! o) return; const w = warnaPemain(o, A.WARNA[n % A.WARNA.length]), P = A.pendaki(w, cfg.orang, id), g = new THREE.Group(), tubuh = new THREE.Group(), badan = new THREE.Group(), q = { id, n, nama: o.nama, w, g, tubuh, badan, buf: [], x: 0, y: 0, z: 0, a: 0, tanah: 1, s: 0, e: 0, fase: 0, balik: 0, laju: 0, vy: 0 };
         badan.position.y = A.PINGGUL; badan.add(jala(P.badan)); q.kepala = new THREE.Group(); q.kepala.position.y = 0.54; q.kepala.add(jala(P.kepala), A.wajah(o, renderer)); badan.add(q.kepala);
         for (const [k, s] of [['lk', 1], ['ln', -1]]) { q[k] = jala(P.lengan); q[k].position.set(s * 0.29, 0.47, 0); badan.add(q[k]); } tubuh.add(badan);
         for (const [k, s] of [['kk', 1], ['kn', -1]]) { q[k] = jala(P.kaki); q[k].position.set(s * 0.125, A.PINGGUL, 0); tubuh.add(q[k]); }

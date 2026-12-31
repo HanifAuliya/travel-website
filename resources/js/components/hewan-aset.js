@@ -5,7 +5,7 @@ import HEWAN from './model/hewan.json';
 import { pencetak } from './cetakan';
 
 export const cetakHewan = pencetak(HEWAN);
-const CIRI = { kucing: '#F2734E', hiu: '#3E8FD6', katak: '#35A66F', bebek: '#F2B53C', dino: '#9466D4', kelinci: '#EC6A9C', koala: '#2FB3B0', beruang: '#8C6A4A' }, NAGA = '#FFD02E', dibagi = new WeakMap();
+const CIRI = { kucing: '#F2734E', hiu: '#3E8FD6', katak: '#35A66F', bebek: '#F6EFE4', dino: '#9466D4', kelinci: '#EC6A9C', koala: '#2FB3B0', beruang: '#8C6A4A' }, NAGA = '#FFD02E', dibagi = new WeakMap();
 
 /** Panggil berurutan untuk semua pemain (kunci = cfg.orang), biar pembagiannya sama di semua layar. */
 export function hewanUntuk(kunci, id, warna) {
@@ -15,6 +15,8 @@ export function hewanUntuk(kunci, id, warna) {
     return (d[id] = (sisa.length ? sisa : semua).reduce((x, y) => (jarak(y) < jarak(x) ? y : x)));
 }
 
+/** Kuning cuma punya Layali; daftar warna pemain lain nggak ada kuningnya. */
+export const warnaPemain = (o, w) => (o?.hewan === 'naga' ? NAGA : w);
 /** Naga selalu kuning. Badannya ikut warna tim kalau gamenya pakai tim. */
 export const warnaHewan = (h, warna) => (h === 'naga' ? NAGA : warna);
 export const kepalaHewan = (h, warna) => cetakHewan(`kepala-${h}`, warnaHewan(h, warna));

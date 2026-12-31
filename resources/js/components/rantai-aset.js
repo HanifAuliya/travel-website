@@ -125,7 +125,7 @@ export function pantul(w, d, tema) { const r = new Rakit(), c = tema === 'dapur'
 export function pegas(w, d) { const r = new Rakit(); for (const x of [-1, 1]) for (const z of [-1, 1]) for (let i = 0; i < 5; i++) r.c(0.2, 0.045, '#C3CBD6', x * w * 0.32, -0.3 - i * 0.12, z * d * 0.32, [Math.PI / 2 + 0.12, 0, 0]); r.k(w * 0.95, 0.12, d * 0.95, '#3C4252', 0, -1, 0, 0.05); return r.jadi(); }
 
 // ---------------------------------------------------------------- pendaki (menghadap +z, titik nol di telapak kaki)
-export const WARNA = ['#F2734E', '#3E8FD6', '#35A66F', '#F2B53C', '#9466D4', '#EC6A9C', '#2FB3B0', '#8C6A4A'];
+export const WARNA = ['#F2734E', '#3E8FD6', '#35A66F', '#F6EFE4', '#9466D4', '#EC6A9C', '#2FB3B0', '#8C6A4A'];
 // Kostum hewan dari Blender (blender/hewan.py). Kepalanya dibesarkan biar lucu.
 const BESAR = 1.2;
 export const pendaki = (w, orang, id) => { const h = hewanUntuk(orang, id, w); w = warnaHewan(h, w); return { badan: piyama(h, w), kepala: kepalaHewan(h, w).translate(0, 0.28, 0).scale(BESAR, BESAR, BESAR), lengan: cetakHewan('lengan', w), kaki: cetakHewan('kaki', w) }; };

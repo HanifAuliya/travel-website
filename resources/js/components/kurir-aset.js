@@ -7,7 +7,7 @@ import { ekorHewan, kepalaHewan, masukHewan } from './hewan-aset';
 
 const H = '#2B2D3A', P = '#F4ECDC', KAYU = '#8A5A34', TUA = '#4E301C', EMAS = '#F2B632', BESI = '#59606E', KACA = '#BFE3E8', MERAH = '#B5303A';
 const TAU = Math.PI * 2, keliling = (n, f) => { for (let i = 0; i < n; i++) f(i * TAU / n, i); };
-export const WARNA = ['#E5484D', '#3E8DE0', '#30A46C', '#F5B700', '#8E5BD6', '#F2789F', '#1FA8A0', '#F07B32'];
+export const WARNA = ['#E5484D', '#3E8DE0', '#30A46C', '#F6EFE4', '#8E5BD6', '#F2789F', '#1FA8A0', '#F07B32'];
 
 /** Barang antik. Ukurannya ngikutin jari-jari & tinggi di KurirPeta::BARANG */
 export const BARANG = {

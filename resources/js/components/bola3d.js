@@ -1,5 +1,6 @@
 // Bola Gelinding: dunia 3D, bola pemain, serudukan, kamera, jaringan. Bentuk lintasan & fisika di bola-lintasan.js.
 import * as THREE from 'three';
+import { warnaPemain } from './hewan-aset';
 import * as A from './bola-aset';
 import * as L from './bola-lintasan';
 
@@ -41,7 +42,7 @@ export function buatBola3D(kanvas, cfg, S) {
 
     // ---------------------------------------------------------------- pemain
     const orang = {}; cfg.urutan.forEach((id, n) => {
-        const o = cfg.orang[id]; if (! o) return; const p = L.muncul(M, 0, n), g = new THREE.Group(), w = A.WARNA[n % 8], bola = A.bolaKaca(w), tubuh = new THREE.Group(), B = A.pendaki(w, cfg.orang, id), q = { id, n, warna: w, g, bola, tubuh, ...p, a: p.h, vx: 0, vy: 0, vz: 0, l: 0, c: 0, s: 0, ada: false, ex: 0, ey: 0, ez: 0, langkah: 0, kena: 0 };
+        const o = cfg.orang[id]; if (! o) return; const p = L.muncul(M, 0, n), g = new THREE.Group(), w = warnaPemain(o, A.WARNA[n % 8]), bola = A.bolaKaca(w), tubuh = new THREE.Group(), B = A.pendaki(w, cfg.orang, id), q = { id, n, warna: w, g, bola, tubuh, ...p, a: p.h, vx: 0, vy: 0, vz: 0, l: 0, c: 0, s: 0, ada: false, ex: 0, ey: 0, ez: 0, langkah: 0, kena: 0 };
         q.badan = new THREE.Group(); q.badan.position.y = A.PINGGUL; q.badan.add(jala(B.badan)); q.kepala = new THREE.Group(); q.kepala.position.y = 0.54; q.kepala.add(jala(B.kepala), A.wajah(o, renderer)); q.badan.add(q.kepala); for (const [k, s] of [['lk', 1], ['ln', -1]]) { q[k] = jala(B.lengan); q[k].position.set(s * 0.29, 0.47, 0); q.badan.add(q[k]); } tubuh.add(q.badan); for (const [k, s] of [['kk', 1], ['kn', -1]]) { q[k] = jala(B.kaki); q[k].position.set(s * 0.14, A.PINGGUL, 0); tubuh.add(q[k]); }
         tubuh.scale.setScalar(0.42); tubuh.position.y = -0.43; g.add(bola, tubuh); if (id !== cfg.saya) { q.label = A.label(o.nama, w); g.add(q.label); } scene.add(g); orang[id] = q;
     });

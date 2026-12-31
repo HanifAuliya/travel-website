@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Rakit, badan, kakiKecil, model, teksturLantai } from './umpet-aset';
 import { pasangLengan, pasangTudung } from './orang-aset';
-import { cetakHewan, hewanUntuk, warnaHewan } from './hewan-aset';
+import { cetakHewan, hewanUntuk, warnaHewan, warnaPemain } from './hewan-aset';
 import { GAME } from './arena-game';
 
 export const jepit = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -11,7 +11,7 @@ export const campur = (a, b, f) => a + (b - a) * f;
 export const membal = (p) => (p <= 0 ? 0 : p >= 1 ? 1 : 1 + 2.2 * Math.pow(p - 1, 3) + 1.2 * Math.pow(p - 1, 2));
 export const selisihSudut = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 export const PESTA = ['#FF7A59', '#FFD666', '#36E0C8', '#8E6CEF', '#FF5C8A', '#5CC1F2'];
-const WARNA = ['#FF7A59', '#36B5A8', '#8E6CEF', '#F2A900', '#FF5C8A', '#3E8DE0', '#5FAE4B', '#B5794A'];
+const WARNA = ['#FF7A59', '#36B5A8', '#8E6CEF', '#F6EFE4', '#FF5C8A', '#3E8DE0', '#5FAE4B', '#B5794A'];
 
 export function buatDunia(kanvas, cfg, hook) {
     const [L, D] = cfg.ukuran, induk = kanvas.parentElement;
@@ -129,7 +129,7 @@ export function buatDunia(kanvas, cfg, hook) {
     const orang = {};
     A.orang = orang;
     Object.entries(cfg.orang).forEach(([idT, o], i) => {
-        const id = Number(idT), [x, z, a] = cfg.awal[id], warna = o.warna ?? WARNA[i % 8], g = new THREE.Group(), bdn = new THREE.Group(), hewan = hewanUntuk(cfg.orang, id, warna), kulit = o.tim ? warna : warnaHewan(hewan, warna);
+        const id = Number(idT), [x, z, a] = cfg.awal[id], warna = o.warna ?? warnaPemain(o, WARNA[i % 8]), g = new THREE.Group(), bdn = new THREE.Group(), hewan = hewanUntuk(cfg.orang, id, warna), kulit = o.tim ? warna : warnaHewan(hewan, warna);
         g.rotation.order = 'YXZ'; bdn.add(A.mesh(badan(hewan, kulit, false)));
         const kaki = [-0.12, 0.12].map((kx) => { const k = A.mesh(kakiKecil(kulit)); k.position.x = kx; g.add(k); return k; });
         const tgn = [-1, 1].map((s) => { const m = A.mesh(cetakHewan('cakar', kulit)); m.scale.x = s; m.userData.s = s; bdn.add(m); pasangLengan(bdn, m, s, kulit, bdn.children[0].material); return m; });

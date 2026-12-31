@@ -11,7 +11,7 @@
     $ikut = in_array($saya->id, $urutan, true);
     $sayaPencari = in_array($saya->id, $pencari, true);
     $orang = fn ($id) => $pemain->firstWhere('id', $id);
-    $WARNA = ['#E5484D', '#3E63DD', '#30A46C', '#E59A00', '#8E4EC6', '#E93D82', '#12A594', '#F76B15'];
+    $WARNA = ['#E5484D', '#3E63DD', '#30A46C', '#F6EFE4', '#8E4EC6', '#E93D82', '#12A594', '#F76B15'];
     $hasil = $data['hasil'] ?? null;
     $sembunyi = $selesai ? [] : $U::sembunyi($room);
 
@@ -32,7 +32,7 @@
             'orang' => collect($urutan)->filter(fn ($id) => $orang($id) && ! $orang($id)->keluar)->mapWithKeys(function ($id) use ($hewan, $orang, $tokoh, $saya, $WARNA, $urutan) {
                 $k = $tokoh($orang($id));
 
-                return [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'warna' => $WARNA[array_search($id, $urutan, true) % 8], 'hewan' => $hewan($orang($id)), 'foto' => $k['foto'], 'emoji' => $k['emoji']]];
+                return [$id => ['nama' => $id === $saya->id ? 'Kamu' : $orang($id)->nama, 'warna' => $hewan($orang($id)) ? '#FFD02E' : $WARNA[array_search($id, $urutan, true) % 8], 'hewan' => $hewan($orang($id)), 'foto' => $k['foto'], 'emoji' => $k['emoji']]];
             })->all(),
         ];
     }

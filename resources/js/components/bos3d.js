@@ -3,10 +3,10 @@ import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { Rakit, badan, model, teksturLantai } from './umpet-aset';
 import { cetak, pasangLengan, pasangTudung } from './orang-aset';
-import { cetakHewan, hewanUntuk, warnaHewan } from './hewan-aset';
+import { cetakHewan, hewanUntuk, warnaHewan, warnaPemain } from './hewan-aset';
 
 const H = '#2B2D3A', P = '#FFFDF7', KULIT = '#FFD9B8';
-const WARNA = ['#FF7A59', '#36B5A8', '#8E6CEF', '#F2A900', '#FF5C8A', '#3E8DE0', '#5FAE4B', '#B5794A'];
+const WARNA = ['#FF7A59', '#36B5A8', '#8E6CEF', '#F6EFE4', '#FF5C8A', '#3E8DE0', '#5FAE4B', '#B5794A'];
 const PESTA = ['#FF7A59', '#FFD666', '#36E0C8', '#8E6CEF', '#FF5C8A', '#5CC1F2'];
 const OMEL = ['KERJA WOY!', 'NGAPAIN KAMU?!', 'POTONG GAJI!', 'LEMBUR KAMU!', 'KE RUANGAN SAYA!'];
 const jepit = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -169,7 +169,7 @@ export function buatDunia(kanvas, cfg, hook) {
     bahanKini = bahanOrang;
     ids.forEach((id, i) => {
         const o = cfg.orang[id] ?? { nama: '…', emoji: '👤' };
-        const [x, z] = tempat[i], warna = WARNA[i % WARNA.length], hewan = hewanUntuk(cfg.orang, id, warna), kulit = warnaHewan(hewan, warna), g = new THREE.Group();
+        const [x, z] = tempat[i], warna = warnaPemain(cfg.orang[id], WARNA[i % WARNA.length]), hewan = hewanUntuk(cfg.orang, id, warna), kulit = warnaHewan(hewan, warna), g = new THREE.Group();
         g.position.set(x, 0, z);
         const kursi = mesh(model('kursi')); kursi.position.z = -0.62; g.add(kursi);
         const mj = mesh(meja); mj.position.z = 0.35; g.add(mj);

@@ -1,5 +1,6 @@
 // Senter Terakhir: dunia gelap, cahaya senter (dihitung di denah, jadi nggak tembus tembok), terkaman, jaringan.
 import * as THREE from 'three';
+import { warnaPemain } from './hewan-aset';
 import * as A from './senter-aset';
 
 const LARI = 4.3, LARI_H = 5.4, JAUH = 8.6, LEBAR = 0.4, SINAR = 22, BOROS = 8, ISI = 3.5, TAMBAH = 50, JEDA_T = 1.6, JEDA_K = 6.5;
@@ -27,7 +28,7 @@ export function buatSenter3D(kanvas, cfg, S) {
     // ---------------------------------------------------------------- pemain
     const orang = {}, gSenter = A.senter(), bCahaya = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, uniforms: {}, vertexShader: 'attribute float k; varying float v; void main(){ v = k; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: 'varying float v; void main(){ gl_FragColor = vec4(vec3(1., .86, .5) * pow(max(0., 1. - v), 1.5) * .55, 1.); }' });
     cfg.urutan.forEach((id, n) => {
-        const o = cfg.orang[id]; if (! o) return; const g = new THREE.Group(), tubuh = new THREE.Group(), [x, z] = cfg.muncul[id], q = { id, n, warna: A.WARNA[n % 8], g, tubuh, x, z, a: Math.atan2(-x, -z), vx: 0, vz: 0, s: 1, ex: 0, ez: 0, ea: 0, ada: false, langkah: 0, terang: 0, hantu: id === cfg.hantu }; g.add(tubuh);
+        const o = cfg.orang[id]; if (! o) return; const g = new THREE.Group(), tubuh = new THREE.Group(), [x, z] = cfg.muncul[id], q = { id, n, warna: warnaPemain(o, A.WARNA[n % 8]), g, tubuh, x, z, a: Math.atan2(-x, -z), vx: 0, vz: 0, s: 1, ex: 0, ez: 0, ea: 0, ada: false, langkah: 0, terang: 0, hantu: id === cfg.hantu }; g.add(tubuh);
         if (q.hantu) { const [b, m, t] = A.hantu(); q.bahan = new THREE.MeshStandardMaterial({ color: '#A98BFF', emissive: '#7A4DFF', emissiveIntensity: 0.6, roughness: 0.7, transparent: true }); q.bMuka = new THREE.MeshStandardMaterial({ vertexColors: true, transparent: true, roughness: 0.5 }); q.bTepi = new THREE.MeshBasicMaterial({ color: '#1A0F3D', side: THREE.BackSide, transparent: true }); const tepi = new THREE.Mesh(b, q.bTepi); tepi.scale.set(1.12, 1.07, 1.12); tepi.position.y = -0.06; tubuh.add(tepi, new THREE.Mesh(b, q.bahan), new THREE.Mesh(m, q.bMuka)); for (const [k, s] of [['tk', 1], ['tn', -1]]) { q[k] = new THREE.Mesh(t, q.bahan); q[k].position.set(s * 0.46, 1, 0.12); tubuh.add(q[k]); } }
         else {
             const B = A.pendaki(q.warna, cfg.orang, id); q.badan = new THREE.Group(); q.badan.position.y = A.PINGGUL; q.badan.add(jala(B.badan)); q.kepala = new THREE.Group(); q.kepala.position.y = 0.54; q.kepala.add(jala(B.kepala), A.wajah(o, renderer)); q.badan.add(q.kepala); for (const [k, s] of [['lk', 1], ['ln', -1]]) { q[k] = jala(B.lengan); q[k].position.set(s * 0.29, 0.47, 0); q.badan.add(q[k]); } tubuh.add(q.badan); for (const [k, s] of [['kk', 1], ['kn', -1]]) { q[k] = jala(B.kaki); q[k].position.set(s * 0.14, A.PINGGUL, 0); tubuh.add(q[k]); } const sn = new THREE.Mesh(gSenter, bahan); sn.position.set(-0.29, 0.78, 0.42); tubuh.add(sn);

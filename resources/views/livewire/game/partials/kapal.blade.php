@@ -8,9 +8,9 @@
     $sayaPenyusup = in_array($saya->id, $data['penyusup'] ?? [], true);
     $sayaHidup = $ikut && $saya->hidup && ! $saya->keluar;
     $fase = $room->fase;
-    $WARNA = [['#E5484D', '#B32D33'], ['#3E63DD', '#2A46A8'], ['#30A46C', '#1F7A4F'], ['#F5B700', '#C48F00'], ['#8E4EC6', '#6A3597'], ['#E93D82', '#B42863'], ['#12A594', '#0B7A6D'], ['#F76B15', '#C2500B']];
+    $WARNA = [['#E5484D', '#B32D33'], ['#3E63DD', '#2A46A8'], ['#30A46C', '#1F7A4F'], ['#F6EFE4', '#B9AC98'], ['#8E4EC6', '#6A3597'], ['#E93D82', '#B42863'], ['#12A594', '#0B7A6D'], ['#F76B15', '#C2500B']];
     $namaDari = fn ($id) => $id === $saya->id ? 'Kamu' : ($pemain->firstWhere('id', $id)?->nama ?? '?');
-    $warnaDari = fn ($id) => $WARNA[($data['warna'][$id] ?? 0) % 8];
+    $warnaDari = fn ($id) => $hewan($pemain->firstWhere('id', $id)) ? ['#FFD02E', '#C99A00'] : $WARNA[($data['warna'][$id] ?? 0) % 8]; // kuning khusus Layali
     $hewanDari = fn ($id) => $hewan($pemain->firstWhere('id', $id)) ?? ['kucing', 'hiu', 'katak', 'bebek', 'dino', 'kelinci', 'koala', 'beruang'][($data['warna'][$id] ?? 0) % 8];
     $progres = $K::progres($data);
     $rapat = $data['rapat'] ?? null;

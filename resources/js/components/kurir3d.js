@@ -2,7 +2,7 @@
 // lalu dilaporkan; punya orang lain & hantu cuma digambar dari laporan server (Kurir.php).
 import * as THREE from 'three';
 import { tekstur, lenganAtas, lenganBawah, paha, betis, panggang, Rakit, bubut, kapsul, PINGGUL, RINGAN } from './kapal3d';
-import { hewanUntuk, warnaHewan } from './hewan-aset';
+import { hewanUntuk, warnaHewan, warnaPemain } from './hewan-aset';
 import { BARANG, HANTU, WARNA, buat, gerobak, badanKurir, kepalaKurir, bangunan } from './kurir-aset';
 
 const jepit = (v, a, b) => Math.max(a, Math.min(b, v)), putar = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)), bulat = (v) => Math.round(v * 100) / 100;
@@ -100,7 +100,7 @@ export function buatKurir3D(kanvas, cfg, S) {
     const kerucut = new THREE.ConeGeometry(0.9, 3.4, 20, 1, true); kerucut.translate(0, -1.7, 0); kerucut.rotateX(-Math.PI / 2);
     const tokoh = {}, nomor = Object.keys(cfg.orang).map(Number);
     nomor.forEach((id, urut) => {
-        const o = cfg.orang[id], warna = WARNA[urut % WARNA.length], hewan = hewanUntuk(cfg.orang, id, warna), kulit = warnaHewan(hewan, warna); o.warna = warna; if (id === cfg.saya) return;
+        const o = cfg.orang[id], warna = warnaPemain(o, WARNA[urut % WARNA.length]), hewan = hewanUntuk(cfg.orang, id, warna), kulit = warnaHewan(hewan, warna); o.warna = warna; if (id === cfg.saya) return;
         const g = new THREE.Group(), bdn = new THREE.Group(), kpl = new THREE.Group(), m = (k, f, i) => { const q = new THREE.Mesh(buat(k, f), bahan); q.castShadow = true; i.add(q); return q; }, sendi = (i, x, y, z) => { const q = new THREE.Group(); q.position.set(x, y, z); i.add(q); return q; };
         m(`badan-${warna}${hewan}`, badanKurir(kulit, hewan), bdn); m(`kepala-${warna}${hewan}`, kepalaKurir(warna, hewan), kpl); g.add(kpl);
         const kaki = [-1, 1].map((s) => { const a = sendi(bdn, s * 0.125, -0.03, 0), b = sendi(a, 0, -0.23, 0); m(`ph-${kulit}`, paha(kulit), a); m(`bt-${kulit}`, betis(kulit), b); return [a, b]; });

@@ -1,6 +1,7 @@
 // Lantai Runtuh: dunia, fisika badan sendiri, petak yang rontok, dorongan, jaringan.
 // Jam rontok tiap petak dihitung dari jam server, jadi rontoknya bareng di semua layar. Pemain lain ditebak maju dari kecepatannya, bukan diputar telat.
 import * as THREE from 'three';
+import { warnaPemain } from './hewan-aset';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as A from './runtuh-aset';
 
@@ -38,7 +39,7 @@ export function buatRuntuh3D(kanvas, cfg, S) {
 
     // ---------------------------------------------------------------- pemain
     const orang = {}; cfg.urutan.forEach((id, n) => {
-        const o = cfg.orang[id]; if (! o) return; const w = A.WARNA[n % 8], B = A.pendaki(w, cfg.orang, id), g = new THREE.Group(), tubuh = new THREE.Group(), p = P[cfg.muncul[id]], q = { id, n, w, g, tubuh, x: p.x, y: 0, z: p.z, a: Math.atan2(-p.x, -p.z), vx: 0, vy: 0, vz: 0, s: 1, ex: 0, ey: 0, ez: 0, ea: 0, ada: false, langkah: 0, putar: 0 };
+        const o = cfg.orang[id]; if (! o) return; const w = warnaPemain(o, A.WARNA[n % 8]), B = A.pendaki(w, cfg.orang, id), g = new THREE.Group(), tubuh = new THREE.Group(), p = P[cfg.muncul[id]], q = { id, n, w, g, tubuh, x: p.x, y: 0, z: p.z, a: Math.atan2(-p.x, -p.z), vx: 0, vy: 0, vz: 0, s: 1, ex: 0, ey: 0, ez: 0, ea: 0, ada: false, langkah: 0, putar: 0 };
         q.badan = new THREE.Group(); q.badan.position.y = A.PINGGUL; q.badan.add(jala(B.badan)); q.kepala = new THREE.Group(); q.kepala.position.y = 0.54; q.kepala.add(jala(B.kepala), A.wajah(o, renderer)); q.badan.add(q.kepala); for (const [k, s] of [['lk', 1], ['ln', -1]]) { q[k] = jala(B.lengan); q[k].position.set(s * 0.29, 0.47, 0); q.badan.add(q[k]); } tubuh.add(q.badan); for (const [k, s] of [['kk', 1], ['kn', -1]]) { q[k] = jala(B.kaki); q[k].position.set(s * 0.14, A.PINGGUL, 0); tubuh.add(q[k]); } g.add(tubuh); if (id !== cfg.saya) { q.label = A.label(o.nama, w); g.add(q.label); } scene.add(g); orang[id] = q;
     });
     const me = orang[cfg.saya]; Object.assign(me, { ada: true, tanah: true, udara: 0, dobel: 0, siapDobel: false, dorong: 0, oleng: 0, kebal: 0, minta: 0, mati: false, hy: Math.atan2(me.x, me.z), hp: -0.42, aniDorong: 0, dasar: 0 }); if (cfg.posisi) Object.assign(me, { x: cfg.posisi.x, y: cfg.posisi.y, z: cfg.posisi.z, a: cfg.posisi.a, tanah: false }); if (cfg.kalah[cfg.saya] !== undefined) me.mati = true;

@@ -1,6 +1,7 @@
 // Balap Troli: dunia, fisika troli sendiri, barang jahil, jaringan.
 // Troli orang lain TIDAK diputar ulang telat: posisinya ditebak maju dari kecepatan & belokannya, lalu selisihnya dihaluskan.
 import * as THREE from 'three';
+import { warnaPemain } from './hewan-aset';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import * as A from './troli-aset';
 
@@ -60,7 +61,7 @@ export function buatTroli3D(kanvas, cfg, S) {
     // ---------------------------------------------------------------- pembalap
     const gKawat = A.kawat(), gRoda = A.roda(), gPayung = A.payung(), orang = {};
     cfg.urutan.forEach((id, n) => {
-        const o = cfg.orang[id]; if (! o) return; const w = A.WARNA[n % 8], P = A.pendaki(w, cfg.orang, id), g = new THREE.Group(), mb = new THREE.Group(), q = { id, n, w, g, mb, idx: 0, lat: 0, f: 0, h: 0, v: 0, b: 0, d: 0, l: 0, s: 0, i: 0, ex: 0, ez: 0, eh: 0, putar: 0, mir: 0, y: 0, ada: false };
+        const o = cfg.orang[id]; if (! o) return; const w = warnaPemain(o, A.WARNA[n % 8]), P = A.pendaki(w, cfg.orang, id), g = new THREE.Group(), mb = new THREE.Group(), q = { id, n, w, g, mb, idx: 0, lat: 0, f: 0, h: 0, v: 0, b: 0, d: 0, l: 0, s: 0, i: 0, ex: 0, ez: 0, eh: 0, putar: 0, mir: 0, y: 0, ada: false };
         mb.add(jala(gKawat, logam), jala(A.cat(w, n + 1))); q.roda = [[-0.36, 0.13, -0.6], [0.36, 0.13, -0.6], [-0.36, 0.13, 0.55], [0.36, 0.13, 0.55]].map((p) => { const r = new THREE.Group(), m = jala(gRoda); r.position.set(...p); r.add(m); mb.add(r); return [r, m]; });
         const t = new THREE.Group(); t.position.set(0, 0.3, -0.86); q.tubuh = t; q.badan = new THREE.Group(); q.badan.position.y = A.PINGGUL; q.badan.add(jala(P.badan)); q.kepala = new THREE.Group(); q.kepala.position.y = 0.54; q.kepala.add(jala(P.kepala), A.wajah(o, renderer)); q.badan.add(q.kepala); for (const [k, s] of [['lk', 1], ['ln', -1]]) { q[k] = jala(P.lengan); q[k].position.set(s * 0.29, 0.47, 0); q[k].rotation.set(-1.25, 0, s * 0.06); q.badan.add(q[k]); } t.add(q.badan); for (const [k, s] of [['kk', 1], ['kn', -1]]) { q[k] = jala(P.kaki); q[k].position.set(s * 0.14, A.PINGGUL, 0); t.add(q[k]); } mb.add(t);
         q.payung = jala(gPayung); q.payung.position.y = 2.55; q.payung.visible = false; mb.add(q.payung); mb.scale.setScalar(SKALA); g.add(mb); if (id !== cfg.saya) { q.label = A.label(o.nama, w); g.add(q.label); q.label.position.y = 3.1; }
